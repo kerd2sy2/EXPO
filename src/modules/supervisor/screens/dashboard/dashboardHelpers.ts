@@ -72,7 +72,8 @@ export const computeDashboardAnalytics = (
       ? stats.finishedEmployeesCount
       : Math.max(0, todayCount - activeCount);
   const idleCount = Math.max(0, totalDrivers - activeCount);
-  const attendanceRate = totalDrivers > 0 ? Math.round((todayCount / totalDrivers) * 100) : 0;
+  const attendanceRate =
+    totalDrivers > 0 ? Math.min(100, Math.max(0, Math.round((todayCount / totalDrivers) * 100))) : 0;
 
   let assignedBikes = 0;
   let missingPlates = 0;

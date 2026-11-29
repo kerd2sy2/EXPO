@@ -64,19 +64,20 @@ export function useSupervisorDataSync(employee: EmployeeProfile | null) {
   const hasLoadedSupervisorInitialRef = useRef<boolean>(false);
   const pendingSupervisorRequestRef = useRef<PendingSupervisorFetch | null>(null);
 
-  // Hard fail-safe: never allow the initial Dashboard skeleton to linger longer than 1.2s
+  // Offline fail-safe: only clear initial Dashboard skeleton after 10s if network never responds
   useEffect(() => {
     if (!isInitialSupervisorLoading) return;
     const timer = setTimeout(() => {
       setIsInitialSupervisorLoading(false);
       setLoadingSupervisorData(false);
-    }, 1200);
+    }, 10000);
     return () => clearTimeout(timer);
   }, [isInitialSupervisorLoading]);
 
   // Restore branch-scoped cached operational & pending lists on mount / branch switch
   const activeBranchCacheSuffix = resolveEffectiveBranchId(employee) || 'none';
   useEffect(() => {
+    setIsInitialSupervisorLoading(true);
     setVehicles([]); setInventoryItems([]); setBranchDelegates([]); setAllBranchEmployees([]);
     setWorkingDelegates([]); setPendingSessions([]); setBranchSessions([]); setServerDashboardStats(null);
     const s = activeBranchCacheSuffix;
@@ -133,15 +134,9 @@ export function useSupervisorDataSync(employee: EmployeeProfile | null) {
         try {
           const parsedStats = JSON.parse(rawStats);
           if (parsedStats && typeof parsedStats === 'object') {
-            hasCachedDashboard = true;
             setServerDashboardStats((prev) => prev || parsedStats);
           }
         } catch {}
-      }
-
-      if (hasCachedDashboard) {
-        setIsInitialSupervisorLoading(false);
-        setLoadingSupervisorData(false);
       }
     });
   }, [activeBranchCacheSuffix]);
@@ -256,10 +251,7 @@ export function useSupervisorDataSync(employee: EmployeeProfile | null) {
           }),
         ]);
 
-        await Promise.race([
-          fastFetch,
-          new Promise<void>((resolve) => setTimeout(resolve, 1200)),
-        ]);
+        await fastFetch;
 
         // Priority 2: Defer heavier secondary lists so OkHttp's 5-socket pool stays free for approvals
         setTimeout(() => {
@@ -349,27 +341,23 @@ export function useSupervisorDataSync(employee: EmployeeProfile | null) {
           setLoadingSupervisorData(true);
         }
 
-        // Tier 1: Urgent live delegate requests
-        await syncPendingRequests(isSilent, branchId);
-
-        if (!isSilent) {
-          setLoadingSupervisorData(false);
-        }
-        setIsInitialSupervisorLoading(false);
-
-        // Tier 2: Secondary heavy roster & vehicles in background (never wipe non-empty data on transient empty response)
-        Promise.allSettled([
+        // Wait for ALL core dashboard data (stats + working + pending + full branch roster + vehicles)
+        // before hiding the skeleton so attendance % never flashes fake/partial 100%
+        const bKey = branchId || 'none';
+        await Promise.allSettled([
+          syncPendingRequests(isSilent, branchId),
           supervisorApi.getAllBranchDelegates(branchId).then((emps) => {
-            if (Array.isArray(emps) && emps.length > 0) {
+            if (Array.isArray(emps)) {
               setBranchDelegates(emps);
               setAllBranchEmployees(emps);
-              AsyncStorage.setItem(CACHED_BRANCH_DELEGATES_KEY, JSON.stringify(emps)).catch(() => {});
+              AsyncStorage.setItem(`${CACHED_BRANCH_DELEGATES_KEY}_${bKey}`, JSON.stringify(emps)).catch(() => {});
             }
           }),
           operationsApi.getVehicles(branchId).then((vehs) => {
-            if (Array.isArray(vehs) && vehs.length > 0) {
-              setVehicles(vehs);
-              AsyncStorage.setItem(CACHED_VEHICLES_KEY, JSON.stringify(vehs)).catch(() => {});
+            if (Array.isArray(vehs)) {
+              const scopedVehs = branchId ? vehs.filter((v) => v.branch_id === branchId) : vehs;
+              setVehicles(scopedVehs);
+              AsyncStorage.setItem(`${CACHED_VEHICLES_KEY}_${bKey}`, JSON.stringify(scopedVehs)).catch(() => {});
             }
           }),
         ]);
