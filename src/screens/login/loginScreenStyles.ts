@@ -28,6 +28,10 @@ export const loginScreenStyles = StyleSheet.create({
     width: 62,
     height: 62,
   },
+  brandLogoMarkCompact: {
+    width: 48,
+    height: 48,
+  },
   brandTextCol: {
     justifyContent: 'center',
   },
@@ -45,7 +49,9 @@ export const loginScreenStyles = StyleSheet.create({
   loginCard: {
     borderRadius: 24,
     borderWidth: 1,
-    padding: 24,
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
@@ -118,5 +124,18 @@ export const loginScreenStyles = StyleSheet.create({
   biometricBtnText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  versionFooter: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  versionFooterText: {
+    fontSize: 12,
+    fontWeight: '600',
+    opacity: 0.72,
+    letterSpacing: 0.4,
   },
 });

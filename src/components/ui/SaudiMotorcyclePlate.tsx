@@ -10,7 +10,7 @@ import {
   getPlateLetterSlots,
   convertLettersToBoth,
   getAlignedDigits,
-} from '../../shared/utils/plateUtils';
+} from '@shared/utils/plateUtils';
 import { saudiMotorcyclePlateStyles as styles } from './saudiMotorcyclePlateStyles';
 
 export {
@@ -35,6 +35,7 @@ interface SaudiMotorcyclePlateProps {
   isScanning?: boolean;
   showScanButton?: boolean;
   showInputsRow?: boolean;
+  hidePlaceholders?: boolean;
 }
 
 export const SaudiMotorcyclePlate: React.FC<SaudiMotorcyclePlateProps> = ({
@@ -49,9 +50,10 @@ export const SaudiMotorcyclePlate: React.FC<SaudiMotorcyclePlateProps> = ({
   isScanning = false,
   showScanButton = false,
   showInputsRow = false,
+  hidePlaceholders = false,
 }) => {
-  const digitsInputRef = useRef<TextInput>(null);
-  const lettersInputRef = useRef<TextInput>(null);
+  const digitsInputRef = useRef<React.ComponentRef<typeof TextInput> | null>(null);
+  const lettersInputRef = useRef<React.ComponentRef<typeof TextInput> | null>(null);
 
   const englishDigits = toEnglishDigits(digits);
   const { enArray: enDigitsArray, arArray: arDigitsArray, isEmptyDigits } =
@@ -144,26 +146,18 @@ export const SaudiMotorcyclePlate: React.FC<SaudiMotorcyclePlateProps> = ({
             scale !== 1 && { width: 340, transform: [{ scale }] },
           ]}
         >
-          <View style={[styles.rivetDot, styles.rivetTopLeft]} />
-          <View style={[styles.rivetDot, styles.rivetTopRight]} />
-
           <View style={styles.mainGrid}>
             <View style={styles.gridRow}>
               <TouchableOpacity
                 activeOpacity={editable ? 0.7 : 1}
                 onPress={() => editable && digitsInputRef.current?.focus()}
-                style={[
-                  styles.quadrantCell,
-                  styles.numbersQuadrant,
-                  styles.topCellBorder,
-                  styles.verticalDivider,
-                ]}
+                style={[styles.quadrantCell, styles.numbersQuadrant]}
               >
                 <View style={styles.alignedRow}>
                   {arDigitsArray.map((d, i) => (
                     <View key={`ar-dig-${i}`} style={styles.alignedDigitSlot}>
                       <Text style={[styles.arabicNumbersText, isEmptyDigits && { opacity: 0.3 }]}>
-                        {isEmptyDigits ? '٠' : d}
+                        {isEmptyDigits ? (hidePlaceholders ? '' : '٠') : d}
                       </Text>
                     </View>
                   ))}
@@ -177,7 +171,6 @@ export const SaudiMotorcyclePlate: React.FC<SaudiMotorcyclePlateProps> = ({
                   styles.quadrantCell,
                   styles.lettersQuadrant,
                   isThreeLetters && styles.lettersQuadrantThree,
-                  styles.topCellBorder,
                 ]}
               >
                 <View style={styles.alignedRow}>
@@ -190,7 +183,7 @@ export const SaudiMotorcyclePlate: React.FC<SaudiMotorcyclePlateProps> = ({
                           !arChar && { opacity: 0.3 },
                         ]}
                       >
-                        {arChar || 'ـ'}
+                        {arChar || (hidePlaceholders ? '' : 'ـ')}
                       </Text>
                     </View>
                   ))}
@@ -202,18 +195,13 @@ export const SaudiMotorcyclePlate: React.FC<SaudiMotorcyclePlateProps> = ({
               <TouchableOpacity
                 activeOpacity={editable ? 0.7 : 1}
                 onPress={() => editable && digitsInputRef.current?.focus()}
-                style={[
-                  styles.quadrantCell,
-                  styles.numbersQuadrant,
-                  styles.bottomCellBorder,
-                  styles.verticalDivider,
-                ]}
+                style={[styles.quadrantCell, styles.numbersQuadrant]}
               >
                 <View style={styles.alignedRow}>
                   {enDigitsArray.map((d, i) => (
                     <View key={`en-dig-${i}`} style={styles.alignedDigitSlot}>
                       <Text style={[styles.englishNumbersText, isEmptyDigits && { opacity: 0.3 }]}>
-                        {isEmptyDigits ? '0' : d}
+                        {isEmptyDigits ? (hidePlaceholders ? '' : '0') : d}
                       </Text>
                     </View>
                   ))}
@@ -227,7 +215,6 @@ export const SaudiMotorcyclePlate: React.FC<SaudiMotorcyclePlateProps> = ({
                   styles.quadrantCell,
                   styles.lettersQuadrant,
                   isThreeLetters && styles.lettersQuadrantThree,
-                  styles.bottomCellBorder,
                 ]}
               >
                 <View style={styles.alignedRow}>
@@ -240,7 +227,7 @@ export const SaudiMotorcyclePlate: React.FC<SaudiMotorcyclePlateProps> = ({
                           !enChar && { opacity: 0.3 },
                         ]}
                       >
-                        {enChar || '-'}
+                        {enChar || (hidePlaceholders ? '' : '-')}
                       </Text>
                     </View>
                   ))}
@@ -253,7 +240,7 @@ export const SaudiMotorcyclePlate: React.FC<SaudiMotorcyclePlateProps> = ({
             <View style={styles.sidebarInnerFrame}>
               <View style={styles.emblemWrap}>
                 <ExpoImage
-                  source={require('../../../assets/images/saudi_plate_emblem.svg')}
+                  source={require('../../../assets/images/symbols/saudi_plate_emblem.svg')}
                   style={styles.emblemImage}
                   contentFit="contain"
                 />

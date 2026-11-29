@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,12 +6,16 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Image,
-  StyleSheet,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { ThemeColors, PreviewPhotoData } from '../../../types/delegate';
+import { ThemeColors, PreviewPhotoData, WorkSession, Language } from '../../../types/delegate';
+import { AssignedAppEntry, getAppDisplayMeta } from '../../../utils/assignedAppsHelper';
+import { endShiftStyles as styles } from './endShiftStyles';
 
 interface EndShiftSectionProps {
+  activeSession: WorkSession;
+  elapsedTime?: string;
+  formatTimeStr?: (iso?: string) => string;
   isExemptOdometer: boolean;
   startKmNum: number;
   endKm: string;
@@ -19,10 +23,15 @@ interface EndShiftSectionProps {
   endKmImage: string | null;
   ordersCount: string;
   setOrdersCount: (val: string) => void;
+  assignedApps?: AssignedAppEntry[];
+  appOrders?: Record<string, string>;
+  setAppOrders?: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   fuelCost: string;
   setFuelCost: (val: string) => void;
   endNotes: string;
   setEndNotes: (val: string) => void;
+  totalApprovedOrdersCount?: number;
+  monthlyTarget?: number;
   calculatedDistance: number;
   canEndShift: boolean;
   submitting: boolean;
@@ -34,6 +43,7 @@ interface EndShiftSectionProps {
   colors: ThemeColors;
   isDarkMode: boolean;
   isRTL: boolean;
+  lang?: Language;
   t: any;
 }
 
@@ -45,10 +55,15 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
   endKmImage,
   ordersCount,
   setOrdersCount,
+  assignedApps = [],
+  appOrders = {},
+  setAppOrders,
   fuelCost,
   setFuelCost,
   endNotes,
   setEndNotes,
+  totalApprovedOrdersCount = 0,
+  monthlyTarget = 460,
   calculatedDistance,
   canEndShift,
   submitting,
@@ -60,45 +75,51 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
   colors,
   isDarkMode,
   isRTL,
+  lang = 'ar',
   t,
 }) => {
-  const ordersInputRef = useRef<TextInput>(null);
-  const fuelInputRef = useRef<TextInput>(null);
+  const ordersInputRef = useRef<any>(null);
+  const fuelInputRef = useRef<any>(null);
+  const ordersCardYRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!isExemptOdometer) return;
+    const timer = setTimeout(() => {
+      ordersInputRef.current?.focus?.();
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [isExemptOdometer]);
+
+  const iconInk = isDarkMode ? '#f5f5f5' : '#212121';
+  const orangeIconBg = isDarkMode ? 'rgba(255, 141, 76, 0.16)' : '#ffe8d9';
+  const purpleIconBg = isDarkMode ? 'rgba(139, 92, 246, 0.18)' : '#ede9fe';
+  const amberIconBg = isDarkMode ? 'rgba(234, 179, 8, 0.16)' : '#fef3c7';
 
   return (
-    <>
-      {/* 1. End KM Input & Photo Capture */}
-      {isExemptOdometer ? (
-        <View style={[styles.brokenOdometerCard, { backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.12)' : '#fef3c7', borderColor: '#f59e0b' }]}>
-          <Ionicons name="warning" size={24} color="#d97706" />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: isDarkMode ? '#fbbf24' : '#92400e', fontSize: 13, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' }}>
-              {t.odometerBrokenNotice || (isRTL ? 'عداد هذه المركبة معطل ومسجل كـ (تالف) بالنظام' : 'Odometer is recorded broken')}
-            </Text>
-            <Text style={{ color: isDarkMode ? '#fde68a' : '#b45309', fontSize: 11, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
-              {t.odometerExempt || (isRTL ? 'تم الإعفاء من قراءة العداد وتصويره' : 'Exempted from odometer photo')}
-            </Text>
-          </View>
-        </View>
-      ) : (
-        <View style={styles.sectionContainer}>
-          <View style={[styles.sectionLabelRow, { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between' }]}>
+    <View>
+      {/* 1. End KM & Photo Card (Only when odometer is active) */}
+      {isExemptOdometer ? null : (
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[styles.cardHeaderRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             <View style={[styles.rowAligned, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-              <Ionicons name="speedometer" size={18} color={colors.primary} />
-              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-                {t.endKmInputLabel || (isRTL ? 'قراءة عداد النهاية (End KM)' : 'End KM')}
-              </Text>
+              <View style={[styles.fieldIconBox, { backgroundColor: orangeIconBg }]}>
+                <Ionicons name="speedometer-outline" size={18} color={iconInk} />
+              </View>
+              <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+                <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+                  {t.endKmInputLabel || (isRTL ? 'عداد النهاية' : 'End Odometer')}{' '}
+                  <Text style={{ color: '#ef4444', fontWeight: '900' }}>*</Text>
+                </Text>
+                {startKmNum > 0 ? (
+                  <Text style={[styles.startRefText, { color: colors.textSecondary, marginTop: 2 }]}>
+                    {t.startKmLabel || 'عداد البداية'}: {startKmNum.toLocaleString('en-US')} {t.km || 'كم'}
+                  </Text>
+                ) : null}
+              </View>
             </View>
-            {startKmNum > 0 && (
-              <Text style={[styles.startRefText, { color: colors.textSecondary }]}>
-                {t.startKmLabel || (isRTL ? 'عداد البداية' : 'Start KM')}: {startKmNum} {t.km || 'كم'}
-              </Text>
-            )}
           </View>
 
-          {/* End KM Input Box */}
           <View style={[styles.modernInputBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <Ionicons name="speedometer-outline" size={20} color={colors.primary} />
             <TextInput
               style={[styles.modernTextInput, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
               placeholder={t.endKmPlaceholder || (isRTL ? 'اكتب قراءة عداد النهاية...' : 'Enter end KM...')}
@@ -113,24 +134,25 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
               onBlur={() => onCheckHighDistance?.(endKm)}
               onSubmitEditing={() => {
                 onCheckHighDistance?.(endKm);
-                ordersInputRef.current?.focus();
+                ordersInputRef.current?.focus?.();
               }}
               onFocus={() => onScrollToInput?.(40)}
             />
             <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
-              <Text style={[styles.unitBadgeText, { color: colors.primary }]}>{t.km || 'كم'}</Text>
+              <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>{t.km || 'كم'}</Text>
             </View>
           </View>
 
-          {calculatedDistance > 0 && (
+          {calculatedDistance > 0 ? (
             <View
               style={[
                 styles.distanceBadge,
                 {
-                  backgroundColor: calculatedDistance > 600
-                    ? (isDarkMode ? 'rgba(239, 68, 68, 0.15)' : '#fef2f2')
-                    : 'rgba(56, 189, 248, 0.12)',
-                  borderColor: calculatedDistance > 600 ? '#ef4444' : '#38bdf8',
+                  backgroundColor:
+                    calculatedDistance > 600
+                      ? isDarkMode ? 'rgba(239, 68, 68, 0.15)' : '#fef2f2'
+                      : 'rgba(249, 115, 22, 0.12)',
+                  borderColor: calculatedDistance > 600 ? '#ef4444' : '#fb923c',
                   flexDirection: isRTL ? 'row-reverse' : 'row',
                 },
               ]}
@@ -138,28 +160,28 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
               <Ionicons
                 name={calculatedDistance > 600 ? 'alert-circle' : 'navigate-circle'}
                 size={16}
-                color={calculatedDistance > 600 ? '#ef4444' : '#0284c7'}
+                color={calculatedDistance > 600 ? '#ef4444' : '#ea580c'}
               />
               <Text
                 style={[
                   styles.distanceBadgeText,
-                  { color: calculatedDistance > 600 ? '#ef4444' : isDarkMode ? '#38bdf8' : '#0369a1' },
+                  { color: calculatedDistance > 600 ? '#ef4444' : isDarkMode ? '#fb923c' : '#c2410c' },
                 ]}
               >
-                {t.calculatedDistLabel || (isRTL ? 'المسافة المقطوعة المحسوبة' : 'Calculated Distance')}: {calculatedDistance} {t.km || 'كم'}
+                {t.calculatedDistLabel || 'المسافة المقطوعة'}: {calculatedDistance} {t.km || 'كم'}
                 {calculatedDistance > 600 ? (isRTL ? ' (أكبر من 600 كم)' : ' (> 600 km)') : ''}
               </Text>
             </View>
-          )}
+          ) : null}
 
-          {/* End KM Photo Capture */}
           <View style={{ marginTop: 14 }}>
             <Text style={[styles.photoSectionLabel, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-              {t.endKmPhotoLabel || (isRTL ? 'صورة عداد النهاية (مطلوبة للإقفال)' : 'End Odometer Photo')}
+              {t.endKmPhotoLabel || 'صورة عداد النهاية'}{' '}
+              <Text style={{ color: '#ef4444', fontWeight: '900' }}>*</Text>
             </Text>
 
             {endKmImage ? (
-              <View style={[styles.photoPreviewCard, { borderColor: colors.primary, backgroundColor: colors.inputBg }]}>
+              <View style={[styles.photoPreviewCard, { borderColor: colors.border, backgroundColor: colors.inputBg }]}>
                 <TouchableOpacity
                   activeOpacity={0.9}
                   onPress={() => onPreviewPhoto({ url: endKmImage, title: t.endKmPhotoLabel })}
@@ -171,36 +193,35 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
                     <Text style={styles.photoZoomText}>{t.tapToViewPhoto || (isRTL ? 'معاينة مكبرة' : 'Preview')}</Text>
                   </View>
                 </TouchableOpacity>
-
                 <TouchableOpacity
                   style={[
                     styles.photoRetakeButton,
                     isRTL ? { right: 10 } : { left: 10 },
-                    { backgroundColor: isDarkMode ? 'rgba(15, 23, 42, 0.9)' : 'rgba(255, 255, 255, 0.95)' },
+                    { backgroundColor: isDarkMode ? 'rgba(20, 20, 22, 0.92)' : 'rgba(255, 255, 255, 0.96)' },
                   ]}
                   onPress={() => onTakeOdometerPhoto('end')}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="camera-reverse-outline" size={16} color={colors.primary} />
-                  <Text style={[styles.photoRetakeText, { color: colors.primary }]}>
+                  <Ionicons name="camera-reverse-outline" size={16} color={iconInk} />
+                  <Text style={[styles.photoRetakeText, { color: iconInk }]}>
                     {t.retakePhoto || (isRTL ? 'إعادة التصوير' : 'Retake')}
                   </Text>
                 </TouchableOpacity>
               </View>
             ) : (
               <TouchableOpacity
-                style={[styles.cameraCard, { backgroundColor: colors.inputBg, borderColor: colors.primary }]}
+                style={[styles.cameraCard, { backgroundColor: colors.inputBg, borderColor: colors.border }]}
                 onPress={() => onTakeOdometerPhoto('end')}
                 activeOpacity={0.8}
               >
-                <View style={[styles.cameraIconWrap, { backgroundColor: colors.primary }]}>
-                  <Ionicons name="camera" size={26} color="#ffffff" />
+                <View style={[styles.cameraIconWrap, { backgroundColor: orangeIconBg }]}>
+                  <Ionicons name="camera" size={24} color={iconInk} />
                 </View>
                 <Text style={[styles.cameraTitle, { color: colors.textPrimary }]}>
-                  {t.captureCamera || (isRTL ? 'فتح الكاميرا وتصوير عداد النهاية' : 'Capture End Odometer')}
+                  {t.captureCamera || 'فتح الكاميرا وتصوير العداد'}
                 </Text>
                 <Text style={[styles.cameraSubtitle, { color: colors.textSecondary }]}>
-                  {t.odometerGuideSub || (isRTL ? 'وجّه الكاميرا نحو شاشة العداد وتأكد من وضوح الأرقام' : 'Point camera at odometer display')}
+                  {t.odometerGuideSub || 'وجّه الكاميرا نحو شاشة العداد وتأكد من وضوح الأرقام'}
                 </Text>
               </TouchableOpacity>
             )}
@@ -208,72 +229,151 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
         </View>
       )}
 
-      {/* 2. Orders Delivered & Fuel Cost Stats */}
-      <View style={styles.sectionContainer}>
-        {/* Orders Count Input */}
-        <View style={styles.formGroup}>
-          <View style={[styles.sectionLabelRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <MaterialCommunityIcons name="package-variant-closed" size={18} color={colors.primary} />
+      {/* 2. Orders Count Card (*) — Per-App Inputs when Multi-App, Single Input otherwise */}
+      <View
+        onLayout={(e) => {
+          ordersCardYRef.current = e.nativeEvent.layout.y;
+        }}
+        style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
+      >
+        <View style={[styles.cardHeaderRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <View style={[styles.rowAligned, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <View style={[styles.fieldIconBox, { backgroundColor: purpleIconBg }]}>
+              <MaterialCommunityIcons name="package-variant-closed" size={18} color={iconInk} />
+            </View>
             <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-              {t.ordersCountLabel || (isRTL ? 'عدد الطلبات المنجزة' : 'Orders Completed')}
+              {t.ordersCountLabel || 'عدد الطلبات المنجزة'}{' '}
+              <Text style={{ color: '#ef4444', fontWeight: '900' }}>*</Text>
             </Text>
           </View>
+        </View>
 
+        {assignedApps.length > 1 ? (
+          <View style={{ gap: 12 }}>
+            {assignedApps.map((app, idx) => {
+              const meta = getAppDisplayMeta(app.app_type, lang);
+              const val = appOrders[app.app_type] || '';
+              return (
+                <View key={app.app_type} style={{ gap: 6 }}>
+                  <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
+                      <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: meta.color }} />
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: colors.textPrimary }}>
+                        {lang === 'en' ? `${meta.label} Orders` : `طلبات ${meta.label}`}
+                      </Text>
+                    </View>
+                    {app.app_id ? (
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: meta.color }}>#{app.app_id}</Text>
+                    ) : null}
+                  </View>
+                  <View
+                    style={[
+                      styles.modernInputBox,
+                      {
+                        backgroundColor: colors.inputBg,
+                        borderColor: val ? meta.color : colors.inputBorder,
+                        flexDirection: isRTL ? 'row-reverse' : 'row',
+                      },
+                    ]}
+                  >
+                    <TextInput
+                      ref={idx === 0 ? ordersInputRef : undefined}
+                      style={[styles.modernTextInput, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
+                      placeholder={lang === 'en' ? `Enter ${meta.label} orders...` : `أدخل طلبات ${meta.label}...`}
+                      placeholderTextColor="#94a3b8"
+                      value={val}
+                      onChangeText={(raw) => {
+                        const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+                        const clean = raw.replace(/[٠-٩]/g, (w) => `${arabicDigits.indexOf(w)}`).replace(/[^0-9]/g, '');
+                        setAppOrders?.((prev) => ({ ...prev, [app.app_type]: clean }));
+                      }}
+                      keyboardType="numeric"
+                      returnKeyType={idx === assignedApps.length - 1 ? 'next' : 'next'}
+                      onSubmitEditing={() => {
+                        if (idx === assignedApps.length - 1) fuelInputRef.current?.focus?.();
+                      }}
+                      onFocus={() =>
+                        onScrollToInput?.(Math.max(0, ordersCardYRef.current + idx * 68 - 20))
+                      }
+                    />
+                    <View style={[styles.unitBadge, { backgroundColor: meta.color + '20' }]}>
+                      <Text style={[styles.unitBadgeText, { color: meta.color }]}>{t.ordersUnit || 'طلب'}</Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        ) : (
           <View style={[styles.modernInputBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <MaterialCommunityIcons name="cube-outline" size={20} color={colors.primary} />
             <TextInput
               ref={ordersInputRef}
               style={[styles.modernTextInput, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
-              placeholder="15"
+              placeholder={t.ordersCountPlaceholder || 'عدد طلباتك'}
               placeholderTextColor="#94a3b8"
               value={ordersCount}
               onChangeText={setOrdersCount}
               keyboardType="numeric"
               returnKeyType="next"
-              onSubmitEditing={() => fuelInputRef.current?.focus()}
-              onFocus={() => onScrollToInput?.(320)}
+              onSubmitEditing={() => fuelInputRef.current?.focus?.()}
+              onFocus={() =>
+              onScrollToInput?.(
+                assignedApps.length > 1
+                  ? Math.max(0, ordersCardYRef.current + assignedApps.length * 70)
+                  : -1
+              )
+            }
             />
             <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
-              <Text style={[styles.unitBadgeText, { color: colors.primary }]}>{t.ordersUnit || 'طلب'}</Text>
+              <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>{t.ordersUnit || 'طلب'}</Text>
             </View>
+          </View>
+        )}
+      </View>
+
+      {/* 3. Fuel Cost Card */}
+      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View style={[styles.cardHeaderRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <View style={[styles.rowAligned, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <View style={[styles.fieldIconBox, { backgroundColor: amberIconBg }]}>
+              <MaterialCommunityIcons name="gas-station-outline" size={18} color={iconInk} />
+            </View>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+              {t.fuelCostLabel || 'تكلفة الوقود (ر.س)'}
+            </Text>
           </View>
         </View>
 
-        {/* Fuel Cost Input */}
-        <View style={styles.formGroup}>
-          <View style={[styles.sectionLabelRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <MaterialCommunityIcons name="gas-station" size={18} color="#eab308" />
-            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-              {t.fuelCostLabel || (isRTL ? 'تكلفة الوقود (ر.س)' : 'Fuel Cost (SAR)')}
-            </Text>
-          </View>
-
-          <View style={[styles.modernInputBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <MaterialCommunityIcons name="gas-station-outline" size={20} color="#eab308" />
-            <TextInput
-              ref={fuelInputRef}
-              style={[styles.modernTextInput, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
-              placeholder="0.00"
-              placeholderTextColor="#94a3b8"
-              value={fuelCost}
-              onChangeText={setFuelCost}
-              keyboardType="numeric"
-              returnKeyType="done"
-              onFocus={() => onScrollToInput?.(420)}
-            />
-            <View style={[styles.unitBadge, { backgroundColor: 'rgba(234, 179, 8, 0.15)' }]}>
-              <Text style={[styles.unitBadgeText, { color: '#ca8a04' }]}>{t.sar || 'ر.س'}</Text>
-            </View>
+        <View style={[styles.modernInputBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <TextInput
+            ref={fuelInputRef}
+            style={[styles.modernTextInput, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
+            placeholder={t.fuelCostPlaceholder || 'استهلاك البنزين'}
+            placeholderTextColor="#94a3b8"
+            value={fuelCost}
+            onChangeText={setFuelCost}
+            keyboardType="numeric"
+            returnKeyType="done"
+            onFocus={() =>
+              onScrollToInput?.(
+                assignedApps.length > 1
+                  ? Math.max(0, ordersCardYRef.current + assignedApps.length * 70)
+                  : -1
+              )
+            }
+          />
+          <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
+            <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>{t.sar || 'ر.س'}</Text>
           </View>
         </View>
       </View>
 
-      {/* 3. Confirm End Shift Button */}
+      {/* 4. Standalone Confirm End Shift Button */}
       <TouchableOpacity
         style={[
           styles.actionSubmitBtn,
           {
-            backgroundColor: canEndShift ? '#ef4444' : (isDarkMode ? '#334155' : '#cbd5e1'),
+            backgroundColor: canEndShift ? '#ef4444' : isDarkMode ? '#27272a' : '#d6d3d1',
             opacity: canEndShift && !submitting ? 1 : 0.65,
           },
         ]}
@@ -285,202 +385,16 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
           <View style={[styles.btnRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             <ActivityIndicator color="#ffffff" size="small" />
             <Text style={[styles.btnText, { marginHorizontal: 8 }]}>
-              {t.savingEndBtn || (isRTL ? 'جاري إنهاء الدوام وحفظ البيانات...' : 'Ending shift...')}
+              {t.savingEndBtn || 'جاري إنهاء الدوام وحفظ البيانات...'}
             </Text>
           </View>
         ) : (
           <View style={[styles.btnRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <Ionicons name="stop" size={20} color="#ffffff" />
-            <Text style={styles.btnText}>{t.confirmEndBtn || (isRTL ? 'إنهاء الدوام وإرسال البيانات' : 'End Shift')}</Text>
+            <Ionicons name="stop" size={19} color="#ffffff" />
+            <Text style={styles.btnText}>{t.confirmEndBtn || 'إنهاء الدوام وإرسال البيانات'}</Text>
           </View>
         )}
       </TouchableOpacity>
-    </>
+    </View>
   );
 };
-
-const styles = StyleSheet.create({
-  sectionContainer: {
-    marginBottom: 20,
-  },
-  sectionLabelRow: {
-    alignItems: 'center',
-    marginBottom: 10,
-    gap: 8,
-  },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  rowAligned: {
-    alignItems: 'center',
-    gap: 8,
-  },
-  startRefText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  formGroup: {
-    marginBottom: 14,
-  },
-  brokenOdometerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    marginBottom: 16,
-    gap: 10,
-  },
-  modernInputBox: {
-    height: 52,
-    borderRadius: 14,
-    borderWidth: 1.2,
-    paddingHorizontal: 14,
-    alignItems: 'center',
-    gap: 10,
-  },
-  modernTextInput: {
-    flex: 1,
-    height: '100%',
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  unitBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  unitBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  modernTextAreaBox: {
-    height: 72,
-    borderRadius: 14,
-    borderWidth: 1.2,
-    padding: 10,
-  },
-  modernTextAreaInput: {
-    width: '100%',
-    height: '100%',
-    fontSize: 13,
-    textAlignVertical: 'top',
-  },
-  distanceBadge: {
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    marginTop: 8,
-    gap: 6,
-  },
-  distanceBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  photoSectionLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 8,
-  },
-  cameraCard: {
-    width: '100%',
-    paddingVertical: 24,
-    paddingHorizontal: 16,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cameraIconWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  cameraTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  cameraSubtitle: {
-    fontSize: 11,
-    textAlign: 'center',
-  },
-  photoPreviewCard: {
-    width: '100%',
-    height: 195,
-    borderRadius: 18,
-    overflow: 'hidden',
-    position: 'relative',
-    borderWidth: 1.5,
-  },
-  photoPreviewTouch: {
-    width: '100%',
-    height: '100%',
-  },
-  photoPreviewImage: {
-    width: '100%',
-    height: '100%',
-  },
-  photoZoomBadge: {
-    position: 'absolute',
-    bottom: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 16,
-    gap: 4,
-  },
-  photoZoomText: {
-    color: '#ffffff',
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  photoRetakeButton: {
-    position: 'absolute',
-    top: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(249, 115, 22, 0.4)',
-    gap: 4,
-  },
-  photoRetakeText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  actionSubmitBtn: {
-    width: '100%',
-    height: 54,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 3,
-  },
-  btnRow: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  btnText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '800',
-  },
-});

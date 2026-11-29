@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as Device from 'expo-device';
-import { saveCachedUser, setAuthToken } from './tokenAndBranchState';
+import { saveCachedUser, getCachedUser, setAuthToken } from './tokenAndBranchState';
 import {
   isBiometricEnabled,
   saveLastCredentialsForBiometrics,
@@ -134,6 +134,19 @@ export const setMyPhoneApi = async (
     method: 'POST',
     body: JSON.stringify({
       phone: phone.trim(),
+    }),
+  });
+};
+
+export const setMyLocalizedNameApi = async (
+  language: string,
+  name: string
+): Promise<{ message: string; localized_names: string }> => {
+  return apiRequest('/employees/me/localized-name', {
+    method: 'POST',
+    body: JSON.stringify({
+      language: language.trim().toLowerCase(),
+      name: name.trim(),
     }),
   });
 };
@@ -344,5 +357,114 @@ export const getMyViolationsApi = async (employeeId?: string): Promise<Violation
       deducted_amount: 0,
       total_count: 0,
     };
+  }
+};
+
+export const updateMyAvatar = async (avatarUrl: string): Promise<boolean> => {
+  try {
+    const cleanAvatar = avatarUrl ? avatarUrl.trim() : '';
+    try {
+      await apiRequest('/auth/me/avatar', { method: 'POST', body: JSON.stringify({ avatar: cleanAvatar }) });
+    } catch {
+      try {
+        await apiRequest('/me/avatar', { method: 'POST', body: JSON.stringify({ avatar: cleanAvatar }) });
+      } catch {
+        try {
+          await apiRequest('/me/avatar', { method: 'PUT', body: JSON.stringify({ avatar: cleanAvatar }) });
+        } catch {}
+      }
+    }
+
+    const current = await getCachedUser();
+    if (current) {
+      const updated = {
+        ...current,
+        personal_image: cleanAvatar,
+        avatar: cleanAvatar,
+        google_avatar: cleanAvatar,
+      };
+      await saveCachedUser(updated);
+    }
+    return true;
+  } catch (err) {
+    console.warn('[updateMyAvatar] error updating avatar:', err);
+    return false;
+  }
+};
+
+export const fetchCurrentUserProfile = async (): Promise<any | null> => {
+  try {
+    const res = await apiRequest<any>(`/me?_t=${Date.now()}`, {
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        Pragma: 'no-cache',
+      },
+    });
+    if (res) {
+      const user = res.user || res;
+      const avatarVal =
+        res.personal_image ||
+        user.personal_image ||
+        res.avatar ||
+        user.avatar ||
+        res.google_avatar ||
+        user.google_avatar ||
+        null;
+
+      let parsedPerms: string[] = [];
+      const rawPerms = res.permissions || user.permissions;
+      if (Array.isArray(rawPerms)) {
+        parsedPerms = rawPerms;
+      } else if (typeof rawPerms === 'string' && rawPerms.trim() !== '') {
+        try {
+          const parsed = JSON.parse(rawPerms);
+          parsedPerms = Array.isArray(parsed) ? parsed : [rawPerms];
+        } catch {
+          parsedPerms = rawPerms.split(',').map((s: string) => s.trim()).filter(Boolean);
+        }
+      }
+
+      const effectiveRole =
+        res.role || user.role || res.job_role || user.job_role || res.role_name || user.role_name || 'DRIVER';
+
+      const targetUser = {
+        ...(typeof user === 'object' ? user : {}),
+        id: res.id || user.id,
+        name: res.name || user.name,
+        email: res.email || user.email,
+        username: res.username || user.username,
+        role: effectiveRole,
+        job_role: effectiveRole,
+        permissions: parsedPerms,
+        app_permissions: res.app_permissions || user.app_permissions || null,
+        permissions_configured:
+          res.permissions_configured !== undefined ? res.permissions_configured : user.permissions_configured,
+        branch_id: res.branch_id !== undefined ? res.branch_id : user.branch_id,
+        branch_name: res.branch_name !== undefined ? res.branch_name : user.branch_name,
+        nationality: res.nationality ?? user.nationality ?? '',
+        date_of_birth: res.date_of_birth ?? user.date_of_birth ?? undefined,
+        iqama_expiration_date: res.iqama_expiration_date ?? user.iqama_expiration_date ?? undefined,
+        license_expiration_date: res.license_expiration_date ?? user.license_expiration_date ?? undefined,
+        localized_names: res.localized_names ?? user.localized_names ?? '',
+        personal_image: avatarVal,
+        avatar: avatarVal,
+      };
+
+      const existing = await getCachedUser();
+      const mergedUser = {
+        ...(existing || {}),
+        ...targetUser,
+        permissions: parsedPerms,
+        app_permissions: res.app_permissions || user.app_permissions || null,
+        permissions_configured:
+          res.permissions_configured !== undefined ? res.permissions_configured : user.permissions_configured,
+      };
+      await saveCachedUser(mergedUser);
+      return mergedUser;
+    }
+    return null;
+  } catch (e) {
+    console.warn('[fetchCurrentUserProfile] error:', e);
+    return null;
   }
 };

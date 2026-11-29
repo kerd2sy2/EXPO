@@ -1,0 +1,183 @@
+import * as Clarity from '@microsoft/react-native-clarity';
+import { Mixpanel } from 'mixpanel-react-native';
+import { Platform, NativeModules } from 'react-native';
+
+// Only invoke Clarity if the underlying native module is actually linked (not available in Expo Go)
+const isClarityAvailable = Boolean(NativeModules?.Clarity);
+const useNativeMixpanel = Boolean(NativeModules?.MixpanelReactNative);
+
+const createMixpanelClient = (token: string): Mixpanel =>
+  useNativeMixpanel ? new Mixpanel(token, true, true) : new Mixpanel(token, true, false);
+
+const CLARITY_PROJECT_ID = 'yr4p5ky7t4';
+const MIXPANEL_TOKEN = process.env.EXPO_PUBLIC_MIXPANEL_TOKEN || '5f7b23548d1b';
+// EU data residency endpoint for Mixpanel projects hosted in EU
+const MIXPANEL_EU_SERVER_URL = 'https://api-eu.mixpanel.com';
+
+let isClarityInitialized = false;
+let isMixpanelInitializing = false;
+let mixpanelInstance: Mixpanel | null = null;
+
+export const analytics = {
+  /**
+   * Initialize Analytics (Microsoft Clarity & Mixpanel EU)
+   */
+  init: async () => {
+    // 1. Initialize Microsoft Clarity
+    if (!isClarityInitialized && isClarityAvailable) {
+      try {
+        Clarity.initialize(CLARITY_PROJECT_ID, {
+          logLevel: __DEV__ ? Clarity.LogLevel.Verbose : Clarity.LogLevel.None,
+        });
+        isClarityInitialized = true;
+        console.log(`[Analytics] Microsoft Clarity initialized successfully (Project ID: ${CLARITY_PROJECT_ID})`);
+      } catch (err) {
+        console.warn('[Analytics] Microsoft Clarity initialization notice:', err);
+      }
+    }
+
+    // 2. Initialize Mixpanel with EU Server Endpoint
+    if (!mixpanelInstance && !isMixpanelInitializing && MIXPANEL_TOKEN && MIXPANEL_TOKEN !== 'YOUR_MIXPANEL_TOKEN') {
+      isMixpanelInitializing = true;
+      try {
+        const instance = createMixpanelClient(MIXPANEL_TOKEN);
+        instance.setServerURL(MIXPANEL_EU_SERVER_URL);
+        await instance.init(false, undefined, MIXPANEL_EU_SERVER_URL);
+        mixpanelInstance = instance;
+
+        // Track initial app launch event & flush immediately so Mixpanel dashboard connects
+        mixpanelInstance.track('App Launched', {
+          platform: Platform.OS,
+          timestamp: new Date().toISOString(),
+          app: 'AAMS',
+        });
+        mixpanelInstance.flush();
+      } catch (mixErr) {
+        console.warn('[Analytics] Mixpanel initialization notice:', mixErr);
+      } finally {
+        isMixpanelInitializing = false;
+      }
+    }
+  },
+
+  /**
+   * Configure/Update Mixpanel Token dynamically
+   */
+  setMixpanelToken: async (token: string) => {
+    if (!token || token === 'YOUR_MIXPANEL_TOKEN') return;
+    try {
+      mixpanelInstance = createMixpanelClient(token);
+      mixpanelInstance.setServerURL(MIXPANEL_EU_SERVER_URL);
+      await mixpanelInstance.init(false, undefined, MIXPANEL_EU_SERVER_URL);
+      mixpanelInstance.flush();
+    } catch (e) {
+      console.warn('[Analytics] Mixpanel setToken notice:', e);
+    }
+  },
+
+  /**
+   * Identify current delegate user across Clarity & Mixpanel
+   */
+  identify: (userId: string, tags?: Record<string, any>) => {
+    try {
+      if (userId) {
+        if (isClarityAvailable) Clarity.setCustomUserId(userId);
+        if (mixpanelInstance) {
+          mixpanelInstance.identify(userId);
+          if (tags) {
+            mixpanelInstance.getPeople().set(tags);
+          }
+          mixpanelInstance.flush();
+        }
+      }
+      if (tags && isClarityAvailable) {
+        Object.entries(tags).forEach(([key, val]) => {
+          if (val !== undefined && val !== null) {
+            Clarity.setCustomTag(key, String(val));
+          }
+        });
+      }
+    } catch (e) {
+      console.warn('[Analytics] Clarity/Mixpanel identify notice:', e);
+    }
+  },
+
+  /**
+   * Track custom actions and events across Clarity & Mixpanel
+   */
+  trackEvent: (eventName: string, properties?: Record<string, any>) => {
+    try {
+      if (isClarityAvailable) {
+        Clarity.setCustomTag('last_event', eventName);
+        if (properties) {
+          Object.entries(properties).forEach(([k, v]) => {
+            if (v !== undefined && v !== null) {
+              Clarity.setCustomTag(`${eventName}_${k}`, String(v));
+            }
+          });
+        }
+      }
+      if (mixpanelInstance) {
+        mixpanelInstance.track(eventName, properties);
+        mixpanelInstance.flush();
+      }
+    } catch (e) {
+      console.warn('[Analytics] Clarity/Mixpanel track event notice:', e);
+    }
+  },
+
+  /**
+   * Time an event to measure duration (e.g., shift duration, plate scan time)
+   */
+  timeEvent: (eventName: string) => {
+    try {
+      if (mixpanelInstance) {
+        mixpanelInstance.timeEvent(eventName);
+      }
+    } catch (e) {
+      console.warn('[Analytics] Mixpanel timeEvent notice:', e);
+    }
+  },
+
+  /**
+   * Set active screen name for heatmaps and navigation funnel analysis
+   */
+  setScreen: (screenName: string) => {
+    try {
+      if (isClarityAvailable) Clarity.setCurrentScreenName(screenName);
+      if (mixpanelInstance) {
+        mixpanelInstance.track('Screen View', { screen_name: screenName });
+        mixpanelInstance.flush();
+      }
+    } catch (e) {
+      console.warn('[Analytics] Clarity/Mixpanel set screen notice:', e);
+    }
+  },
+
+  /**
+   * Force flush queued events to servers
+   */
+  flush: () => {
+    try {
+      if (mixpanelInstance) {
+        mixpanelInstance.flush();
+      }
+    } catch (e) {
+      console.warn('[Analytics] Mixpanel flush notice:', e);
+    }
+  },
+
+  /**
+   * Reset state upon user logout
+   */
+  reset: () => {
+    try {
+      if (mixpanelInstance) {
+        mixpanelInstance.reset();
+      }
+    } catch (e) {
+      console.warn('[Analytics] Mixpanel reset notice:', e);
+    }
+  },
+};
+

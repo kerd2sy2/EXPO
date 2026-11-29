@@ -5,10 +5,11 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
+  I18nManager,
 } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { ThemeColors } from '../../types/delegate';
-import { ModuleErrorBoundary } from '../../components/ModuleErrorBoundary';
+import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { loginScreenStyles as styles } from './loginScreenStyles';
 
 interface LoginFormCardProps {
@@ -47,13 +48,23 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = React.memo(({
   onToggleShowPassword,
   onLoginPress,
   onBiometricAuth,
-}) => (
+}) => {
+  const alignText: 'left' | 'right' = I18nManager.isRTL
+    ? isRTL
+      ? 'left'
+      : 'right'
+    : isRTL
+    ? 'right'
+    : 'left';
+  const writeDir: 'rtl' | 'ltr' = isRTL ? 'rtl' : 'ltr';
+
+  return (
   <ModuleErrorBoundary moduleName="بطاقة تسجيل الدخول" colors={colors}>
-    <View style={[styles.loginCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+    <View style={[styles.loginCard, { backgroundColor: colors.card, borderColor: colors.border, direction: 'ltr' }]}>
       <Text
         style={[
           styles.loginCardTitle,
-          { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
+          { color: colors.textPrimary, textAlign: alignText, writingDirection: writeDir },
         ]}
       >
         {isRTL ? 'تسجيل الدخول' : t.loginTitle || 'Log In'}
@@ -61,7 +72,7 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = React.memo(({
       <Text
         style={[
           styles.loginCardSubtitle,
-          { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' },
+          { color: colors.textSecondary, textAlign: alignText, writingDirection: writeDir },
         ]}
       >
         {isRTL
@@ -70,7 +81,7 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = React.memo(({
       </Text>
 
       <View style={styles.formGroup}>
-        <Text style={[styles.label, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
+        <Text style={[styles.label, { color: colors.textPrimary, textAlign: alignText, writingDirection: writeDir }]}>
           {isRTL ? 'رقم الهاتف' : t.phoneLabel || 'Phone Number'}
         </Text>
         <View
@@ -87,7 +98,7 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = React.memo(({
             <Feather name="phone" size={18} color={colors.textSecondary} />
           </View>
           <TextInput
-            style={[styles.input, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
+            style={[styles.input, { color: colors.textPrimary, textAlign: alignText, writingDirection: writeDir }]}
             placeholder={isRTL ? 'رقم الهاتف' : 'Phone Number'}
             placeholderTextColor="#94a3b8"
             value={loginInput}
@@ -103,7 +114,7 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = React.memo(({
       </View>
 
       <View style={styles.formGroup}>
-        <Text style={[styles.label, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
+        <Text style={[styles.label, { color: colors.textPrimary, textAlign: alignText, writingDirection: writeDir }]}>
           {isRTL ? 'كلمة السر' : t.passwordLabel}
         </Text>
         <View
@@ -120,7 +131,7 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = React.memo(({
             <Feather name={showPassword ? 'eye' : 'eye-off'} size={18} color={colors.textSecondary} />
           </TouchableOpacity>
           <TextInput
-            style={[styles.input, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
+            style={[styles.input, { color: colors.textPrimary, textAlign: alignText, writingDirection: writeDir }]}
             placeholder={isRTL ? 'كلمة السر' : t.passwordPlaceholder || 'Password'}
             placeholderTextColor="#94a3b8"
             value={passwordInput}
@@ -177,4 +188,5 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = React.memo(({
       ) : null}
     </View>
   </ModuleErrorBoundary>
-));
+  );
+});

@@ -29,7 +29,7 @@ export const ScannerIntroSplash: React.FC<ScannerIntroSplashProps> = ({
       <View style={styles.introSplashContent}>
         <View style={styles.introLottieBox}>
           <LottieView
-            source={require('../../../../assets/Lottie/lottie/HLmkwb6vpO.lottie')}
+            source={require('../../../../assets/animations/lottie/plate_scan_intro.lottie')}
             autoPlay
             loop={false}
             onAnimationFinish={onAnimationFinish}

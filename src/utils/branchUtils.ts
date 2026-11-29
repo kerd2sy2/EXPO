@@ -17,7 +17,7 @@ export const formatBranchName = (branchName?: string | null, lang: Language = 'a
     trimmed.includes('1') ||
     trimmed.toLowerCase().includes('first')
   ) {
-    return t.firstBranch || 'الفرع الأول (فرع 1)';
+    return t.firstBranch || 'الفرع الأول';
   }
 
   // Second Branch
@@ -27,7 +27,7 @@ export const formatBranchName = (branchName?: string | null, lang: Language = 'a
     trimmed.includes('2') ||
     trimmed.toLowerCase().includes('second')
   ) {
-    return t.secondBranch || 'الفرع الثاني (فرع 2)';
+    return t.secondBranch || 'الفرع الثاني';
   }
 
   // Main Branch

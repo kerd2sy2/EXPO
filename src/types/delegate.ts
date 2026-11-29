@@ -1,11 +1,21 @@
+export interface BranchInfo {
+  id: string;
+  name: string;
+  localized_names?: string;
+}
+
+export type AppPortalType = 'delegate' | 'eshraf' | 'custody' | 'edara';
+
 export interface EmployeeProfile {
   id: string;
   name: string;
+  localized_names?: string;
   national_id: string;
   motorcycle_number?: string;
   key_number?: string;
   employee_number?: string;
   job_role?: string;
+  role?: string;
   branch_id?: string;
   branch_name?: string;
   personal_image?: string;
@@ -14,6 +24,21 @@ export interface EmployeeProfile {
   passport_image?: string;
   vehicle_registration_image?: string;
   phone?: string;
+  shift?: string;
+  vehicle_type?: string;
+  application_id?: string;
+  application_type?: string;
+  assigned_apps?: string;
+  iqama_expiration_date?: string;
+  license_expiration_date?: string;
+  nationality?: string;
+  date_of_birth?: string;
+  permissions?: string[] | string;
+  app_permissions?: Record<string, boolean>;
+  is_admin?: boolean;
+  is_super_admin?: boolean;
+  permissions_configured?: boolean;
+  must_change_password?: boolean;
 }
 
 export interface WorkSession {
@@ -30,6 +55,7 @@ export interface WorkSession {
   end_km_image?: string;
   distance: number;
   orders_count: number;
+  app_orders_json?: string;
   fuel_cost: number;
   motorcycle_number?: string;
   vehicle_type?: string;
@@ -64,11 +90,41 @@ export interface PreviewPhotoData {
   rotate?: boolean;
 }
 
-export type TabType = 'home' | 'shift' | 'history' | 'profile' | 'violations' | 'oil-change';
+export type TabType =
+  | 'home'
+  | 'shift'
+  | 'select-bike'
+  | 'select-bike-search'
+  | 'select-bike-manual'
+  | 'history'
+  | 'profile'
+  | 'violations'
+  | 'violation-detail'
+  | 'penalty-detail'
+  | 'complaints'
+  | 'advances'
+  | 'oil-change'
+  | 'dashboard'
+  | 'field'
+  | 'approvals'
+  | 'operations'
+  | 'fleet-oil'
+  | 'add-vehicle'
+  | 'accident-report'
+  | 'supervisor-report'
+  | 'advance-request'
+  | 'employees'
+  | 'identifiers'
+  | 'notifications'
+  | 'orders-review'
+  | 'absences'
+  | 'advances-disbursement'
+  | string;
 export type Language = 'ar' | 'en' | 'bn' | 'ur';
 
 export interface ThemeColors {
   bg: string;
+  headerBg?: string;
   card: string;
   cardHeader: string;
   textPrimary: string;

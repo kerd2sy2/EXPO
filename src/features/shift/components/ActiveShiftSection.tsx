@@ -27,7 +27,7 @@ export const ActiveShiftSection: React.FC<ActiveShiftSectionProps> = ({
   const bikeNum = activeSession.motorcycle_number || employee?.motorcycle_number || '';
 
   return (
-    <View style={[styles.activeShiftLiveCard, { backgroundColor: isDarkMode ? '#1e293b' : '#f8fafc', borderColor: colors.border }]}>
+    <View style={[styles.activeShiftLiveCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <View style={[styles.activeLiveHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
         <View style={styles.pulseDotWrap}>
           <View style={styles.pulseDot} />

@@ -6,7 +6,7 @@ import {
   TabType,
   Language,
 } from '../../../types/delegate';
-import { AlertModalConfig } from '../../../components/modals/ActionAlertBottomSheet';
+import { AlertModalConfig } from '../../../components/modals/common/ActionAlert';
 
 export interface UseShiftControllerParams {
   employee: EmployeeProfile | null;
@@ -16,7 +16,7 @@ export interface UseShiftControllerParams {
   setIsSessionSyncing: React.Dispatch<React.SetStateAction<boolean>>;
   setSubmitting: React.Dispatch<React.SetStateAction<boolean>>;
   setCurrentTab: (tab: TabType) => void;
-  mainScrollRef: React.RefObject<ScrollView | null>;
+  mainScrollRef: React.RefObject<React.ComponentRef<typeof ScrollView> | null>;
   setAlertConfig: (config: AlertModalConfig | null) => void;
   setShowPlateScannerModal: (visible: boolean) => void;
   setOilChangeModalState: React.Dispatch<
@@ -54,6 +54,8 @@ export interface UseShiftControllerParams {
   endKmImageRef: React.MutableRefObject<string | null>;
   ordersCount: string;
   setOrdersCount: React.Dispatch<React.SetStateAction<string>>;
+  appOrders: Record<string, string>;
+  setAppOrders: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   fuelCost: string;
   setFuelCost: React.Dispatch<React.SetStateAction<string>>;
   endNotes: string;

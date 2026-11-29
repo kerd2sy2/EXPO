@@ -1,7 +1,7 @@
 import { TranslationKeys } from './ar';
 
 export const en: Record<TranslationKeys, string> = {
-  appName: 'AAMS | Delegates',
+  appName: 'AAMS',
   appSubtitle: 'Field Delegate Portal',
   loginTitle: 'Sign In',
   loginSubtitle: 'Enter your phone number and password to sign in',
@@ -19,6 +19,7 @@ export const en: Record<TranslationKeys, string> = {
   shiftActive: 'Shift in progress',
   startShiftNow: 'Start Work',
   endShiftNow: 'End Work',
+  endShiftBtnShort: 'End',
   shiftInProgressOn: 'Shift in progress on bike',
   startKmLabel: 'Start KM',
   endKmLabel: 'End KM',
@@ -37,6 +38,10 @@ export const en: Record<TranslationKeys, string> = {
   ratePerOrder: 'Order Rate',
   targetAchievedBadge: 'Target Achieved & Bonus Unlocked (6 SAR/order)',
   targetRemainingNotice: '{n} orders left to reach target',
+  completedOrders: 'Completed',
+  remainingLabel: 'Remaining',
+  statusLabel: 'Status',
+  achievedShort: 'Achieved',
   qrTitle: 'Delegate Digital Badge (QR Code)',
   qrSub: 'Present this code to supervisor or branch for scanning',
   close: 'Close',
@@ -94,15 +99,17 @@ export const en: Record<TranslationKeys, string> = {
   savingStartBtn: 'Starting shift & saving data...',
   endShiftTitle: 'End Work',
   endShiftSub: 'Enter end odometer, photo, and completed orders count',
-  endKmInputLabel: 'End Odometer (End KM)',
+  endKmInputLabel: 'End Odometer',
   calculatedDistLabel: 'Calculated Distance',
-  endKmPhotoLabel: 'End Odometer Photo (Required)',
-  ordersCountLabel: 'Delivered Orders Count',
-  ordersCountPlaceholder: 'e.g. 15',
-  fuelCostLabel: 'Fuel Cost (SAR)',
-  fuelCostPlaceholder: '0.00',
+  endKmPhotoLabel: 'End Odometer Photo',
+  ordersCountLabel: 'Orders',
+  ordersCountPlaceholder: 'Your orders count',
+  fuelCostLabel: 'Fuel',
+  fuelCostPlaceholder: 'Fuel consumption',
   endNotesLabel: 'End Shift Notes (Optional)',
   endNotesPlaceholder: 'Any notes regarding shift or orders...',
+  todayShiftEarnings: 'Shift Estimate',
+  targetAfterShift: 'Target After Shift',
   confirmEndBtn: 'End Work & Submit Data',
   savingEndBtn: 'Ending shift & saving data...',
   historyTitle: 'Orders History',
@@ -223,8 +230,8 @@ export const en: Record<TranslationKeys, string> = {
   allDuesPaid: 'All dues are fully settled (No balance)',
 
   // Branches
-  firstBranch: 'First Branch (Branch 1)',
-  secondBranch: 'Second Branch (Branch 2)',
+  firstBranch: 'First Branch',
+  secondBranch: 'Second Branch',
   mainBranch: 'Main Branch',
 
   // Shift & Odometer

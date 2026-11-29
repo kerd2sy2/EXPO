@@ -1,28 +1,9 @@
 import { EmployeeProfile } from '../../types/delegate';
 
-export const isAdminOrSupervisorRole = (user: any): boolean =>
-  Boolean(
-    user &&
-      (user.is_admin ||
-        user.role === 'ADMIN' ||
-        user.role === 'SUPERVISOR' ||
-        user.role === 'SUPER_ADMIN')
-  );
+// In the unified app, all roles (driver, supervisor, custody, admin) are fully allowed to authenticate.
+export const isAdminOrSupervisorRole = (_user: any): boolean => false;
 
-export const hasManadeebAppPermission = (user: any): boolean => {
-  if (!user) return false;
-  const perms = Array.isArray(user.permissions) ? user.permissions : [];
-  if (user.app_permissions?.manadeeb === false) {
-    return false;
-  }
-  return (
-    user.app_permissions?.manadeeb === true ||
-    perms.includes('*') ||
-    perms.includes('apps.manadeeb') ||
-    perms.includes('app.manadeeb') ||
-    perms.length === 0
-  );
-};
+export const hasManadeebAppPermission = (_user: any): boolean => true;
 
 export const mergeEmployeeProfile = (
   base: Partial<EmployeeProfile> | null | undefined,

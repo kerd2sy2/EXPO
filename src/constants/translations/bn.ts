@@ -1,7 +1,7 @@
 import { TranslationKeys } from './ar';
 
 export const bn: Record<TranslationKeys, string> = {
-  appName: 'আবরার | প্রতিনিধি',
+  appName: 'AAMS',
   appSubtitle: 'ফিল্ড ডেলিভারি পোর্টাল',
   loginTitle: 'লগইন করুন',
   loginSubtitle: 'সাইন ইন করতে আপনার ফোন নম্বর এবং পাসওয়ার্ড লিখুন',
@@ -19,6 +19,7 @@ export const bn: Record<TranslationKeys, string> = {
   shiftActive: 'শিফট বর্তমানে চলছে',
   startShiftNow: 'কাজ শুরু',
   endShiftNow: 'কাজ সমাপ্তি',
+  endShiftBtnShort: 'শেষ',
   shiftInProgressOn: 'বাইকে কাজ চলছে',
   startKmLabel: 'শুরুর মিটার',
   endKmLabel: 'শেষের মিটার',
@@ -37,6 +38,10 @@ export const bn: Record<TranslationKeys, string> = {
   ratePerOrder: 'প্রতি অর্ডারের রেট',
   targetAchievedBadge: 'টার্গেট সম্পন্ন ও বোনাস অর্জিত (৬ রিয়াল/অর্ডার)',
   targetRemainingNotice: 'টার্গেটে পৌঁছাতে বাকি {n} অর্ডার',
+  completedOrders: 'সম্পন্ন',
+  remainingLabel: 'বাকি',
+  statusLabel: 'অবস্থা',
+  achievedShort: 'অর্জিত',
   qrTitle: 'প্রতিনিধি ডিজিটাল আইডি (QR কোড)',
   qrSub: 'যাচাইয়ের জন্য সুপারভাইজারকে এই কোডটি দেখান',
   close: 'বন্ধ করুন',
@@ -94,15 +99,17 @@ export const bn: Record<TranslationKeys, string> = {
   savingStartBtn: 'কাজ শুরু হচ্ছে ও তথ্য সংরক্ষণ হচ্ছে...',
   endShiftTitle: 'কাজ সমাপ্তি',
   endShiftSub: 'শেষের মিটার, ছবি এবং অর্ডারের সংখ্যা দিন',
-  endKmInputLabel: 'শেষের মিটার রিডিং (End KM)',
+  endKmInputLabel: 'শেষের মিটার রিডিং',
   calculatedDistLabel: 'মোট অতিক্রান্ত দূরত্ব',
-  endKmPhotoLabel: 'শেষের মিটারের ছবি (বাধ্যতামূলক)',
-  ordersCountLabel: 'সম্পন্ন অর্ডারের সংখ্যা',
-  ordersCountPlaceholder: 'যেমন: 15',
-  fuelCostLabel: 'জ্বালানি খরচ (SAR)',
-  fuelCostPlaceholder: '0.00',
+  endKmPhotoLabel: 'শেষের মিটারের ছবি',
+  ordersCountLabel: 'অর্ডার সংখ্যা',
+  ordersCountPlaceholder: 'আপনার অর্ডার সংখ্যা',
+  fuelCostLabel: 'জ্বালানি',
+  fuelCostPlaceholder: 'জ্বালানি খরচ',
   endNotesLabel: 'সমাপ্তির মন্তব্য (ঐচ্ছিক)',
   endNotesPlaceholder: 'অর্ডার বা বাইক সম্পর্কে মন্তব্য...',
+  todayShiftEarnings: 'আজকের আনুমানিক আয়',
+  targetAfterShift: 'শিফটের পর টার্গেট',
   confirmEndBtn: 'কাজ শেষ ও জমা দিন',
   savingEndBtn: 'কাজ সমাপ্ত হচ্ছে ও তথ্য সংরক্ষণ হচ্ছে...',
   historyTitle: 'অর্ডার ইতিহাস',
@@ -223,8 +230,8 @@ export const bn: Record<TranslationKeys, string> = {
   allDuesPaid: 'সকল বকেয়া পরিশোধিত (কোন দেনা নেই)',
 
   // Branches
-  firstBranch: 'প্রথম শাখা (শাখা ১)',
-  secondBranch: 'দ্বিতীয় শাখা (শাখা ২)',
+  firstBranch: 'প্রথম শাখা',
+  secondBranch: 'দ্বিতীয় শাখা',
   mainBranch: 'প্রধান শাখা',
 
   // Shift & Odometer

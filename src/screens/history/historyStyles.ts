@@ -2,7 +2,9 @@ import { StyleSheet } from 'react-native';
 
 export const historyStyles = StyleSheet.create({
   tabContainer: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 0,
     gap: 14,
   },
   // Month Cards List

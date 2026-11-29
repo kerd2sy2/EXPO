@@ -1,9 +1,9 @@
 {
   "ios": {
-    "CFBundleDisplayName": "আবরার | প্রতিনিধি",
-    "CFBundleName": "আবরার | প্রতিনিধি"
+    "CFBundleDisplayName": "AAMS",
+    "CFBundleName": "AAMS"
   },
   "android": {
-    "app_name": "আবরার | প্রতিনিধি"
+    "app_name": "AAMS"
   }
 }

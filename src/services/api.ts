@@ -10,7 +10,20 @@ export {
   triggerSessionExpired,
   saveCachedUser,
   getCachedUser,
+  setCurrentBranchId,
+  getCurrentBranchId,
+  resolveEffectiveBranchId,
+  loadActiveBranch,
+  setActiveBranch,
+  getActiveBranchId,
+  getActiveBranchName,
+  onPermissionDenied,
+  triggerPermissionDenied,
+  onProfileRefreshNeeded,
+  triggerProfileRefresh,
 } from './api/tokenAndBranchState';
+
+export type { BranchItem } from './api/tokenAndBranchState';
 
 export {
   isBiometricEnabled,
@@ -20,7 +33,7 @@ export {
   clearSavedBiometrics,
 } from './api/biometricsStorage';
 
-export { refreshAuthToken, apiRequest } from './api/apiClientCore';
+export { refreshAuthToken, apiRequest, fetchBranches } from './api/apiClientCore';
 
 export {
   getDeviceDisplayName,
@@ -32,12 +45,15 @@ export {
   verifyOtpApi,
   changeMyPasswordApi,
   setMyPhoneApi,
+  setMyLocalizedNameApi,
   updateMyLocationApi,
   getTrustedDevicesList,
   revokeTrustedDevice,
   getStoredLanguage,
   saveStoredLanguage,
   getMyViolationsApi,
+  fetchCurrentUserProfile,
+  updateMyAvatar,
 } from './api/deviceAndUserApi';
 
 export type {
@@ -45,3 +61,11 @@ export type {
   DelegateViolation,
   ViolationsApiResponse,
 } from './api/deviceAndUserApi';
+
+export {
+  updateMyProfileApi,
+  uploadProfileMediaApi,
+  scanEmployeeDocumentApi,
+  saveMyVehicleRegistrationApi,
+} from './api/profileUpdateApi';
+export type { UpdateMyProfilePayload } from './api/profileUpdateApi';

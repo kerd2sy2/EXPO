@@ -1,9 +1,9 @@
 {
   "ios": {
-    "CFBundleDisplayName": "ابرار | مندوبین",
-    "CFBundleName": "ابرار | مندوبین"
+    "CFBundleDisplayName": "AAMS",
+    "CFBundleName": "AAMS"
   },
   "android": {
-    "app_name": "ابرار | مندوبین"
+    "app_name": "AAMS"
   }
 }

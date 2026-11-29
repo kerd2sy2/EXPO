@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as Haptics from 'expo-haptics';
 import { PlateResultData } from '../types/plateScanner.types';
-import { executeAiScan, parseAssignedPlateInfo } from '../services/plateOcrService';
+import { cropPhotoToHudRegion, executeAiScan, parseAssignedPlateInfo } from '../services/plateOcrService';
 import { toArabicDigits } from '../../../utils/plateUtils';
 
 let CameraViewComponent: any = null;
@@ -274,15 +274,16 @@ export const usePlateScanner = ({
         });
 
         if (photo && photo.uri) {
-          // Pass full-res photo directly to on-device ML Kit with assignedPlate priority
-          const detected = await executeAiScan(photo.uri, null, assignedPlate);
-          if (detected && detected.digits && detected.digits.length >= 2) {
-            showResultPopup(detected, photo.uri, '');
+          // Crop to the ScannerHUD target box first to exclude neighboring parked bikes and signs
+          const croppedUri = await cropPhotoToHudRegion(photo.uri, photo.width, photo.height);
+          const detected = await executeAiScan(croppedUri, null, assignedPlate);
+          if (detected && detected.digits && detected.digits.length >= 3) {
+            showResultPopup(detected, croppedUri, '');
             setInternalScanning(false);
             return;
           }
 
-          // Fallback: optimize image for cloud / server ALPR
+          // Fallback: resize full frame once if plate was held slightly outside the target box
           const manipulated = await ImageManipulator.manipulateAsync(
             photo.uri,
             [{ resize: { width: 1200 } }],
@@ -290,11 +291,11 @@ export const usePlateScanner = ({
           );
           const b64 = manipulated.base64 ? `data:image/jpeg;base64,${manipulated.base64}` : photo.uri;
           const retryDetected = await executeAiScan(manipulated.uri, b64, assignedPlate);
-          if (retryDetected && retryDetected.digits && retryDetected.digits.length >= 2) {
+          if (retryDetected && retryDetected.digits && retryDetected.digits.length >= 3) {
             showResultPopup(retryDetected, manipulated.uri, b64);
           } else {
             triggerErrorSheet(
-              "لم نتمكن من قراءة أرقام اللوحة بوضوح، يرجى تقريب الكاميرا والتأكد من إضاءة اللوحة وإعادة المحاولة."
+              "لم نتمكن من قراءة أرقام اللوحة بوضوح، يرجى وضع اللوحة داخل الإطار وإعادة المحاولة."
             );
           }
           setInternalScanning(false);
@@ -320,7 +321,7 @@ export const usePlateScanner = ({
           );
           const b64 = manipulated.base64 ? `data:image/jpeg;base64,${manipulated.base64}` : manipulated.uri;
           const detected = await executeAiScan(manipulated.uri, b64, assignedPlate);
-          if (detected && detected.digits && detected.digits.length >= 2) {
+          if (detected && detected.digits && detected.digits.length >= 3) {
             showResultPopup(detected, manipulated.uri, b64);
           } else {
             triggerErrorSheet(

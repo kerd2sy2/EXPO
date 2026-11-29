@@ -1,7 +1,7 @@
 import { TranslationKeys } from './ar';
 
 export const ur: Record<TranslationKeys, string> = {
-  appName: 'ابرار | مندوبین',
+  appName: 'AAMS',
   appSubtitle: 'فیلڈ ڈیلیوری پورٹل',
   loginTitle: 'لاگ ان کریں',
   loginSubtitle: 'سائن ان کرنے کے لیے اپنا فون نمبر اور پاس ورڈ درج کریں',
@@ -19,6 +19,7 @@ export const ur: Record<TranslationKeys, string> = {
   shiftActive: 'شفٹ جاری ہے',
   startShiftNow: 'کام شروع کریں',
   endShiftNow: 'کام ختم کریں',
+  endShiftBtnShort: 'ختم کریں',
   shiftInProgressOn: 'موٹر سائیکل پر کام جاری ہے',
   startKmLabel: 'ابتدائی کلومیٹر ریڈنگ',
   endKmLabel: 'آخری کلومیٹر ریڈنگ',
@@ -37,6 +38,10 @@ export const ur: Record<TranslationKeys, string> = {
   ratePerOrder: 'فی آرڈر ریٹ',
   targetAchievedBadge: 'ماہانہ ہدف مکمل اور بونس فعال 🎉',
   targetRemainingNotice: 'ہدف تک پہنچنے کے لیے {n} آرڈرز باقی ہیں',
+  completedOrders: 'مکمل شدہ',
+  remainingLabel: 'باقی',
+  statusLabel: 'صورتحال',
+  achievedShort: 'مکمل ہو گیا',
   qrTitle: 'ڈیجیٹل کارڈ (QR Code)',
   qrSub: 'سپر وائزر یا برانچ کو اسکین اور تصدیق کے لیے یہ کوڈ دکھائیں',
   close: 'بند کریں',
@@ -94,15 +99,17 @@ export const ur: Record<TranslationKeys, string> = {
   savingStartBtn: 'شفٹ شروع ہو رہی ہے اور ڈیٹا محفوظ ہو رہا ہے...',
   endShiftTitle: 'کام ختم کریں',
   endShiftSub: 'آخری میٹر ریڈنگ، تصویر اور مکمل آرڈرز کی تعداد درج کریں',
-  endKmInputLabel: 'آخری میٹر ریڈنگ (End KM)',
+  endKmInputLabel: 'آخری میٹر ریڈنگ',
   calculatedDistLabel: 'طے شدہ فاصلہ',
-  endKmPhotoLabel: 'آخری میٹر کی تصویر (لازمی)',
-  ordersCountLabel: 'مکمل شدہ آرڈرز کی تعداد',
-  ordersCountPlaceholder: 'مثال: 15',
-  fuelCostLabel: 'پٹرول کا خرچ (ریال)',
-  fuelCostPlaceholder: '0.00',
+  endKmPhotoLabel: 'آخری میٹر کی تصویر',
+  ordersCountLabel: 'آرڈرز کی تعداد',
+  ordersCountPlaceholder: 'آپ کے آرڈرز کی تعداد',
+  fuelCostLabel: 'پٹرول',
+  fuelCostPlaceholder: 'پٹرول کا خرچ',
   endNotesLabel: 'شفٹ ختم کرنے کے نوٹس (اختیاری)',
   endNotesPlaceholder: 'آرڈرز یا بائیک کے بارے میں کوئی نوٹ...',
+  todayShiftEarnings: 'آج کی متوقع کمائی',
+  targetAfterShift: 'شفٹ کے بعد ہدف',
   confirmEndBtn: 'کام ختم کریں اور ڈیٹا بھیجیں',
   savingEndBtn: 'شفٹ ختم ہو رہی ہے اور ڈیٹا محفوظ ہو رہا ہے...',
   historyTitle: 'آرڈرز کا ریکارڈ',
@@ -223,8 +230,8 @@ export const ur: Record<TranslationKeys, string> = {
   allDuesPaid: 'تمام واجبات ادا کر دیے گئے ہیں (کوئی بقایا نہیں)',
 
   // Branches
-  firstBranch: 'پہلی برانچ (برانچ 1)',
-  secondBranch: 'دوسری برانچ (برانچ 2)',
+  firstBranch: 'پہلی برانچ',
+  secondBranch: 'دوسری برانچ',
   mainBranch: 'مرکزی برانچ',
 
   // Shift & Odometer

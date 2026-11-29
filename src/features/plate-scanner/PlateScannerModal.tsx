@@ -89,8 +89,6 @@ export const PlateScannerModal: React.FC<PlateScannerModalProps> = ({
     >
       <StatusBar
         barStyle={showIntroSplash ? (isDark ? 'light-content' : 'dark-content') : 'light-content'}
-        backgroundColor="transparent"
-        translucent={true}
       />
       <View style={[styles.container, { backgroundColor: isDark ? '#090d16' : '#f8fafc' }]}>
         {/* Fullscreen Live Camera Stream */}

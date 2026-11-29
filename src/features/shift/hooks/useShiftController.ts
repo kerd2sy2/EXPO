@@ -2,8 +2,8 @@ import { useRef, useEffect } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { TabType } from '../../../types/delegate';
-import { workApi } from '../../../services/work';
-import { getCurrentMonthInfo } from '../../../screens/HistoryScreen';
+import { workApi } from '../../../services/shift/work';
+import { getCurrentMonthInfo } from '../../../screens/history/History';
 import { shiftSessionService } from '../services/shiftSessionService';
 import {
   UseShiftControllerParams,
@@ -56,6 +56,8 @@ export function useShiftController(params: UseShiftControllerParams) {
     endKmImageRef,
     ordersCount,
     setOrdersCount,
+    appOrders,
+    setAppOrders,
     fuelCost,
     setFuelCost,
     endNotes,
@@ -124,7 +126,8 @@ export function useShiftController(params: UseShiftControllerParams) {
   };
 
   const handleScanPlate = () => {
-    setShowPlateScannerModal(true);
+    mainScrollRef.current?.scrollTo({ y: 0, animated: false });
+    setCurrentTab('select-bike');
   };
 
   const handleClosePlateScanner = () => {
@@ -141,7 +144,8 @@ export function useShiftController(params: UseShiftControllerParams) {
       mainScrollRef.current?.scrollTo({ y: 0, animated: false });
       setCurrentTab('shift');
     } else if (!activeSession && !isPlateConfirmed) {
-      setShowPlateScannerModal(true);
+      mainScrollRef.current?.scrollTo({ y: 0, animated: false });
+      setCurrentTab('select-bike');
     } else {
       mainScrollRef.current?.scrollTo({ y: 0, animated: false });
       setCurrentTab('shift');
@@ -156,8 +160,18 @@ export function useShiftController(params: UseShiftControllerParams) {
       }
       setIsPlateConfirmed(true);
     } else if (tab === 'shift' && !activeSession && !isPlateConfirmed) {
-      setShowPlateScannerModal(true);
+      mainScrollRef.current?.scrollTo({ y: 0, animated: false });
+      setCurrentTab('select-bike');
       return;
+    }
+    if (tab === 'shift' && activeSession) {
+      // Refresh employee profile in background so any app added by supervisor mid-shift appears on End Shift
+      workApi
+        .getMe(true)
+        .then((fresh) => {
+          if (fresh && fresh.id) setEmployee(fresh);
+        })
+        .catch(() => {});
     }
     if (tab === 'history') {
       const currentMonth = getCurrentMonthInfo(lang);
@@ -244,6 +258,17 @@ export function useShiftController(params: UseShiftControllerParams) {
     }
 
     const bikeNumber = combined || enteredMotorcycle;
+    if (bikeNumber && base64Uri) {
+      workApi.sendPlateFeedback({
+        image: base64Uri,
+        confirmed_plate: bikeNumber,
+        raw_ocr_text: plateData?.raw_text || '',
+        engine_used: plateData?.engine || 'mobile_confirm',
+        confidence: plateData?.confidence || 1,
+        was_corrected: Boolean(plateData?.was_corrected),
+        employee_id: employee?.id || '',
+      }).catch(() => {});
+    }
     if (bikeNumber && employee) {
       try {
         const res = await workApi.getLastKM(employee.id, bikeNumber);
@@ -442,6 +467,8 @@ export function useShiftController(params: UseShiftControllerParams) {
     endKmImageRef,
     ordersCount,
     setOrdersCount,
+    appOrders,
+    setAppOrders,
     fuelCost,
     setFuelCost,
     endNotes,

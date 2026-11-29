@@ -1,11 +1,12 @@
 import React from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   EmployeeProfile,
   WorkSession,
   TabType,
   Language,
 } from '../../types/delegate';
-import { workApi } from '../../services/work';
+import { workApi, clearWorkCaches, normalizeAuthProfile } from '../../services/shift/work';
 import {
   apiRequest,
   setAuthToken,
@@ -14,9 +15,10 @@ import {
   isBiometricEnabled,
   saveLastCredentialsForBiometrics,
 } from '../../services/api';
-import { AlertModalConfig } from '../../components/modals/ActionAlertBottomSheet';
+import { analytics } from '../../services/core/analytics';
+import { AlertModalConfig } from '../../components/modals/common/ActionAlert';
 import { shiftSessionService } from '../shift/services/shiftSessionService';
-import { isAdminOrSupervisorRole, mergeAfterAuthEmployee } from './authProfileHelpers';
+import { mergeAfterAuthEmployee } from './authProfileHelpers';
 
 export interface CreateAuthHandlersParams {
   lang: Language;
@@ -35,11 +37,6 @@ export interface CreateAuthHandlersParams {
   fetchHistory: (employeeId: string) => Promise<void>;
   checkSession: (isSilentBackground?: boolean) => Promise<void>;
 }
-
-const getAdminBlockedMsg = (lang: Language) =>
-  lang === 'ar'
-    ? 'ليس لديك صلاحية الدخول إلى التطبيق، يرجى مراجعة الإدارة'
-    : 'You do not have permission to access the app. Please contact administration.';
 
 export function createAuthLoginHandlers({
   lang,
@@ -63,15 +60,20 @@ export function createAuthLoginHandlers({
     accessToken?: string,
     refreshToken?: string
   ) => {
-    const cachedSession = await shiftSessionService.getCachedActiveSession(emp.id);
-    if (cachedSession) {
-      setActiveSession(cachedSession);
-    }
-    setIsSessionSyncing(true);
-    // Safety cap so initial skeleton never spins endlessly on slow networks
-    setTimeout(() => {
+    const isAdminAccount = Boolean((emp as any).is_admin);
+    if (!isAdminAccount) {
+      const cachedSession = await shiftSessionService.getCachedActiveSession(emp.id);
+      if (cachedSession) {
+        setActiveSession(cachedSession);
+      }
+      setIsSessionSyncing(true);
+      // Safety cap so initial skeleton never spins endlessly on slow networks
+      setTimeout(() => {
+        setIsSessionSyncing(false);
+      }, 800);
+    } else {
       setIsSessionSyncing(false);
-    }, 800);
+    }
 
     setEmployee(emp);
     await saveCachedUser(emp);
@@ -81,7 +83,7 @@ export function createAuthLoginHandlers({
       .getMe()
       .then(async (fresh) => {
         if (fresh && fresh.id) {
-          setEmployee((prev) => mergeAfterAuthEmployee(prev, fresh));
+          setEmployee((prev) => mergeAfterAuthEmployee(prev, fresh as EmployeeProfile));
           const bioOn = await isBiometricEnabled();
           const tokenToSave = accessToken || getStoredToken();
           if (bioOn && tokenToSave && fresh.national_id) {
@@ -96,7 +98,10 @@ export function createAuthLoginHandlers({
       })
       .catch((e) => console.log('Notice refreshing profile on auth:', e));
 
-    fetchActiveSession(emp.id).catch(() => {});
+    if (!isAdminAccount) {
+      fetchActiveSession(emp.id).catch(() => {});
+    }
+    // Always fetch history so Mandob guard never stalls on loadingHistory=true (even when an admin switches to Mandob)
     fetchHistory(emp.id).catch(() => {});
   };
 
@@ -119,15 +124,8 @@ export function createAuthLoginHandlers({
     setLoginError('');
     try {
       const res = await workApi.login(inputVal, password);
-      if (isAdminOrSupervisorRole(res?.admin)) {
-        const errorMsg = getAdminBlockedMsg(lang);
-        setLoginError(errorMsg);
-        await setAuthToken(null);
-        await saveCachedUser(null);
-        setEmployee(null);
-        throw new Error(errorMsg);
-      } else if (res && (res.employee || res.is_employee || (res as any).id)) {
-        const emp = (res.employee || res) as EmployeeProfile;
+      const emp = normalizeAuthProfile(res) as EmployeeProfile | null;
+      if (emp && emp.id) {
         if (res.access_token) {
           await setAuthToken(res.access_token, res.refresh_token || res.access_token);
           const bioOn = await isBiometricEnabled();
@@ -152,17 +150,9 @@ export function createAuthLoginHandlers({
       }
     } catch (err: any) {
       console.error('Login error:', err);
-      let errorMsg =
+      const errorMsg =
         err?.message ||
         (lang === 'ar' ? 'تعذر تسجيل الدخول، تأكد من صحة البيانات' : 'Failed to log in');
-      if (
-        errorMsg.includes('صلاحية') ||
-        errorMsg.includes('مخصص') ||
-        errorMsg.toLowerCase().includes('permission') ||
-        errorMsg.toLowerCase().includes('access')
-      ) {
-        errorMsg = getAdminBlockedMsg(lang);
-      }
       setLoginError(errorMsg);
       throw new Error(errorMsg);
     } finally {
@@ -176,21 +166,12 @@ export function createAuthLoginHandlers({
       await setAuthToken(token, loginResp?.refresh_token || token);
     }
 
-    if (isAdminOrSupervisorRole(loginResp?.admin)) {
-      const errorMsg = getAdminBlockedMsg(lang);
-      setLoginError(errorMsg);
-      await setAuthToken(null);
-      await saveCachedUser(null);
-      setEmployee(null);
-      throw new Error(errorMsg);
-    }
-
-    let emp = loginResp?.employee || (loginResp?.id ? loginResp : null);
+    let emp = normalizeAuthProfile(loginResp) as EmployeeProfile | null;
     if (!emp) {
       try {
         const fresh = await workApi.getMe();
         if (fresh && fresh.id) {
-          emp = fresh;
+          emp = fresh as EmployeeProfile;
         }
       } catch (e) {
         console.log('Notice getting fresh me:', e);
@@ -205,7 +186,39 @@ export function createAuthLoginHandlers({
     }
   };
 
-  const handleLogout = async () => {
+  const performLogout = async () => {
+    try {
+      if (employee?.id) {
+        await apiRequest(`/employees/me/push-token?employee_id=${employee.id}`, {
+          method: 'POST',
+          body: JSON.stringify({ push_token: '' }),
+          timeoutMs: 3000,
+        }).catch(() => {});
+      }
+      clearWorkCaches();
+      await Promise.all([
+        setAuthToken(null),
+        saveCachedUser(null),
+        shiftSessionService.confirmShiftEnded(),
+        AsyncStorage.removeItem('@aams_active_module'),
+        AsyncStorage.removeItem('@aams_cached_history_sessions'),
+      ]);
+      analytics.reset();
+    } catch (e) {
+      console.log('Logout error', e);
+    }
+    setEmployee(null);
+    setActiveSession(null);
+    setHistorySessions([]);
+    setCurrentTab('home');
+  };
+
+  const handleLogout = async (skipConfirm?: boolean) => {
+    if (skipConfirm === true) {
+      await performLogout();
+      return;
+    }
+
     setAlertConfig({
       type: 'confirm',
       title: t.logout,
@@ -215,26 +228,7 @@ export function createAuthLoginHandlers({
           : 'Are you sure you want to log out from the app?',
       primaryButtonText: t.logout,
       secondaryButtonText: isRTL ? 'إلغاء' : 'Cancel',
-      onPrimaryPress: async () => {
-        try {
-          if (employee?.id) {
-            await apiRequest(`/employees/me/push-token?employee_id=${employee.id}`, {
-              method: 'POST',
-              body: JSON.stringify({ push_token: '' }),
-              timeoutMs: 3000,
-            }).catch(() => {});
-          }
-          await setAuthToken(null);
-          await saveCachedUser(null);
-          await shiftSessionService.confirmShiftEnded();
-        } catch (e) {
-          console.log('Logout error', e);
-        }
-        setEmployee(null);
-        setActiveSession(null);
-        setHistorySessions([]);
-        setCurrentTab('home');
-      },
+      onPrimaryPress: performLogout,
     });
   };
 

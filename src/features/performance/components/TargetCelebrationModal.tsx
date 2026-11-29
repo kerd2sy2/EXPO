@@ -107,19 +107,10 @@ export const TargetCelebrationModal: React.FC<TargetCelebrationModalProps> = ({
             },
           ]}
         >
-          {/* Close button */}
-          <TouchableOpacity
-            style={[styles.closeBtn, { backgroundColor: isDarkMode ? '#1e293b' : '#f1f5f9' }]}
-            onPress={handleDismiss}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="close" size={18} color={subTextColor} />
-          </TouchableOpacity>
-
           {/* Lottie Trophy/Celebration Animation */}
           <View style={styles.lottieBox}>
             <LottieView
-              source={require('../../../../assets/Lottie/lottie/GpI0uQYnKa.lottie')}
+              source={require('../../../../assets/animations/lottie/celebration_confetti.lottie')}
               autoPlay
               loop
               style={styles.lottieAnim}

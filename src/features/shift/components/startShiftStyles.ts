@@ -1,76 +1,45 @@
 import { StyleSheet } from 'react-native';
 
 export const startShiftStyles = StyleSheet.create({
-  mainCard: {
-    borderRadius: 24,
+  pageWrap: {
+    paddingTop: 4,
+    paddingBottom: 0,
+  },
+  stepCard: {
+    borderRadius: 20,
     borderWidth: 1,
-    padding: 20,
-    marginBottom: 16,
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  cardHeader: {
-    alignItems: 'center',
-    marginBottom: 20,
-    gap: 12,
-  },
-  headerIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(2, 132, 199, 0.15)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTextWrap: {
-    flex: 1,
-  },
-  cardTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    marginBottom: 3,
-  },
-  cardSubtitle: {
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  sectionContainer: {
-    marginBottom: 20,
-  },
-  sectionLabelRow: {
-    alignItems: 'center',
-    marginBottom: 10,
-    gap: 8,
-  },
-  sectionTitle: {
+  cardFieldTitle: {
     fontSize: 14,
     fontWeight: '700',
+    marginBottom: 12,
   },
-  confirmedPlateBanner: {
+  plateDisplaySection: {
     alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+  },
+  plateVisualWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  chooseOtherBikeBtn: {
+    width: '100%',
+    height: 44,
     borderRadius: 14,
-    borderWidth: 1.2,
-    marginBottom: 10,
-  },
-  confirmedPlateLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  confirmedPlateVal: {
-    fontSize: 15,
-    fontWeight: '900',
-    marginTop: 1,
-  },
-  editPlateBtn: {
-    flexDirection: 'row',
+    borderWidth: 1,
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    gap: 4,
+    justifyContent: 'center',
+    gap: 8,
   },
-  editPlateBtnText: {
-    fontSize: 11,
+  chooseOtherBikeBtnText: {
+    fontSize: 13.5,
     fontWeight: '700',
   },
   verificationBadge: {
@@ -204,7 +173,7 @@ export const startShiftStyles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(2, 132, 199, 0.4)',
+    borderColor: 'rgba(234, 88, 12, 0.4)',
     gap: 4,
   },
   photoRetakeText: {
@@ -217,11 +186,12 @@ export const startShiftStyles = StyleSheet.create({
     borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 10,
+    marginTop: 4,
+    marginBottom: 0,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
+    shadowOpacity: 0.16,
+    shadowRadius: 6,
     elevation: 3,
   },
   btnRow: {

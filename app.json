@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "مناديب",
+    "name": "AAMS",
     "slug": "aams-manadeeb",
     "owner": "4e4773f0c1",
-    "version": "1.0.3",
+    "version": "2.0.2",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/brand/icon.png",
     "scheme": "aams-manadeeb",
     "userInterfaceStyle": "automatic",
     "locales": {
@@ -15,7 +15,7 @@
       "bn": "./locales/bn.json"
     },
     "ios": {
-      "icon": "./assets/images/icon.png",
+      "icon": "./assets/images/brand/icon.png",
       "bundleIdentifier": "com.aams.manadeeb",
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true
@@ -27,37 +27,41 @@
       "allowBackup": false,
       "permissions": [
         "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.VIBRATE"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.FOREGROUND_SERVICE",
-        "android.permission.POST_NOTIFICATIONS",
-        "android.permission.ACCESS_NOTIFICATION_POLICY",
-        "android.permission.WAKE_LOCK",
-        "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.VIBRATE",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+        "android.permission.ACCESS_NOTIFICATION_POLICY",
+        "android.permission.WAKE_LOCK"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#fa5103",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/images/brand/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/brand/android-icon-background.png",
+        "monochromeImage": "./assets/images/brand/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 18
+      "versionCode": 25
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/brand/favicon.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-camera",
         {
-          "cameraPermission": "السماح لتطبيق AAMS باستخدام الكاميرا لمسح لوحات الدبابات وعدادات المسافات بالذكاء الاصطناعي."
+          "cameraPermission": "السماح لتطبيق AAMS باستخدام الكاميرا لمسح لوحات الدبابات وعدادات المسافات بالذكاء الاصطناعي.",
+          "recordAudioAndroid": false
         }
       ],
       [
@@ -67,17 +71,21 @@
         }
       ],
       [
-        "expo-location",
+        "expo-contacts",
         {
-          "locationAlwaysAndWhenInUsePermission": "السماح بالوصول للموقع لإرسال الإحداثيات الدقيقة في حالات الطوارئ وبلاغات الحوادث."
+          "contactsPermission": "السماح لتطبيق AAMS بالوصول لجهات الاتصال لاختيار رقم جوال الموظف."
         }
       ],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#ffffff",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 120
+          "backgroundColor": "#fa5103",
+          "image": "./assets/images/brand/android-icon-foreground.png",
+          "imageWidth": 160,
+          "dark": {
+            "backgroundColor": "#fa5103",
+            "image": "./assets/images/brand/android-icon-foreground.png"
+          }
         }
       ],
       [
@@ -89,10 +97,13 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/images/notification-icon.png",
+          "icon": "./assets/images/brand/notification-icon.png",
           "color": "#f97316",
-          "defaultChannel": "aams_broadcasts",
-          "sounds": []
+          "defaultChannel": "aams_notify_v3",
+          "sounds": [
+            "./assets/sounds/aams_notify.wav",
+            "./assets/sounds/shift_alarm.wav"
+          ]
         }
       ],
       "expo-font",
@@ -103,10 +114,16 @@
           "android": {
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
-            "extraProguardRules": "-keep class com.microsoft.clarity.** { *; }\n-dontwarn com.microsoft.clarity.**\n-keep class com.mixpanel.android.** { *; }\n-keepattributes *Annotation*\n-keep interface com.mixpanel.android.** { *; }\n-dontwarn com.mixpanel.android.**\n-keep class com.google.mlkit.** { *; }\n-dontwarn com.google.mlkit.**\n-keep class com.facebook.react.** { *; }\n-dontwarn com.facebook.react.**"
+            "extraProguardRules": "-keep class com.microsoft.clarity.** { *; }\n-dontwarn com.microsoft.clarity.**\n-keep class com.mixpanel.android.** { *; }\n-keepattributes *Annotation*\n-keep interface com.mixpanel.android.** { *; }\n-dontwarn com.mixpanel.android.**\n-keep class com.google.mlkit.** { *; }\n-dontwarn com.google.mlkit.**\n-keep class com.google.android.play.core.** { *; }\n-dontwarn com.google.android.play.core.**\n-keep class com.sudoplz.rninappupdates.** { *; }\n-dontwarn com.sudoplz.rninappupdates.**\n-keep class com.facebook.react.** { *; }\n-dontwarn com.facebook.react.**"
           }
         }
-      ]
+      ],
+      "expo-status-bar",
+      "expo-sharing",
+      "expo-secure-store",
+      "expo-image",
+      "./plugins/withOptionalPortraitFeature",
+      "expo-observe"
     ],
     "runtimeVersion": {
       "policy": "appVersion"
@@ -123,10 +140,10 @@
     "extra": {
       "router": {},
       "appNames": {
-        "ar": "مناديب",
-        "en": "AAMS | Delegates",
-        "ur": "ابرار | مندوبین",
-        "bn": "আবরার | প্রতিনিধি"
+        "ar": "AAMS",
+        "en": "AAMS",
+        "ur": "AAMS",
+        "bn": "AAMS"
       },
       "eas": {
         "projectId": "952844e9-c2bd-47ea-a842-cb120a74f4bc"

@@ -39,7 +39,7 @@ export interface ConfirmImportResponse {
   message: string;
 }
 
-export type AccountStatus = 'ACTIVE' | 'SUSPENDED_TEMP' | 'SUSPENDED_PERM';
+export type AccountStatus = 'PRIMARY' | 'ACTIVE' | 'SUSPENDED_TEMP' | 'SUSPENDED_PERM';
 
 export interface IdentifierPerformance {
   id: string;
@@ -47,6 +47,8 @@ export interface IdentifierPerformance {
   app_name?: string;
   branch?: string;
   code?: string;
+  image_url?: string;
+  driver_name?: string;
   today_orders: number;
   week_orders: number;
   month_orders: number;
@@ -61,6 +63,38 @@ export interface IdentifierPerformance {
   is_qualified: boolean;
   is_active: boolean;
   account_status?: AccountStatus;
+  current_assigned_at?: string;
+  current_employee_id?: string;
+  current_employee_name?: string;
+}
+
+export interface IdentifierAssignmentLog {
+  id: string;
+  identifier_code: string;
+  app_name: string;
+  employee_id: string;
+  employee_name: string;
+  started_at: string;
+  ended_at?: string;
+  assigned_by?: string;
+  notes?: string;
+}
+
+export interface IdentifierSessionLog {
+  id: string;
+  employee_id: string;
+  employee_name: string;
+  start_time: string;
+  end_time?: string;
+  orders_count: number;
+  status: string;
+}
+
+export interface IdentifierHistoryResponse {
+  code: string;
+  app_name?: string;
+  assignments: IdentifierAssignmentLog[];
+  sessions: IdentifierSessionLog[];
 }
 
 export interface DriverContribution {

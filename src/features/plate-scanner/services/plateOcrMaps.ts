@@ -44,12 +44,18 @@ export const SAUDI_AR_TO_EN_MAP: Record<string, string> = {
 };
 
 // Clean and normalize candidate English letter token
-export const cleanAndNormalizeOcrLetters = (raw: string): string => {
+export const cleanAndNormalizeOcrLetters = (raw: string, isCarPlate: boolean = false): string => {
   if (!raw) return '';
   let str = raw.toUpperCase().trim();
 
   // Strip obvious noise words and isolated country code markers
-  if (/^(KSA|SAUDI|ARABIA|MIN|MAX|KM|NO|OK|K\.S\.A|KS|SA)$/i.test(str)) {
+  if (/^(KSA|SAUDI|ARABIA|MIN|MAX|KM|NO|OK|K\.S\.A|KS|SA|PHONE|GATE|KMH)$/i.test(str)) {
+    return '';
+  }
+
+  // Reject pure alphabetical words of 4+ letters (e.g., "SAID", "GATE", "PHONE", "SPEED", "HONDA")
+  // that are not KSA-suffixed 2-letter plate codes
+  if (/^[A-Z]{4,}$/.test(str) && !(str.length === 3 + 0) && !/^[A-Z]{2}K$/.test(str)) {
     return '';
   }
 
@@ -150,8 +156,8 @@ export const cleanAndNormalizeOcrLetters = (raw: string): string => {
   // Filter strictly to the 17 authorized Saudi Latin letters:
   str = str.replace(/[^ABJDRSXTEGKLZNHUV]/g, '');
 
-  // Strip trailing K if appended from adjacent vertical KSA strip (e.g. ADK -> AD, BEK -> BE)
-  if (str.length === 3 && str.endsWith('K') && !str.startsWith('K')) {
+  // Strip trailing K ONLY when it is a 3rd noise character from the vertical KSA strip on a motorcycle plate
+  if (!isCarPlate && str.length === 3 && str.endsWith('K') && !str.startsWith('K')) {
     str = str.slice(0, 2);
   }
 

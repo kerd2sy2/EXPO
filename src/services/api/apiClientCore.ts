@@ -1,4 +1,4 @@
-import { logDebugError } from '../errorLogger';
+import { logDebugError } from '../core/errorLogger';
 import {
   API_BASE_URL,
   getStoredRefreshToken,
@@ -7,6 +7,9 @@ import {
   loadStoredToken,
   setAuthToken,
   triggerSessionExpired,
+  getCurrentBranchId,
+  getActiveBranchId,
+  BranchItem,
 } from './tokenAndBranchState';
 import {
   getSavedCredentialsForBiometrics,
@@ -15,6 +18,28 @@ import {
 } from './biometricsStorage';
 
 let refreshPromise: Promise<string | null> | null = null;
+
+const inFlightGets = new Map<string, { promise: Promise<any>; startedAt: number }>();
+const recentGetCache = new Map<string, { data: any; ts: number }>();
+const FRESH_GET_TTL_MS = 3500;
+const STALE_FALLBACK_MAX_MS = 10 * 60 * 1000;
+const INFLIGHT_DEDUP_MAX_AGE_MS = 10000;
+const REFRESH_TIMEOUT_MS = 10000;
+
+export function clearApiGetCache() {
+  recentGetCache.clear();
+  inFlightGets.clear();
+}
+
+const fetchWithTimeout = async (url: string, init: RequestInit, timeoutMs: number): Promise<Response> => {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal });
+  } finally {
+    clearTimeout(id);
+  }
+};
 
 export const refreshAuthToken = async (): Promise<string | null> => {
   if (refreshPromise) {
@@ -36,27 +61,35 @@ export const refreshAuthToken = async (): Promise<string | null> => {
         return null;
       }
 
-      let response = await fetch(`${API_BASE_URL}/auth/refresh`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({ refresh_token: rToken }),
-      });
-
-      if (response.status === 404) {
-        const altUrl = API_BASE_URL.endsWith('/api/v1')
-          ? `${API_BASE_URL}/refresh`
-          : `${API_BASE_URL}/api/v1/refresh`;
-        response = await fetch(altUrl, {
+      let response = await fetchWithTimeout(
+        `${API_BASE_URL}/auth/refresh`,
+        {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Accept: 'application/json',
           },
           body: JSON.stringify({ refresh_token: rToken }),
-        });
+        },
+        REFRESH_TIMEOUT_MS
+      );
+
+      if (response.status === 404) {
+        const altUrl = API_BASE_URL.endsWith('/api/v1')
+          ? `${API_BASE_URL}/refresh`
+          : `${API_BASE_URL}/api/v1/refresh`;
+        response = await fetchWithTimeout(
+          altUrl,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({ refresh_token: rToken }),
+          },
+          REFRESH_TIMEOUT_MS
+        );
       }
 
       if (!response.ok) {
@@ -105,110 +138,182 @@ export async function apiRequest<T = any>(
   options: RequestInit & { timeoutMs?: number; retries?: number } = {}
 ): Promise<T> {
   const method = (options.method || 'GET').toUpperCase();
-  const defaultRetries = method === 'GET' ? 1 : 0;
-  const { timeoutMs = 12000, retries = defaultRetries, ...fetchOptions } = options;
+  const defaultRetries = method === 'GET' ? 2 : 0;
+  const { timeoutMs = 15000, retries = defaultRetries, ...fetchOptions } = options;
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
-  let lastError: any = null;
+  const branchForKey =
+    ((fetchOptions.headers as Record<string, string>)?.['X-Branch-ID'] ||
+      getActiveBranchId() ||
+      getCurrentBranchId() ||
+      '').trim();
+  const cleanUrlForCache = url.replace(/([?&])_t=\d+&?/g, '$1').replace(/[?&]$/, '');
+  const cacheKey = `${branchForKey}|${cleanUrlForCache}`;
 
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    let token = getStoredToken();
-    if (!token) {
-      token = await loadStoredToken();
+  // Mutating requests invalidate stale GET cache so subsequent reads see fresh server state
+  if (method !== 'GET') {
+    recentGetCache.clear();
+  } else {
+    const cached = recentGetCache.get(cacheKey);
+    if (cached && Date.now() - cached.ts < FRESH_GET_TTL_MS) {
+      return cached.data as T;
     }
-
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      ...(fetchOptions.headers as Record<string, string>),
-    };
-
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => {
-      controller.abort();
-    }, timeoutMs);
-
-    try {
-      let response = await fetch(url, {
-        ...fetchOptions,
-        headers,
-        signal: fetchOptions.signal || controller.signal,
-      });
-
-      const isAuthEndpoint =
-        endpoint.includes('/login') ||
-        endpoint.includes('/auth/login') ||
-        endpoint.includes('/refresh') ||
-        endpoint.includes('/auth/refresh') ||
-        endpoint.includes('/auth/verify-otp');
-
-      if (response.status === 401 && !isAuthEndpoint) {
-        const newToken = await refreshAuthToken();
-        if (newToken) {
-          headers['Authorization'] = `Bearer ${newToken}`;
-          response = await fetch(url, {
-            ...fetchOptions,
-            headers,
-            signal: fetchOptions.signal || controller.signal,
-          });
-        }
-      }
-
-      const text = await response.text();
-      let data: any;
-      try {
-        data = text ? JSON.parse(text) : {};
-      } catch {
-        data = { message: text };
-      }
-
-      if (!response.ok) {
-        const errorMsg = data?.error || data?.message || `خطأ في الخادم (${response.status})`;
-        if (response.status >= 500 || response.status === 401) {
-          logDebugError('API_NETWORK', `[API ${response.status}] ${endpoint}: ${errorMsg}`, undefined, {
-            url,
-            status: response.status,
-            endpoint,
-          }).catch(() => {});
-        }
-        throw new Error(errorMsg);
-      }
-
-      return data;
-    } catch (err: any) {
-      lastError = err;
-      const errMsg = (err?.message || '').toLowerCase();
-      const isNetworkOrAbort =
-        err?.name === 'AbortError' ||
-        errMsg.includes('canceled') ||
-        errMsg.includes('cancelled') ||
-        errMsg.includes('abort') ||
-        errMsg.includes('timeout') ||
-        errMsg.includes('fetch failed') ||
-        errMsg.includes('network request failed');
-
-      if (attempt < retries && isNetworkOrAbort) {
-        await new Promise((resolve) => setTimeout(resolve, (attempt + 1) * 600));
-        continue;
-      }
-
-      if (isNetworkOrAbort) {
-        logDebugError('API_NETWORK', `انقطاع اتصال أثناء استدعاء ${endpoint}`, err?.stack, {
-          url,
-          endpoint,
-          attempt,
-        }).catch(() => {});
-        throw new Error('تعذر الاتصال بالخادم، يرجى التحقق من اتصال الإنترنت والمحاولة مجدداً.');
-      }
-      throw err;
-    } finally {
-      clearTimeout(timeoutId);
+    const existing = inFlightGets.get(cacheKey);
+    if (existing && Date.now() - existing.startedAt < INFLIGHT_DEDUP_MAX_AGE_MS) {
+      return existing.promise as Promise<T>;
     }
   }
 
-  throw lastError;
+  const executeRequest = async (): Promise<T> => {
+    let lastError: any = null;
+
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      let token = getStoredToken();
+      if (!token) {
+        token = await loadStoredToken();
+      }
+
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(fetchOptions.headers as Record<string, string>),
+      };
+
+      if (token) {
+        const cleanToken = String(token).replace(/[^\x21-\x7E]/g, '').trim();
+        if (cleanToken) headers['Authorization'] = `Bearer ${cleanToken}`;
+      }
+
+      const branchHeaderId = getActiveBranchId() || getCurrentBranchId();
+      if (branchHeaderId && !headers['X-Branch-ID']) {
+        const cleanBranch = String(branchHeaderId).replace(/[^\x21-\x7E]/g, '').trim();
+        if (cleanBranch) headers['X-Branch-ID'] = cleanBranch;
+      }
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => {
+        controller.abort();
+      }, timeoutMs);
+
+      try {
+        let response = await fetch(url, {
+          ...fetchOptions,
+          headers,
+          signal: fetchOptions.signal || controller.signal,
+        });
+
+        const isAuthEndpoint =
+          endpoint.includes('/login') ||
+          endpoint.includes('/auth/login') ||
+          endpoint.includes('/refresh') ||
+          endpoint.includes('/auth/refresh') ||
+          endpoint.includes('/auth/verify-otp');
+
+        if (response.status === 401 && !isAuthEndpoint) {
+          const newToken = await refreshAuthToken();
+          if (newToken) {
+            headers['Authorization'] = `Bearer ${newToken}`;
+            response = await fetch(url, {
+              ...fetchOptions,
+              headers,
+              signal: fetchOptions.signal || controller.signal,
+            });
+          }
+        }
+
+        const text = await response.text();
+        let data: any;
+        try {
+          data = text ? JSON.parse(text) : {};
+        } catch {
+          data = { message: text };
+        }
+
+        if (!response.ok) {
+          const errorMsg = data?.error || data?.message || `خطأ في الخادم (${response.status})`;
+          if (response.status >= 500 || response.status === 401) {
+            logDebugError('API_NETWORK', `[API ${response.status}] ${endpoint}: ${errorMsg}`, undefined, {
+              url,
+              status: response.status,
+              endpoint,
+            }).catch(() => {});
+          }
+          throw new Error(errorMsg);
+        }
+
+        if (method === 'GET') {
+          recentGetCache.set(cacheKey, { data, ts: Date.now() });
+        }
+        return data;
+      } catch (err: any) {
+        lastError = err;
+        const errMsg = (err?.message || '').toLowerCase();
+        const isNetworkOrAbort =
+          err?.name === 'AbortError' ||
+          errMsg.includes('canceled') ||
+          errMsg.includes('cancelled') ||
+          errMsg.includes('abort') ||
+          errMsg.includes('timeout') ||
+          errMsg.includes('fetch failed') ||
+          errMsg.includes('network request failed');
+
+        if (attempt < retries && isNetworkOrAbort) {
+          await new Promise((resolve) => setTimeout(resolve, (attempt + 1) * 700));
+          continue;
+        }
+
+        if (isNetworkOrAbort) {
+          // Serve last-known-good cached GET data instead of blanking out the UI
+          if (method === 'GET') {
+            const stale = recentGetCache.get(cacheKey);
+            if (stale && Date.now() - stale.ts < STALE_FALLBACK_MAX_MS) {
+              return stale.data as T;
+            }
+          }
+          if (__DEV__) {
+            console.warn(`[apiRequest] FAILED ${method} ${url}:`, err?.name, err?.message);
+          }
+          logDebugError('API_NETWORK', `انقطاع اتصال أثناء استدعاء ${endpoint}`, err?.stack, {
+            url,
+            endpoint,
+            attempt,
+          }).catch(() => {});
+          throw new Error('تعذر الاتصال بالخادم، يرجى التحقق من اتصال الإنترنت والمحاولة مجدداً.');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    throw lastError;
+  };
+
+  if (method === 'GET') {
+    const entry = {
+      startedAt: Date.now(),
+      promise: executeRequest().finally(() => {
+        if (inFlightGets.get(cacheKey) === entry) {
+          inFlightGets.delete(cacheKey);
+        }
+      }),
+    };
+    inFlightGets.set(cacheKey, entry);
+    return entry.promise;
+  }
+
+  return executeRequest();
 }
+
+export const fetchBranches = async (): Promise<BranchItem[]> => {
+  try {
+    const res = await apiRequest<{ data: BranchItem[] }>('/branches');
+    if (res?.data && Array.isArray(res.data) && res.data.length > 0) return res.data;
+  } catch (err) {
+    console.warn('Failed to fetch branches from API, using fallback branches', err);
+  }
+  return [
+    { id: '0b52c83c-4a37-4950-8040-fcb00fa718b3', name: 'الفرع الأول' },
+    { id: '33b1e65f-074c-4c51-af38-32e13c1fb9a6', name: 'الفرع الثاني' },
+  ];
+};

@@ -4,8 +4,9 @@ import { ShiftScreenProps } from './types/shift.types';
 import { StartShiftSection } from './components/StartShiftSection';
 import { EndShiftSection } from './components/EndShiftSection';
 import { ShiftCardSkeleton } from './components/ShiftCardSkeleton';
-import { ModuleErrorBoundary } from '../../components/ModuleErrorBoundary';
+import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { parsePlateComponents, getPlateLetterSlots } from '../../utils/plateUtils';
+import { parseAssignedApps } from '../../utils/assignedAppsHelper';
 
 export const ShiftScreen: React.FC<ShiftScreenProps> = React.memo(({
   employee,
@@ -25,10 +26,14 @@ export const ShiftScreen: React.FC<ShiftScreenProps> = React.memo(({
   endKmImage,
   ordersCount,
   setOrdersCount,
+  appOrders,
+  setAppOrders,
   fuelCost,
   setFuelCost,
   endNotes,
   setEndNotes,
+  totalApprovedOrdersCount = 0,
+  monthlyTarget = 460,
   calculatedDistance,
   elapsedTime,
   onScrollToInput,
@@ -85,7 +90,6 @@ export const ShiftScreen: React.FC<ShiftScreenProps> = React.memo(({
     ? true
     : Boolean(
         endKm.trim() &&
-        Number(endKm) >= startKmNum &&
         Number(endKm) > 0 &&
         endKmImage
       );
@@ -152,33 +156,40 @@ export const ShiftScreen: React.FC<ShiftScreenProps> = React.memo(({
             END SHIFT FORM (Active Shift in Progress)
            ========================================================================= */
         <ModuleErrorBoundary moduleName="نموذج إنهاء الدوام" colors={colors}>
-          <View style={[styles.mainCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <EndShiftSection
-              isExemptOdometer={isExemptOdometer}
-              startKmNum={startKmNum}
-              endKm={endKm}
-              setEndKm={setEndKm}
-              endKmImage={endKmImage}
-              ordersCount={ordersCount}
-              setOrdersCount={setOrdersCount}
-              fuelCost={fuelCost}
-              setFuelCost={setFuelCost}
-              endNotes={endNotes}
-              setEndNotes={setEndNotes}
-              calculatedDistance={calculatedDistance}
-              canEndShift={canEndShift}
-              submitting={submitting}
-              onTakeOdometerPhoto={onTakeOdometerPhoto}
-              onEndShift={onEndShift}
-              onCheckHighDistance={onCheckHighDistance}
-              onPreviewPhoto={onPreviewPhoto}
-              onScrollToInput={onScrollToInput}
-              colors={colors}
-              isDarkMode={isDarkMode}
-              isRTL={isRTL}
-              t={t}
-            />
-          </View>
+          <EndShiftSection
+            activeSession={activeSession}
+            elapsedTime={elapsedTime}
+            formatTimeStr={formatTimeStr}
+            isExemptOdometer={isExemptOdometer}
+            startKmNum={startKmNum}
+            endKm={endKm}
+            setEndKm={setEndKm}
+            endKmImage={endKmImage}
+            ordersCount={ordersCount}
+            setOrdersCount={setOrdersCount}
+            assignedApps={parseAssignedApps(employee)}
+            appOrders={appOrders}
+            setAppOrders={setAppOrders}
+            fuelCost={fuelCost}
+            setFuelCost={setFuelCost}
+            endNotes={endNotes}
+            setEndNotes={setEndNotes}
+            totalApprovedOrdersCount={totalApprovedOrdersCount}
+            monthlyTarget={monthlyTarget}
+            calculatedDistance={calculatedDistance}
+            canEndShift={canEndShift}
+            submitting={submitting}
+            onTakeOdometerPhoto={onTakeOdometerPhoto}
+            onEndShift={onEndShift}
+            onCheckHighDistance={onCheckHighDistance}
+            onPreviewPhoto={onPreviewPhoto}
+            onScrollToInput={onScrollToInput}
+            colors={colors}
+            isDarkMode={isDarkMode}
+            isRTL={isRTL}
+            lang={lang}
+            t={t}
+          />
         </ModuleErrorBoundary>
       )}
     </View>
@@ -187,12 +198,14 @@ export const ShiftScreen: React.FC<ShiftScreenProps> = React.memo(({
 
 const styles = StyleSheet.create({
   tabContainer: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 0,
   },
   mainCard: {
     borderRadius: 24,
     borderWidth: 1,
     padding: 20,
-    marginBottom: 16,
+    marginBottom: 0,
   },
 });

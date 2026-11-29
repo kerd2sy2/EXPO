@@ -1,9 +1,9 @@
 {
   "ios": {
-    "CFBundleDisplayName": "مناديب",
-    "CFBundleName": "مناديب"
+    "CFBundleDisplayName": "AAMS",
+    "CFBundleName": "AAMS"
   },
   "android": {
-    "app_name": "مناديب"
+    "app_name": "AAMS"
   }
 }

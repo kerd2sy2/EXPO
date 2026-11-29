@@ -67,7 +67,7 @@ export const ScannerErrorSheet: React.FC<ScannerErrorSheetProps> = ({
 
         <View style={styles.errorIconCircle}>
           <LottieView
-            source={require('../../../../assets/Lottie/json/Alerts/Attention.json')}
+            source={require('../../../../assets/animations/json/alert_attention.json')}
             autoPlay
             loop={false}
             style={{ width: 62, height: 62 }}

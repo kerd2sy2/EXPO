@@ -2,11 +2,13 @@ import React from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors, PreviewPhotoData, Language } from '../../../types/delegate';
-import { formatBikePlateForDisplay } from '../../../utils/plateUtils';
 import { formatImageUrl } from '../../../services/api';
-import { ModuleErrorBoundary } from '../../../components/ModuleErrorBoundary';
+import { ModuleErrorBoundary } from '../../../components/error-boundaries/ModuleErrorBoundary';
+import { SaudiMotorcyclePlate } from '../../../components/ui/SaudiMotorcyclePlate';
+import { parseAssignedPlateInfo } from '../../plate-scanner/services/plateOcrService';
 import { startShiftStyles as styles } from './startShiftStyles';
 import { StartShiftOdometerBlock } from './StartShiftOdometerBlock';
+import { AAMS_BUTTON_GRADIENT } from '../../../constants/delegateTheme';
 
 interface StartShiftSectionProps {
   enteredMotorcycle: string;
@@ -62,208 +64,79 @@ export const StartShiftSection: React.FC<StartShiftSectionProps> = ({
   lang = 'ar',
 }) => {
   return (
-    <View style={[styles.mainCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={[styles.cardHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        <View style={styles.headerIconCircle}>
-          <Ionicons name="flash" size={22} color="#0284c7" />
-        </View>
-        <View style={styles.headerTextWrap}>
-          <Text
-            style={[
-              styles.cardTitle,
-              { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-            ]}
-          >
-            {t.startShiftTitle || (isRTL ? 'تسجيل بدء الدوام' : 'Start Shift')}
-          </Text>
-          <Text
-            style={[
-              styles.cardSubtitle,
-              { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' },
-            ]}
-          >
-            {t.startKmRecorded ||
-              (isRTL
-                ? 'تسجيل قراءة عداد البداية وتأكيد الدوام'
-                : 'Record start odometer & start shift')}
-          </Text>
-        </View>
-      </View>
+    <View style={styles.pageWrap}>
+      {/* Card 1: Motorcycle Plate & Choose Another Bike */}
+      <View style={[styles.stepCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Text
+          style={[
+            styles.cardFieldTitle,
+            { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
+          ]}
+        >
+          {lang === 'en'
+            ? 'Motorcycle Plate'
+            : lang === 'ur'
+              ? 'موٹرسائیکل نمبر پلیٹ'
+              : lang === 'bn'
+                ? 'বাইকের নম্বর প্লেট'
+                : 'لوحة الدباب'}
+        </Text>
 
-      <View style={styles.sectionContainer}>
-        {/* Confirmed Plate Summary Header */}
-        <ModuleErrorBoundary moduleName="لوحة الدباب المعتمدة" colors={colors}>
-          <View
-            style={[
-              styles.confirmedPlateBanner,
-              {
-                backgroundColor: isDarkMode ? '#1e293b' : '#f0fdf4',
-                borderColor: isDarkMode ? '#334155' : '#86efac',
-                flexDirection: isRTL ? 'row-reverse' : 'row',
-              },
-            ]}
-          >
-            <Ionicons name="checkmark-circle" size={22} color="#16a34a" />
-            <View style={{ flex: 1, marginHorizontal: 8 }}>
-              <Text
-                style={[
-                  styles.confirmedPlateLabel,
-                  {
-                    color: isDarkMode ? '#4ade80' : '#166534',
-                    textAlign: isRTL ? 'right' : 'left',
-                  },
-                ]}
-              >
-                {t.confirmedPlate || (isRTL ? 'لوحة الدباب المعتمدة' : 'Confirmed Plate')}:
-              </Text>
-              <Text
-                style={[
-                  styles.confirmedPlateVal,
-                  { color: isDarkMode ? '#ffffff' : '#0f172a', textAlign: isRTL ? 'right' : 'left' },
-                ]}
-              >
-                {formatBikePlateForDisplay(
-                  enteredMotorcycle || (plateDigits ? `${plateDigits} ${plateLetters}` : ''),
-                  lang
-                ) ||
-                  t.pleaseScanPlate ||
-                  (isRTL ? 'يرجى مسح اللوحة' : 'Please scan plate')}
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={[
-                styles.editPlateBtn,
-                {
-                  backgroundColor: isDarkMode ? '#334155' : '#e2e8f0',
-                  flexDirection: isRTL ? 'row-reverse' : 'row',
-                  alignItems: 'center',
-                },
-              ]}
-              onPress={onScanPlate}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="camera" size={14} color={colors.primary} />
-              <Text
-                style={[styles.editPlateBtnText, { color: colors.textPrimary, marginHorizontal: 4 }]}
-              >
-                {t.rescan || (isRTL ? 'إعادة مسح' : 'Rescan')}
-              </Text>
-            </TouchableOpacity>
-          </View>
+        <ModuleErrorBoundary moduleName="لوحة الدباب" colors={colors}>
+          {(() => {
+            const rawPlate = (enteredMotorcycle || assignedBike || '').trim();
+            const parsed = rawPlate ? parseAssignedPlateInfo(rawPlate) : null;
+            const displayDigits =
+              plateDigits || parsed?.digits || rawPlate.replace(/[^0-9]/g, '');
+            const displayLetters =
+              plateLetters ||
+              parsed?.arLetters ||
+              parsed?.enLetters ||
+              rawPlate.replace(/[0-9]/g, '').trim();
+            const chooseOtherBikeLabel =
+              lang === 'en'
+                ? 'Choose Another Bike'
+                : lang === 'ur'
+                  ? 'دوسری بائیک منتخب کریں'
+                  : lang === 'bn'
+                    ? 'অন্য বাইক নির্বাচন করুন'
+                    : 'اختيار دباب آخر';
+
+            return (
+              <View style={styles.plateDisplaySection}>
+                {Boolean(displayDigits || displayLetters) ? (
+                  <View style={styles.plateVisualWrap}>
+                    <SaudiMotorcyclePlate
+                      digits={displayDigits}
+                      letters={displayLetters}
+                      editable={false}
+                      isDarkMode={isDarkMode}
+                      scale={0.78}
+                    />
+                  </View>
+                ) : null}
+
+                <TouchableOpacity
+                  style={[
+                    styles.chooseOtherBikeBtn,
+                    {
+                      backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.08)' : '#f1f5f9',
+                      borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.14)' : '#e2e8f0',
+                      flexDirection: isRTL ? 'row-reverse' : 'row',
+                    },
+                  ]}
+                  onPress={onScanPlate}
+                  activeOpacity={0.78}
+                >
+                  <Ionicons name="swap-horizontal-outline" size={17} color={isDarkMode ? '#f5f5f5' : '#212121'} />
+                  <Text style={[styles.chooseOtherBikeBtnText, { color: colors.textPrimary }]}>
+                    {chooseOtherBikeLabel}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            );
+          })()}
         </ModuleErrorBoundary>
-
-        {/* Bike Matching Verification Badge */}
-        {Boolean(assignedBike && enteredMotorcycle) && (
-          <View
-            style={[
-              styles.verificationBadge,
-              {
-                backgroundColor: isBikeMatching
-                  ? 'rgba(34, 197, 94, 0.12)'
-                  : 'rgba(245, 158, 11, 0.12)',
-                borderColor: isBikeMatching ? '#22c55e' : '#f59e0b',
-                flexDirection: isRTL ? 'row-reverse' : 'row',
-                marginBottom: 10,
-              },
-            ]}
-          >
-            <Ionicons
-              name={isBikeMatching ? 'checkmark-circle' : 'alert-circle'}
-              size={18}
-              color={isBikeMatching ? '#22c55e' : '#f59e0b'}
-            />
-            <Text
-              style={[
-                styles.verificationText,
-                {
-                  color: isBikeMatching
-                    ? isDarkMode
-                      ? '#4ade80'
-                      : '#15803d'
-                    : isDarkMode
-                    ? '#fbbf24'
-                    : '#b45309',
-                  textAlign: isRTL ? 'right' : 'left',
-                },
-              ]}
-            >
-              {isBikeMatching
-                ? t.bikeMatchingSuccess ||
-                  (isRTL ? 'مطابق للدباب المربوط بك بالنظام' : 'Matches assigned motorcycle')
-                : t.bikeMismatchWarning ||
-                  (isRTL ? 'تنبيه: الدباب مختلف عن المربوط بك' : 'Different bike from assigned')}
-            </Text>
-          </View>
-        )}
-
-        {/* Fleet Registration Card Verification Badge */}
-        {Boolean(enteredMotorcycle && activeBikeRegistrationImage) && (
-          <View
-            style={[
-              styles.regCardVerifiedBadge,
-              {
-                backgroundColor: isDarkMode ? 'rgba(16, 185, 129, 0.12)' : '#ecfdf5',
-                borderColor: isDarkMode ? '#059669' : '#a7f3d0',
-                flexDirection: isRTL ? 'row-reverse' : 'row',
-                marginBottom: 10,
-              },
-            ]}
-          >
-            <Ionicons name="shield-checkmark" size={22} color="#10b981" />
-            <View style={{ flex: 1, marginHorizontal: 8 }}>
-              <Text
-                style={{
-                  color: isDarkMode ? '#6ee7b7' : '#065f46',
-                  fontSize: 12,
-                  fontWeight: '700',
-                  textAlign: isRTL ? 'right' : 'left',
-                }}
-              >
-                {isRTL ? 'دباب معتمد بالأسطول - الاستمارة مربوطة' : 'Fleet Verified - Registration Linked'}
-              </Text>
-              <Text
-                style={{
-                  color: isDarkMode ? '#a7f3d0' : '#047857',
-                  fontSize: 11,
-                  marginTop: 2,
-                  textAlign: isRTL ? 'right' : 'left',
-                }}
-              >
-                {!isBikeMatching
-                  ? isRTL
-                    ? 'دباب بديل معتمد: ستظهر استمارته بملفك وتختفي تلقائياً فور إنهاء الشفت'
-                    : 'Authorized alternate bike: Registration appears in documents and vanishes upon shift end'
-                  : isRTL
-                  ? 'الاستمارة الرسمية جاهزة ومتاحة بملفك في قسم الوثائق'
-                  : 'Official registration ready in your profile documents'}
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={[
-                styles.viewRegDocBtn,
-                {
-                  backgroundColor: isDarkMode ? '#064e3b' : '#d1fae5',
-                  flexDirection: isRTL ? 'row-reverse' : 'row',
-                },
-              ]}
-              onPress={() => {
-                const fullUrl = formatImageUrl(activeBikeRegistrationImage);
-                if (fullUrl) {
-                  onPreviewPhoto({
-                    url: fullUrl,
-                    title: isRTL ? 'استمارة الدباب' : 'Motorcycle Registration',
-                  });
-                }
-              }}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="eye-outline" size={14} color="#10b981" />
-              <Text style={{ color: '#059669', fontSize: 11, fontWeight: '700', marginHorizontal: 4 }}>
-                {isRTL ? 'معاينة' : 'View'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        )}
 
         {/* Motorcycle Oil Change Warning Banner */}
         {Boolean(enteredMotorcycle && needsOilChange) && (
@@ -276,7 +149,7 @@ export const StartShiftSection: React.FC<StartShiftSectionProps> = ({
                 backgroundColor: isDarkMode ? 'rgba(239, 68, 68, 0.14)' : '#fef2f2',
                 borderColor: isDarkMode ? 'rgba(239, 68, 68, 0.4)' : '#fca5a5',
                 flexDirection: isRTL ? 'row-reverse' : 'row',
-                marginBottom: 10,
+                marginTop: 10,
               },
             ]}
           >
@@ -310,42 +183,38 @@ export const StartShiftSection: React.FC<StartShiftSectionProps> = ({
             <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color="#ef4444" />
           </TouchableOpacity>
         )}
+      </View>
 
-        {/* Odometer Section */}
-        <ModuleErrorBoundary moduleName="قراءة وصورة عداد البداية" colors={colors}>
-          <StartShiftOdometerBlock
-            isOdometerBroken={isOdometerBroken}
-            startKm={startKm}
-            setStartKm={setStartKm}
-            autoKmFetched={autoKmFetched}
-            startKmImage={startKmImage}
-            onTakeOdometerPhoto={onTakeOdometerPhoto}
-            onPreviewPhoto={onPreviewPhoto}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-            t={t}
-          />
-        </ModuleErrorBoundary>
+      {/* Card 2 & Card 3: Odometer Reading Card + Odometer Photo Card */}
+      <ModuleErrorBoundary moduleName="قراءة وصورة عداد البداية" colors={colors}>
+        <StartShiftOdometerBlock
+          isOdometerBroken={isOdometerBroken}
+          startKm={startKm}
+          setStartKm={setStartKm}
+          autoKmFetched={autoKmFetched}
+          startKmImage={startKmImage}
+          onTakeOdometerPhoto={onTakeOdometerPhoto}
+          onPreviewPhoto={onPreviewPhoto}
+          colors={colors}
+          isDarkMode={isDarkMode}
+          isRTL={isRTL}
+          t={t}
+        />
+      </ModuleErrorBoundary>
 
-        {/* Confirm Start Shift Action Button */}
-        <TouchableOpacity
-          style={[
-            styles.actionSubmitBtn,
-            {
-              backgroundColor: canStartShift
-                ? colors.primary
-                : isDarkMode
-                ? '#334155'
-                : '#cbd5e1',
-              opacity: canStartShift && !submitting ? 1 : 0.65,
-              marginTop: 20,
-            },
-          ]}
-          onPress={onStartShift}
-          disabled={!canStartShift || submitting}
-          activeOpacity={0.85}
-        >
+      {/* Standalone Confirm Start Shift Action Button (Outside Cards) */}
+      <TouchableOpacity
+        style={[
+          styles.actionSubmitBtn,
+          canStartShift
+            ? AAMS_BUTTON_GRADIENT
+            : { backgroundColor: isDarkMode ? '#27272a' : '#d6ccc5' },
+          { opacity: canStartShift && !submitting ? 1 : 0.65 },
+        ]}
+        onPress={onStartShift}
+        disabled={!canStartShift || submitting}
+        activeOpacity={0.85}
+      >
           {submitting ? (
             <View style={[styles.btnRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
               <ActivityIndicator color="#ffffff" size="small" />
@@ -363,7 +232,6 @@ export const StartShiftSection: React.FC<StartShiftSectionProps> = ({
             </View>
           )}
         </TouchableOpacity>
-      </View>
     </View>
   );
 };

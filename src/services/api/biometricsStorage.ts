@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { secureStorage } from '../secureStorage';
+import { secureStorage } from '../core/secureStorage';
 import { getCachedUser, getStoredRefreshToken } from './tokenAndBranchState';
 
 const LAST_SAVED_CREDENTIALS_KEY = 'aams_last_saved_credentials';

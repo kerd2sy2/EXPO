@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../types/delegate';
-import { ModuleErrorBoundary } from '../../components/ModuleErrorBoundary';
+import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { profileScreenStyles as styles } from './profileScreenStyles';
 
 interface ProfilePhoneSuccessModalProps {

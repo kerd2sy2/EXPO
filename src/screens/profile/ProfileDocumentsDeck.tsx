@@ -1,21 +1,18 @@
-import React, { useState, useRef, useMemo } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Image,
-  Dimensions,
-  Animated,
-  PanResponder,
-} from 'react-native';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
+import { View, Text, TouchableOpacity, Image, ScrollView, Dimensions, StyleSheet, LayoutChangeEvent } from 'react-native';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { EmployeeProfile, ThemeColors, PreviewPhotoData } from '../../types/delegate';
+import { EmployeeProfile, Language, ThemeColors, PreviewPhotoData } from '../../types/delegate';
 import { API_BASE_URL } from '../../services/api';
-import { ModuleErrorBoundary } from '../../components/ModuleErrorBoundary';
+import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { profileScreenStyles as styles } from './profileScreenStyles';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.22;
+const DOC_CACHE_DIR = `${FileSystem.cacheDirectory || ''}aams_docs_v2/`;
+
+const getLocalCachePath = (remoteUrl: string): string => {
+  const safeName = remoteUrl.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80);
+  return `${DOC_CACHE_DIR}${safeName}`;
+};
 
 const formatDocUrl = (url?: string): string | null => {
   if (!url) return null;
@@ -27,26 +24,48 @@ const formatDocUrl = (url?: string): string | null => {
   return `${API_BASE_URL.replace(/\/api\/v1\/?$/, '')}/uploads/${cleanUrl}`;
 };
 
+const MISSING_ISTIMARA_COPY: Record<Language, { title: string; cta: string }> = {
+  ar: {
+    title: 'الاستمارة ليست موجودة لهذا الدباب',
+    cta: 'اضغط لتصوير وربط الاستمارة بالدباب',
+  },
+  en: {
+    title: 'Registration (Istimara) is missing for this bike',
+    cta: 'Tap to capture and link the bike registration',
+  },
+  ur: {
+    title: 'اس بائیک کا استمارہ موجود نہیں ہے',
+    cta: 'تصویر لینے اور استمارہ منسلک کرنے کے لیے دبائیں',
+  },
+  bn: {
+    title: 'এই বাইকের ইস্তিমারা নেই',
+    cta: 'ইস্তিমারার ছবি তুলে যুক্ত করতে ট্যাপ করুন',
+  },
+};
+
 interface ProfileDocumentsDeckProps {
   employee: EmployeeProfile;
   activeBikeNumber: string;
   currentVehicleRegImage?: string | null;
+  lang?: Language;
   colors: ThemeColors;
   isRTL: boolean;
   t: any;
   setParentScrollEnabled?: (enabled: boolean) => void;
   onPreviewPhoto: (photo: PreviewPhotoData) => void;
+  onPressUploadIstimara?: () => void;
 }
 
 export const ProfileDocumentsDeck: React.FC<ProfileDocumentsDeckProps> = React.memo(({
   employee,
   activeBikeNumber,
   currentVehicleRegImage,
+  lang = 'ar',
   colors,
   isRTL,
   t,
-  setParentScrollEnabled,
   onPreviewPhoto,
+  onPressUploadIstimara,
 }) => {
   const documents = useMemo(() => {
     const allDocs = [
@@ -55,7 +74,7 @@ export const ProfileDocumentsDeck: React.FC<ProfileDocumentsDeckProps> = React.m
         title: t.idAndIqamaPhoto || 'صورة الهوية / الإقامة',
         icon: 'card-outline' as const,
         iconFamily: 'ion',
-        accentColor: '#3b82f6',
+        accentColor: '#ea580c',
         badgeColor: 'rgba(59, 130, 246, 0.15)',
         url: formatDocUrl(employee.national_id_image),
       },
@@ -89,219 +108,202 @@ export const ProfileDocumentsDeck: React.FC<ProfileDocumentsDeckProps> = React.m
         url: formatDocUrl(employee.passport_image),
       },
     ];
-    return allDocs.filter((doc) => Boolean(doc.url));
+    return allDocs.filter((doc) => Boolean(doc.url) || (doc.id === 'vehicle_registration' && Boolean(activeBikeNumber) && Boolean(onPressUploadIstimara)));
   }, [
     employee.national_id_image,
     employee.driving_license_image,
     employee.passport_image,
     currentVehicleRegImage,
     activeBikeNumber,
+    onPressUploadIstimara,
     t,
   ]);
 
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const docsLengthRef = useRef(documents.length);
-  docsLengthRef.current = documents.length;
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [carouselWidth, setCarouselWidth] = useState(() => Math.max(260, Math.floor(Dimensions.get('window').width - 70)));
+  const [localUriMap, setLocalUriMap] = useState<Record<string, string>>({});
+  const scrollRef = useRef<any>(null);
 
-  const position = useRef(new Animated.ValueXY()).current;
-
-  const onSwipeComplete = (direction: 'right' | 'left') => {
-    position.setValue({ x: 0, y: 0 });
-    const len = docsLengthRef.current;
-    if (len > 0) {
-      if (direction === 'left') {
-        setCurrentIndex((prev) => (prev + 1) % len);
-      } else {
-        setCurrentIndex((prev) => (prev - 1 + len) % len);
-      }
-    }
-  };
-
-  const resetPosition = () => {
-    Animated.spring(position, {
-      toValue: { x: 0, y: 0 },
-      friction: 6,
-      tension: 45,
-      useNativeDriver: false,
-    }).start(() => {
-      setParentScrollEnabled?.(true);
-    });
-  };
-
-  const forceSwipe = (direction: 'right' | 'left') => {
-    const x = direction === 'right' ? SCREEN_WIDTH + 80 : -SCREEN_WIDTH - 80;
-    Animated.timing(position, {
-      toValue: { x, y: 15 },
-      duration: 200,
-      useNativeDriver: false,
-    }).start(() => {
-      setParentScrollEnabled?.(true);
-      onSwipeComplete(direction);
-    });
-  };
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponder: (_, gesture) => {
-        const isHorizontal = Math.abs(gesture.dx) > 6 && Math.abs(gesture.dx) > Math.abs(gesture.dy);
-        if (isHorizontal) {
-          setParentScrollEnabled?.(false);
+  // Cache all document images locally on device disk for instant zero-lag rendering & swiping
+  useEffect(() => {
+    let active = true;
+    const syncLocalDocs = async () => {
+      if (!FileSystem.cacheDirectory || documents.length === 0) return;
+      try {
+        await FileSystem.makeDirectoryAsync(DOC_CACHE_DIR, { intermediates: true }).catch(() => {});
+        const nextMap: Record<string, string> = {};
+        await Promise.all(
+          documents.map(async (doc) => {
+            if (!doc.url || !doc.url.startsWith('http')) return;
+            const localPath = getLocalCachePath(doc.url);
+            try {
+              const info = await FileSystem.getInfoAsync(localPath);
+              if (info.exists && (info.size || 0) > 1000) {
+                nextMap[doc.id] = localPath;
+                return;
+              }
+              const tmpPath = `${localPath}.tmp`;
+              const dl = await FileSystem.downloadAsync(doc.url, tmpPath);
+              if (dl?.status === 200 && dl.uri) {
+                const tmpInfo = await FileSystem.getInfoAsync(tmpPath);
+                if (tmpInfo.exists && (tmpInfo.size || 0) > 2000) {
+                  await FileSystem.moveAsync({ from: tmpPath, to: localPath });
+                  nextMap[doc.id] = localPath;
+                } else {
+                  await FileSystem.deleteAsync(tmpPath, { idempotent: true }).catch(() => {});
+                }
+              } else {
+                await FileSystem.deleteAsync(tmpPath, { idempotent: true }).catch(() => {});
+              }
+            } catch {}
+          })
+        );
+        if (active) {
+          setLocalUriMap(nextMap);
+          // Prune stale cached files from previous document versions
+          try {
+            const activeFiles = new Set(Object.values(nextMap).map((u) => u.split('/').pop()));
+            const existingFiles = await FileSystem.readDirectoryAsync(DOC_CACHE_DIR);
+            await Promise.all(
+              existingFiles
+                .filter((f) => !activeFiles.has(f))
+                .map((f) => FileSystem.deleteAsync(`${DOC_CACHE_DIR}${f}`, { idempotent: true }).catch(() => {}))
+            );
+          } catch {}
         }
-        return isHorizontal;
-      },
-      onMoveShouldSetPanResponderCapture: (_, gesture) => {
-        const isHorizontal =
-          Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2;
-        if (isHorizontal) {
-          setParentScrollEnabled?.(false);
-        }
-        return isHorizontal;
-      },
-      onPanResponderGrant: () => {
-        setParentScrollEnabled?.(false);
-      },
-      onPanResponderMove: (_, gesture) => {
-        position.setValue({ x: gesture.dx, y: gesture.dy * 0.08 });
-      },
-      onPanResponderRelease: (_, gesture) => {
-        if (gesture.dx > SWIPE_THRESHOLD) {
-          forceSwipe('right');
-        } else if (gesture.dx < -SWIPE_THRESHOLD) {
-          forceSwipe('left');
-        } else {
-          resetPosition();
-        }
-      },
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderTerminate: () => {
-        setParentScrollEnabled?.(true);
-        resetPosition();
-      },
-    })
-  ).current;
+      } catch {}
+    };
+    syncLocalDocs();
+    return () => {
+      active = false;
+    };
+  }, [documents]);
 
-  const rotate = position.x.interpolate({
-    inputRange: [-SCREEN_WIDTH * 1.5, 0, SCREEN_WIDTH * 1.5],
-    outputRange: ['-22deg', '0deg', '22deg'],
-  });
-
-  const cardStyle: any = {
-    transform: [{ translateX: position.x }, { translateY: position.y }, { rotate }],
+  const handleLayout = (e: LayoutChangeEvent) => {
+    const w = Math.floor(e.nativeEvent.layout.width);
+    if (w > 0 && w !== carouselWidth) setCarouselWidth(w);
   };
 
-  const safeIdx = documents.length > 0 ? currentIndex % documents.length : 0;
+  const safeIdx = documents.length > 0 ? Math.min(activeIdx, documents.length - 1) : 0;
 
   return (
     <ModuleErrorBoundary moduleName="الوثائق والمستندات" colors={colors}>
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
           <View style={[styles.titleGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <Ionicons name="documents-outline" size={20} color={colors.primary} />
+            <View
+              style={[
+                styles.infoIconBox,
+                { backgroundColor: colors.bg === '#000000' ? 'rgba(59, 130, 246, 0.18)' : '#dbeafe' },
+              ]}
+            >
+              <Ionicons name="documents-outline" size={17} color={colors.textPrimary} />
+            </View>
             <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
               {t.officialDocuments || 'الوثائق والمستندات الرسمية'}
             </Text>
           </View>
 
-          <View style={[styles.counterBadge, { backgroundColor: colors.primaryLight, borderColor: colors.primary }]}>
-            <Text style={[styles.counterBadgeText, { color: colors.primaryText }]}>
+          <View style={[styles.counterBadge, { backgroundColor: colors.primaryLight, borderColor: colors.border }]}>
+            <Text style={[styles.counterBadgeText, { color: colors.textPrimary }]}>
               {documents.length > 0 ? `${safeIdx + 1} / ${documents.length}` : '0 / 0'}
             </Text>
           </View>
         </View>
 
         {documents.length > 0 ? (
-          <View style={styles.deckContainer}>
-            {(() => {
-              const deckItems = [];
-              const total = documents.length;
-              const maxStack = Math.min(total, 3);
-              for (let i = 0; i < maxStack; i++) {
-                const docIdx = (safeIdx + i) % total;
-                deckItems.push({
-                  doc: documents[docIdx],
-                  depthIndex: i,
-                  isFront: i === 0,
-                });
-              }
-              return deckItems.reverse().map((item) => {
-                if (item.isFront) {
-                  return (
-                    <Animated.View
-                      key={`front-${item.doc.id}`}
-                      {...panResponder.panHandlers}
-                      style={[styles.flyingCard, cardStyle, { backgroundColor: colors.card, zIndex: 20 }]}
-                    >
-                      <View style={[styles.cardHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                        <View style={[styles.cardIconBadge, { backgroundColor: item.doc.badgeColor }]}>
-                          {item.doc.iconFamily === 'ion' ? (
-                            <Ionicons name={item.doc.icon as any} size={20} color={item.doc.accentColor} />
-                          ) : (
-                            <MaterialCommunityIcons name={item.doc.icon as any} size={20} color={item.doc.accentColor} />
-                          )}
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text
-                            style={[styles.cardDocTitle, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
-                            numberOfLines={1}
-                          >
-                            {item.doc.title}
-                          </Text>
-                        </View>
-                      </View>
-
-                      <TouchableOpacity
-                        activeOpacity={0.9}
-                        onPress={() => {
-                          if (item.doc.url) {
-                            onPreviewPhoto({ url: item.doc.url, title: item.doc.title, rotate: true });
-                          }
-                        }}
-                        style={styles.cardDirectImageTouch}
-                      >
-                        <Image source={{ uri: item.doc.url! }} style={styles.cardDirectImage} resizeMode="cover" />
-                      </TouchableOpacity>
-                    </Animated.View>
-                  );
-                }
-
-                const scale = 1 - item.depthIndex * 0.04;
-                const translateY = item.depthIndex * 12;
-                const opacity = 1 - item.depthIndex * 0.22;
-                return (
-                  <View
-                    key={`stack-${item.doc.id}-${item.depthIndex}`}
-                    style={[
-                      styles.flyingCard,
-                      styles.backgroundDeckCard,
-                      {
-                        backgroundColor: colors.card,
-                        transform: [{ translateY }, { scale }],
-                        opacity,
-                        zIndex: 10 - item.depthIndex,
-                      },
-                    ]}
-                  >
-                    <View style={[styles.cardAccentBar, { backgroundColor: item.doc.accentColor }]} />
-                    <View style={[styles.cardHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                      <View style={[styles.cardIconBadge, { backgroundColor: item.doc.badgeColor }]}>
-                        {item.doc.iconFamily === 'ion' ? (
-                          <Ionicons name={item.doc.icon as any} size={18} color={item.doc.accentColor} />
+          <View onLayout={handleLayout}>
+            <ScrollView
+              ref={scrollRef}
+              horizontal
+              pagingEnabled
+              disableIntervalMomentum
+              nestedScrollEnabled
+              directionalLockEnabled
+              overScrollMode="never"
+              bounces={false}
+              showsHorizontalScrollIndicator={false}
+              scrollEventThrottle={16}
+              onMomentumScrollEnd={(e) => {
+                const idx = Math.round(e.nativeEvent.contentOffset.x / Math.max(carouselWidth, 1));
+                setActiveIdx(Math.max(0, Math.min(idx, documents.length - 1)));
+              }}
+            >
+              {documents.map((item) => (
+                <View key={item.id} style={[localStyles.slide, { width: carouselWidth }]}>
+                  <View style={[localStyles.docBox, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+                    <View style={[styles.cardHeader, { flexDirection: isRTL ? 'row-reverse' : 'row', marginTop: 0, marginBottom: 8 }]}>
+                      <View style={[styles.cardIconBadge, { backgroundColor: item.badgeColor }]}>
+                        {item.iconFamily === 'ion' ? (
+                          <Ionicons name={item.icon as any} size={18} color={colors.textPrimary} />
                         ) : (
-                          <MaterialCommunityIcons name={item.doc.icon as any} size={18} color={item.doc.accentColor} />
+                          <MaterialCommunityIcons name={item.icon as any} size={18} color={colors.textPrimary} />
                         )}
                       </View>
                       <Text
-                        style={[styles.cardDocTitle, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
+                        style={[styles.cardDocTitle, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left', flex: 1 }]}
                         numberOfLines={1}
                       >
-                        {item.doc.title}
+                        {item.title}
                       </Text>
                     </View>
+
+                    {item.url ? (
+                      <TouchableOpacity
+                        activeOpacity={0.9}
+                        onPress={() => {
+                          const uri = localUriMap[item.id] || item.url;
+                          if (uri) onPreviewPhoto({ url: uri, title: item.title, rotate: true });
+                        }}
+                        style={localStyles.imgTouch}
+                      >
+                        <Image
+                          source={{ uri: localUriMap[item.id] || item.url! }}
+                          style={localStyles.docImg}
+                          resizeMode="contain"
+                          fadeDuration={0}
+                        />
+                      </TouchableOpacity>
+                    ) : (
+                      <TouchableOpacity
+                        activeOpacity={0.82}
+                        onPress={onPressUploadIstimara}
+                        style={[localStyles.missingBox, { borderColor: colors.primary + '55', backgroundColor: colors.primary + '0d' }]}
+                      >
+                        <Ionicons name="camera-outline" size={30} color={colors.primary} />
+                        <Text style={[localStyles.missingTitle, { color: colors.textPrimary }]}>
+                          {(MISSING_ISTIMARA_COPY[lang] || MISSING_ISTIMARA_COPY.ar).title}
+                        </Text>
+                        <Text style={[localStyles.missingBtn, { color: colors.primary }]}>
+                          {(MISSING_ISTIMARA_COPY[lang] || MISSING_ISTIMARA_COPY.ar).cta}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
-                );
-              });
-            })()}
+                </View>
+              ))}
+            </ScrollView>
+
+            {documents.length > 1 && (
+              <View style={localStyles.dotsRow}>
+                {documents.map((doc, idx) => (
+                  <TouchableOpacity
+                    key={doc.id}
+                    onPress={() => {
+                      scrollRef.current?.scrollTo({ x: idx * carouselWidth, animated: true });
+                      setActiveIdx(idx);
+                    }}
+                    style={[
+                      localStyles.dot,
+                      {
+                        width: idx === safeIdx ? 20 : 7,
+                        backgroundColor: idx === safeIdx ? colors.primary : colors.border,
+                      },
+                    ]}
+                  />
+                ))}
+              </View>
+            )}
           </View>
         ) : (
           <View style={[styles.cardEmptyPlaceholder, { borderColor: colors.border, height: 140, marginTop: 8 }]}>
@@ -314,4 +316,16 @@ export const ProfileDocumentsDeck: React.FC<ProfileDocumentsDeckProps> = React.m
       </View>
     </ModuleErrorBoundary>
   );
+});
+
+const localStyles = StyleSheet.create({
+  slide: { paddingHorizontal: 1 },
+  docBox: { borderRadius: 16, borderWidth: 1, padding: 10 },
+  imgTouch: { width: '100%', height: 190, borderRadius: 12, overflow: 'hidden', justifyContent: 'center', alignItems: 'center' },
+  docImg: { width: '100%', height: '100%', borderRadius: 12 },
+  missingBox: { width: '100%', height: 190, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', justifyContent: 'center', alignItems: 'center', gap: 6, paddingHorizontal: 14 },
+  missingTitle: { fontSize: 13.5, fontWeight: '800', textAlign: 'center' },
+  missingBtn: { fontSize: 12.5, fontWeight: '700', textAlign: 'center' },
+  dotsRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 10 },
+  dot: { height: 7, borderRadius: 4 },
 });

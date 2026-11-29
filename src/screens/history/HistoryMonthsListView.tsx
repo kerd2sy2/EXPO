@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { ThemeColors, Language } from '../../types/delegate';
-import { ModuleErrorBoundary } from '../../components/ModuleErrorBoundary';
+import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { MonthGroup } from './historyHelpers';
 import { historyStyles as styles } from './historyStyles';
 
@@ -23,6 +23,9 @@ export const HistoryMonthsListView: React.FC<HistoryMonthsListViewProps> = ({
   lang,
   onSelectMonth,
 }) => {
+  const isDark = colors.bg === '#000000' || colors.bg === '#09090b';
+  const iconInk = isDark ? '#f5f5f5' : '#212121';
+  const chipBg = isDark ? 'rgba(255, 255, 255, 0.04)' : '#f8f9fa';
   return (
     <View style={styles.monthsList}>
       {monthGroups.map((group) => (
@@ -51,13 +54,17 @@ export const HistoryMonthsListView: React.FC<HistoryMonthsListViewProps> = ({
                 <View
                   style={[
                     styles.monthIconCircle,
-                    { backgroundColor: group.isCurrent ? colors.primaryLight : colors.inputBg },
+                    {
+                      backgroundColor: group.isCurrent
+                        ? isDark ? 'rgba(255, 141, 76, 0.16)' : '#ffe8d9'
+                        : isDark ? 'rgba(59, 130, 246, 0.16)' : '#dbeafe',
+                    },
                   ]}
                 >
                   <Ionicons
                     name="calendar"
                     size={20}
-                    color={group.isCurrent ? colors.primary : colors.textSecondary}
+                    color={iconInk}
                   />
                 </View>
 
@@ -72,10 +79,13 @@ export const HistoryMonthsListView: React.FC<HistoryMonthsListViewProps> = ({
                       <View
                         style={[
                           styles.currentMonthBadge,
-                          { backgroundColor: colors.primaryLight, borderColor: colors.border },
+                          {
+                            backgroundColor: isDark ? 'rgba(255, 141, 76, 0.16)' : '#ffe8d9',
+                            borderColor: colors.border,
+                          },
                         ]}
                       >
-                        <Text style={[styles.currentMonthBadgeText, { color: colors.primary }]}>
+                        <Text style={[styles.currentMonthBadgeText, { color: iconInk }]}>
                           {t.currentMonth || (lang === 'ar' ? 'الحالي' : 'Current')}
                         </Text>
                       </View>
@@ -90,13 +100,13 @@ export const HistoryMonthsListView: React.FC<HistoryMonthsListViewProps> = ({
               <View
                 style={[
                   styles.navCircle,
-                  { backgroundColor: colors.inputBg, borderColor: colors.border },
+                  { backgroundColor: chipBg, borderColor: colors.border },
                 ]}
               >
                 <Ionicons
                   name={isRTL ? 'chevron-back' : 'chevron-forward'}
                   size={18}
-                  color={colors.primary}
+                  color={iconInk}
                 />
               </View>
             </View>
@@ -108,15 +118,15 @@ export const HistoryMonthsListView: React.FC<HistoryMonthsListViewProps> = ({
               <View
                 style={[
                   styles.monthStatChip,
-                  { backgroundColor: colors.inputBg, borderColor: colors.border },
+                  { backgroundColor: chipBg, borderColor: colors.border },
                 ]}
               >
                 <MaterialCommunityIcons
                   name="package-variant-closed"
                   size={16}
-                  color={colors.primary}
+                  color={iconInk}
                 />
-                <Text style={[styles.monthStatChipVal, { color: colors.primary }]}>
+                <Text style={[styles.monthStatChipVal, { color: colors.textPrimary }]}>
                   {group.totalOrders}
                 </Text>
                 <Text style={[styles.monthStatChipLabel, { color: colors.textSecondary }]}>
@@ -127,10 +137,10 @@ export const HistoryMonthsListView: React.FC<HistoryMonthsListViewProps> = ({
               <View
                 style={[
                   styles.monthStatChip,
-                  { backgroundColor: colors.inputBg, borderColor: colors.border },
+                  { backgroundColor: chipBg, borderColor: colors.border },
                 ]}
               >
-                <Ionicons name="navigate" size={16} color="#16a34a" />
+                <Ionicons name="navigate" size={16} color={iconInk} />
                 <Text style={[styles.monthStatChipVal, { color: colors.textPrimary }]}>
                   {group.totalDistance.toFixed(0)}
                 </Text>
@@ -142,10 +152,10 @@ export const HistoryMonthsListView: React.FC<HistoryMonthsListViewProps> = ({
               <View
                 style={[
                   styles.monthStatChip,
-                  { backgroundColor: colors.inputBg, borderColor: colors.border },
+                  { backgroundColor: chipBg, borderColor: colors.border },
                 ]}
               >
-                <MaterialCommunityIcons name="gas-station" size={16} color="#d97706" />
+                <MaterialCommunityIcons name="gas-station" size={16} color={iconInk} />
                 <Text style={[styles.monthStatChipVal, { color: colors.textPrimary }]}>
                   {group.totalFuel.toFixed(0)}
                 </Text>

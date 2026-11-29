@@ -21,10 +21,14 @@ export interface ShiftScreenProps {
   endKmImage: string | null;
   ordersCount: string;
   setOrdersCount: (val: string) => void;
+  appOrders?: Record<string, string>;
+  setAppOrders?: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   fuelCost: string;
   setFuelCost: (val: string) => void;
   endNotes: string;
   setEndNotes: (val: string) => void;
+  totalApprovedOrdersCount?: number;
+  monthlyTarget?: number;
   calculatedDistance: number;
   elapsedTime?: string;
   onScrollToInput?: (yOffset: number) => void;

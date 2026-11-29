@@ -16,13 +16,13 @@ export const ShutterButton: React.FC<ShutterButtonProps> = ({ onPress, isBusy })
         disabled={isBusy}
         activeOpacity={0.85}
       >
-        {isBusy ? (
-          <ActivityIndicator color="#ffffff" size="small" />
-        ) : (
-          <View style={styles.shutterInnerCircle}>
+        <View style={[styles.shutterInnerCircle, isBusy && styles.shutterInnerBusy]}>
+          {isBusy ? (
+            <ActivityIndicator color="#ffffff" size="large" />
+          ) : (
             <Ionicons name="scan" size={28} color="#ffffff" />
-          </View>
-        )}
+          )}
+        </View>
       </TouchableOpacity>
     </View>
   );
@@ -37,20 +37,14 @@ const styles = StyleSheet.create({
     width: 82,
     height: 82,
     borderRadius: 41,
-    backgroundColor: 'rgba(249, 115, 22, 0.2)',
+    backgroundColor: 'rgba(249, 115, 22, 0.18)',
     borderWidth: 3,
     borderColor: '#f97316',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#f97316',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.55,
-    shadowRadius: 14,
-    elevation: 8,
   },
   shutterBtnBusy: {
     borderColor: '#ea580c',
-    backgroundColor: 'rgba(234, 88, 12, 0.2)',
   },
   shutterInnerCircle: {
     width: 66,
@@ -59,5 +53,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#f97316',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  shutterInnerBusy: {
+    backgroundColor: '#ea580c',
   },
 });

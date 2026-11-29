@@ -32,130 +32,96 @@ export const StartShiftOdometerBlock: React.FC<StartShiftOdometerBlockProps> = (
   t,
 }) => {
   if (isOdometerBroken) {
-    return (
-      <View
-        style={[
-          styles.brokenOdometerCard,
-          {
-            backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.12)' : '#fef3c7',
-            borderColor: '#f59e0b',
-          },
-        ]}
-      >
-        <Ionicons name="warning" size={24} color="#d97706" />
-        <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              color: isDarkMode ? '#fbbf24' : '#92400e',
-              fontSize: 13,
-              fontWeight: '700',
-              textAlign: isRTL ? 'right' : 'left',
-            }}
-          >
-            {t.odometerBrokenNotice ||
-              (isRTL
-                ? 'عداد هذه المركبة معطل ومسجل كـ (تالف) بالنظام'
-                : 'Odometer is recorded broken')}
-          </Text>
-          <Text
-            style={{
-              color: isDarkMode ? '#fde68a' : '#b45309',
-              fontSize: 11,
-              marginTop: 4,
-              textAlign: isRTL ? 'right' : 'left',
-            }}
-          >
-            {t.odometerExempt ||
-              (isRTL
-                ? 'تم الإعفاء من قراءة العداد وتصويره'
-                : 'Exempted from odometer photo')}
-          </Text>
-        </View>
-      </View>
-    );
+    return null;
   }
 
   return (
-    <View style={{ marginTop: 10 }}>
-      <View style={[styles.sectionLabelRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        <Ionicons name="speedometer-outline" size={18} color={colors.primary} />
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          {t.startKmInputLabel || (isRTL ? 'قراءة عداد البداية (Start KM)' : 'Start KM')}
-        </Text>
-      </View>
-
-      <View
-        style={[
-          styles.modernInputBox,
-          {
-            backgroundColor: colors.inputBg,
-            borderColor: colors.inputBorder,
-            flexDirection: isRTL ? 'row-reverse' : 'row',
-          },
-        ]}
-      >
-        <Ionicons name="speedometer" size={20} color={colors.primary} />
-        <TextInput
+    <>
+      {/* Card 2: Odometer Reading */}
+      <View style={[styles.stepCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <Text
           style={[
-            styles.modernTextInput,
+            styles.cardFieldTitle,
             { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
           ]}
-          placeholder={t.startKmPlaceholder || '15400'}
-          placeholderTextColor="#94a3b8"
-          value={startKm}
-          onChangeText={(val) => {
-            const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-            setStartKm(val.replace(/[٠-٩]/g, (w) => `${arabicDigits.indexOf(w)}`));
-          }}
-          keyboardType="numeric"
-        />
-        <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
-          <Text style={[styles.unitBadgeText, { color: colors.primary }]}>{t.km || 'كم'}</Text>
-        </View>
-      </View>
+        >
+          {t.startKmInputLabel || (isRTL ? 'عداد البداية' : 'Start Odometer')}
+          <Text style={{ color: '#ef4444' }}> *</Text>
+        </Text>
 
-      {autoKmFetched && (
         <View
           style={[
-            styles.autoFetchedNotice,
+            styles.modernInputBox,
             {
-              backgroundColor: colors.primaryLight,
+              backgroundColor: colors.inputBg,
+              borderColor: colors.inputBorder,
               flexDirection: isRTL ? 'row-reverse' : 'row',
             },
           ]}
         >
-          <Ionicons name="information-circle" size={15} color={colors.primary} />
-          <Text
+          <Ionicons name="speedometer" size={20} color={isDarkMode ? '#f5f5f5' : '#212121'} />
+          <TextInput
             style={[
-              styles.autoFetchedText,
-              { color: colors.primary, textAlign: isRTL ? 'right' : 'left' },
+              styles.modernTextInput,
+              { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
+            ]}
+            placeholder={t.startKmPlaceholder || '15400'}
+            placeholderTextColor="#94a3b8"
+            value={startKm}
+            onChangeText={(val) => {
+              const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+              setStartKm(val.replace(/[٠-٩]/g, (w) => `${arabicDigits.indexOf(w)}`));
+            }}
+            keyboardType="numeric"
+          />
+          <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
+            <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>{t.km || 'كم'}</Text>
+          </View>
+        </View>
+
+        {autoKmFetched && (
+          <View
+            style={[
+              styles.autoFetchedNotice,
+              {
+                backgroundColor: colors.primaryLight,
+                flexDirection: isRTL ? 'row-reverse' : 'row',
+              },
             ]}
           >
-            {t.autoKmFetched ||
-              (isRTL
-                ? 'تم جلب عداد نهاية الشفت السابق لهذا الدباب تلقائياً'
-                : 'Auto-fetched last recorded KM')}
-          </Text>
-        </View>
-      )}
+            <Ionicons name="information-circle" size={15} color={colors.textPrimary} />
+            <Text
+              style={[
+                styles.autoFetchedText,
+                { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' },
+              ]}
+            >
+              {t.autoKmFetched ||
+                (isRTL
+                  ? 'تم جلب عداد نهاية الشفت السابق لهذا الدباب تلقائياً'
+                  : 'Auto-fetched last recorded KM')}
+            </Text>
+          </View>
+        )}
+      </View>
 
-      {/* Odometer Photo Capture Section */}
-      <View style={{ marginTop: 14 }}>
+      {/* Card 3: Odometer Photo Capture */}
+      <View style={[styles.stepCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Text
           style={[
-            styles.photoSectionLabel,
-            { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' },
+            styles.cardFieldTitle,
+            { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
           ]}
         >
-          {t.startKmPhotoLabel ||
-            (isRTL ? 'صورة عداد البداية (مطلوبة)' : 'Start Odometer Photo')}
+          {t.startKmPhotoLabel || (isRTL ? 'صورة العداد' : 'Odometer Photo')}
+          <Text style={{ color: '#ef4444' }}> *</Text>
         </Text>
 
         {startKmImage ? (
           <View
             style={[
               styles.photoPreviewCard,
-              { borderColor: colors.primary, backgroundColor: colors.inputBg },
+              { borderColor: colors.border, backgroundColor: colors.inputBg },
             ]}
           >
             <TouchableOpacity
@@ -182,15 +148,15 @@ export const StartShiftOdometerBlock: React.FC<StartShiftOdometerBlockProps> = (
                 isRTL ? { right: 10 } : { left: 10 },
                 {
                   backgroundColor: isDarkMode
-                    ? 'rgba(15, 23, 42, 0.9)'
-                    : 'rgba(255, 255, 255, 0.95)',
+                    ? 'rgba(20, 20, 22, 0.92)'
+                    : 'rgba(255, 255, 255, 0.96)',
                 },
               ]}
               onPress={() => onTakeOdometerPhoto('start')}
               activeOpacity={0.8}
             >
-              <Ionicons name="camera-reverse-outline" size={16} color={colors.primary} />
-              <Text style={[styles.photoRetakeText, { color: colors.primary }]}>
+              <Ionicons name="camera-reverse-outline" size={16} color={colors.textPrimary} />
+              <Text style={[styles.photoRetakeText, { color: colors.textPrimary }]}>
                 {t.retakePhoto || (isRTL ? 'إعادة التصوير' : 'Retake')}
               </Text>
             </TouchableOpacity>
@@ -199,13 +165,18 @@ export const StartShiftOdometerBlock: React.FC<StartShiftOdometerBlockProps> = (
           <TouchableOpacity
             style={[
               styles.cameraCard,
-              { backgroundColor: colors.inputBg, borderColor: colors.primary },
+              { backgroundColor: colors.inputBg, borderColor: colors.border },
             ]}
             onPress={() => onTakeOdometerPhoto('start')}
             activeOpacity={0.8}
           >
-            <View style={[styles.cameraIconWrap, { backgroundColor: colors.primary }]}>
-              <Ionicons name="camera" size={26} color="#ffffff" />
+            <View
+              style={[
+                styles.cameraIconWrap,
+                { backgroundColor: isDarkMode ? 'rgba(255, 141, 76, 0.16)' : '#ffe8d9' },
+              ]}
+            >
+              <Ionicons name="camera" size={26} color={isDarkMode ? '#f5f5f5' : '#212121'} />
             </View>
             <Text style={[styles.cameraTitle, { color: colors.textPrimary }]}>
               {t.captureCamera || (isRTL ? 'فتح الكاميرا وتصوير العداد' : 'Open Camera')}
@@ -219,6 +190,6 @@ export const StartShiftOdometerBlock: React.FC<StartShiftOdometerBlockProps> = (
           </TouchableOpacity>
         )}
       </View>
-    </View>
+    </>
   );
 };

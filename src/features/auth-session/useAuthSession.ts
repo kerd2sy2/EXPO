@@ -7,7 +7,7 @@ import {
   TabType,
   Language,
 } from '../../types/delegate';
-import { workApi } from '../../services/work';
+import { workApi } from '../../services/shift/work';
 import {
   setAuthToken,
   loadStoredToken,
@@ -15,9 +15,9 @@ import {
   saveCachedUser,
   onSessionExpired,
 } from '../../services/api';
-import { AlertModalConfig } from '../../components/modals/ActionAlertBottomSheet';
+import { AlertModalConfig } from '../../components/modals/common/ActionAlert';
 import { shiftSessionService } from '../shift/services/shiftSessionService';
-import { analytics } from '../../services/analytics';
+import { analytics } from '../../services/core/analytics';
 import {
   isAdminOrSupervisorRole,
   hasManadeebAppPermission,
@@ -62,6 +62,7 @@ export function useAuthSession({
   const [refreshing, setRefreshing] = useState(false);
 
   const lastBackgroundCheckRef = useRef<number>(0);
+  const isCheckingSessionRef = useRef<boolean>(false);
 
   const fetchActiveSession = useCallback(
     async (employeeId: string) => {
@@ -110,6 +111,8 @@ export function useAuthSession({
 
   const checkSession = useCallback(
     async (isSilentBackground: boolean = false) => {
+      if (isCheckingSessionRef.current) return;
+      isCheckingSessionRef.current = true;
       try {
         const token = await loadStoredToken();
         if (!token) {
@@ -127,49 +130,38 @@ export function useAuthSession({
           AsyncStorage.getItem('@aams_cached_history_sessions'),
         ]);
 
-        if (cached) {
-          if (isAdminOrSupervisorRole(cached)) {
-            await setAuthToken(null);
-            await saveCachedUser(null);
-            setEmployee(null);
-            setIsSessionSyncing(false);
-            setLoading(false);
-            return;
+        if (cached && cached.id) {
+          setEmployee((prev) => (prev?.id === cached.id ? prev : cached));
+          if (
+            cachedActive &&
+            (!cachedActive.employee_id || cachedActive.employee_id === cached.id)
+          ) {
+            setActiveSession(cachedActive);
           }
 
-          if (cached.id) {
-            setEmployee(cached);
-            if (
-              cachedActive &&
-              (!cachedActive.employee_id || cachedActive.employee_id === cached.id)
-            ) {
-              setActiveSession(cachedActive);
-            }
+          if (!isSilentBackground) {
+            setIsSessionSyncing(true);
+            setTimeout(() => {
+              setIsSessionSyncing(false);
+            }, 800);
+          }
 
-            if (!isSilentBackground) {
-              setIsSessionSyncing(true);
-              setTimeout(() => {
-                setIsSessionSyncing(false);
-              }, 800);
-            }
+          if (rawHistory) {
+            try {
+              const parsed = JSON.parse(rawHistory);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                setHistorySessions(parsed);
+                setLoadingHistory(false);
+              }
+            } catch {}
+          }
 
-            if (rawHistory) {
-              try {
-                const parsed = JSON.parse(rawHistory);
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                  setHistorySessions(parsed);
-                  setLoadingHistory(false);
-                }
-              } catch {}
-            }
+          setLoading(false);
+          fetchActiveSession(cached.id);
 
-            setLoading(false);
-            fetchActiveSession(cached.id);
-
-            if (!isSilentBackground) {
-              fetchHistory(cached.id);
-              fetchViolations(cached.id);
-            }
+          if (!isSilentBackground) {
+            fetchHistory(cached.id);
+            fetchViolations(cached.id);
           }
         }
 
@@ -184,31 +176,9 @@ export function useAuthSession({
               return;
             }
 
-            if (isAdminOrSupervisorRole(user)) {
-              await setAuthToken(null);
-              await saveCachedUser(null);
-              setEmployee(null);
-              setIsSessionSyncing(false);
-              return;
-            }
-
             if (user.id) {
-              if (!hasManadeebAppPermission(user)) {
-                await setAuthToken(null);
-                await saveCachedUser(null);
-                setEmployee(null);
-                setIsSessionSyncing(false);
-                setAlertConfig({
-                  type: 'warning',
-                  title: 'تنبيه الصلاحيات',
-                  message: 'ليس لديك صلاحية للوصول إلى هذا التطبيق الآن.',
-                  primaryButtonText: 'حسناً',
-                });
-                return;
-              }
-
               const merged = mergeEmployeeProfile(cached, user);
-              setEmployee(merged);
+              setEmployee((prev) => (prev?.id === merged.id ? { ...prev, ...merged } : merged));
               await saveCachedUser(merged);
 
               if (!cached?.id) {
@@ -238,6 +208,7 @@ export function useAuthSession({
         console.log('Session check notice:', err);
         setIsSessionSyncing(false);
       } finally {
+        isCheckingSessionRef.current = false;
         setLoading(false);
       }
     },
@@ -333,11 +304,22 @@ export function useAuthSession({
     }
   }, [currentTab, employee?.id]);
 
+  // Hard safety cap so initial skeleton can NEVER stay stuck on slow/offline networks
+  useEffect(() => {
+    if (!loadingHistory && !isSessionSyncing) return;
+    const safety = setTimeout(() => {
+      setLoadingHistory(false);
+      setIsSessionSyncing(false);
+    }, 2500);
+    return () => clearTimeout(safety);
+  }, [loadingHistory, isSessionSyncing]);
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
+    const hardStop = setTimeout(() => setRefreshing(false), 9000);
     try {
       if (employee && employee.id) {
-        await Promise.all([
+        await Promise.allSettled([
           workApi.getMe(true).then((u) => {
             if (u) {
               const updated = {
@@ -350,7 +332,7 @@ export function useAuthSession({
           }),
           fetchActiveSession(employee.id),
           fetchHistory(employee.id),
-          fetchViolations(employee.id),
+          Promise.resolve(fetchViolations(employee.id)),
         ]);
       } else {
         await checkSession();
@@ -358,6 +340,9 @@ export function useAuthSession({
     } catch (err) {
       console.log('Refresh error:', err);
     } finally {
+      clearTimeout(hardStop);
+      setLoadingHistory(false);
+      setIsSessionSyncing(false);
       setRefreshing(false);
     }
   }, [employee, fetchActiveSession, fetchHistory, fetchViolations, checkSession]);

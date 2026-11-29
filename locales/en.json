@@ -1,9 +1,9 @@
 {
   "ios": {
-    "CFBundleDisplayName": "AAMS | Delegates",
-    "CFBundleName": "AAMS | Delegates"
+    "CFBundleDisplayName": "AAMS",
+    "CFBundleName": "AAMS"
   },
   "android": {
-    "app_name": "AAMS | Delegates"
+    "app_name": "AAMS"
   }
 }

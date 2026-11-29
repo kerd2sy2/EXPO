@@ -6,10 +6,10 @@ import {
   TabType,
   Language,
 } from '../../../types/delegate';
-import { workApi } from '../../../services/work';
+import { workApi } from '../../../services/shift/work';
 import { saveCachedUser } from '../../../services/api';
-import { AlertModalConfig } from '../../../components/modals/ActionAlertBottomSheet';
-import { getCurrentMonthInfo } from '../../../screens/HistoryScreen';
+import { AlertModalConfig } from '../../../components/modals/common/ActionAlert';
+import { getCurrentMonthInfo } from '../../../screens/history/History';
 import { shiftSessionService } from '../services/shiftSessionService';
 import {
   getDistanceAlertMsg,
@@ -17,6 +17,7 @@ import {
   getConfirmBtnText,
   getEditBtnText,
 } from './shiftControllerHelpers';
+import { AppOrderItem, parseAssignedApps } from '../../../utils/assignedAppsHelper';
 
 export interface BuildShiftEndActionsParams {
   employee: EmployeeProfile | null;
@@ -26,7 +27,7 @@ export interface BuildShiftEndActionsParams {
   setIsSessionSyncing: React.Dispatch<React.SetStateAction<boolean>>;
   setSubmitting: React.Dispatch<React.SetStateAction<boolean>>;
   setCurrentTab: (tab: TabType) => void;
-  mainScrollRef: React.RefObject<ScrollView | null>;
+  mainScrollRef: React.RefObject<React.ComponentRef<typeof ScrollView> | null>;
   setAlertConfig: (config: AlertModalConfig | null) => void;
   setSelectedHistoryMonthKey: (key: string | null) => void;
   setSelectedHistoryMonthLabel: (label: string | null) => void;
@@ -43,6 +44,8 @@ export interface BuildShiftEndActionsParams {
   endKmImageRef: React.MutableRefObject<string | null>;
   ordersCount: string;
   setOrdersCount: React.Dispatch<React.SetStateAction<string>>;
+  appOrders: Record<string, string>;
+  setAppOrders: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   fuelCost: string;
   setFuelCost: React.Dispatch<React.SetStateAction<string>>;
   endNotes: string;
@@ -75,6 +78,8 @@ export function buildShiftEndActions({
   endKmImageRef,
   ordersCount,
   setOrdersCount,
+  appOrders,
+  setAppOrders,
   fuelCost,
   setFuelCost,
   endNotes,
@@ -87,7 +92,8 @@ export function buildShiftEndActions({
     countVal: number,
     fuelVal: number,
     photoUri: string | null,
-    isExemptOdometer: boolean
+    isExemptOdometer: boolean,
+    appOrdersPayload?: AppOrderItem[]
   ) => {
     if (!employee || !activeSession) return;
 
@@ -98,6 +104,7 @@ export function buildShiftEndActions({
         employee_id: employee.id,
         end_km: endVal,
         orders_count: countVal,
+        app_orders: appOrdersPayload && appOrdersPayload.length > 0 ? appOrdersPayload : undefined,
         fuel_cost: fuelVal,
         end_km_image: savedPhoto,
         notes: endNotes,
@@ -118,6 +125,7 @@ export function buildShiftEndActions({
       endKmImageRef.current = null;
       setEndKmImage(null);
       setOrdersCount('');
+      setAppOrders({});
       setFuelCost('');
       setEndNotes('');
 
@@ -155,7 +163,8 @@ export function buildShiftEndActions({
     countVal: number,
     fuelVal: number,
     photoUri: string | null,
-    isExemptOdometer: boolean
+    isExemptOdometer: boolean,
+    appOrdersPayload?: AppOrderItem[]
   ) => {
     if (countVal < 1) {
       setAlertConfig({
@@ -168,19 +177,75 @@ export function buildShiftEndActions({
         primaryButtonText: lang === 'ar' ? 'نعم، تأكيد إنهاء الدوام' : 'Yes, End Shift',
         secondaryButtonText: lang === 'ar' ? 'تعديل عدد الطلبات' : 'Edit Orders',
         onPrimaryPress: () => {
-          proceedEndShift(endVal, distanceVal, countVal, fuelVal, photoUri, isExemptOdometer);
+          proceedEndShift(
+            endVal,
+            distanceVal,
+            countVal,
+            fuelVal,
+            photoUri,
+            isExemptOdometer,
+            appOrdersPayload
+          );
         },
       });
       return;
     }
-    proceedEndShift(endVal, distanceVal, countVal, fuelVal, photoUri, isExemptOdometer);
+    proceedEndShift(
+      endVal,
+      distanceVal,
+      countVal,
+      fuelVal,
+      photoUri,
+      isExemptOdometer,
+      appOrdersPayload
+    );
+  };
+
+  const showInvalidEndKmError = (endVal: number, startVal: number) => {
+    const isEqual = endVal === startVal;
+    const title =
+      lang === 'en'
+        ? 'Invalid End Odometer'
+        : lang === 'ur'
+          ? 'آخری میٹر ریڈنگ غلط ہے'
+          : lang === 'bn'
+            ? 'শেষের মিটার রিডিং সঠিক নয়'
+            : 'خطأ في قراءة عداد النهاية';
+    const message = isEqual
+      ? lang === 'en'
+        ? `End odometer (${endVal}) cannot be the same as Start odometer (${startVal}). Please enter the actual current reading.`
+        : lang === 'ur'
+          ? `آخری میٹر (${endVal}) اور ابتدائی میٹر (${startVal}) ایک جیسے نہیں ہو سکتے۔ براہ کرم درست ریڈنگ درج کریں۔`
+          : lang === 'bn'
+            ? `শেষের মিটার (${endVal}) এবং শুরুর মিটার (${startVal}) একই হতে পারে না। সঠিক রিডিং লিখুন।`
+            : `عداد النهاية (${endVal}) لا يصح أن يكون مطابقاً لعداد البداية (${startVal})، يرجى إدخال القراءة الفعلية الحالية.`
+      : lang === 'en'
+        ? `End odometer (${endVal}) cannot be less than Start odometer (${startVal}).`
+        : lang === 'ur'
+          ? `آخری میٹر (${endVal}) ابتدائی میٹر (${startVal}) سے کم نہیں ہو سکتا۔`
+          : lang === 'bn'
+            ? `শেষের মিটার (${endVal}) শুরুর মিটার (${startVal}) এর চেয়ে কম হতে পারে না।`
+            : `عداد النهاية (${endVal}) لا يمكن أن يكون أقل من عداد البداية (${startVal}).`;
+
+    setAlertConfig({
+      type: 'error',
+      title,
+      message,
+    });
   };
 
   const handleCheckEndKmDistance = (rawEndKm?: string) => {
-    const val = rawEndKm !== undefined ? Number(rawEndKm) : Number(endKm);
+    const text = rawEndKm !== undefined ? rawEndKm : endKm;
+    if (!text || !text.trim()) return;
+    const val = Number(text);
     const startVal = Number(activeSession?.start_km || 0);
     const isExempt = isOdometerBroken || (startVal === 0 && !activeSession?.start_km_image);
-    if (isExempt || isNaN(val) || val <= startVal) return;
+    if (isExempt || isNaN(val) || val <= 0) return;
+
+    if (val <= startVal) {
+      showInvalidEndKmError(val, startVal);
+      return;
+    }
 
     const dist = val - startVal;
     if (dist > 600 && confirmedHighDistanceRef.current !== dist) {
@@ -208,7 +273,27 @@ export function buildShiftEndActions({
     const startVal = Number(activeSession.start_km || 0);
     const isExemptOdometer = isOdometerBroken || (startVal === 0 && !activeSession.start_km_image);
 
-    const countVal = Number(ordersCount) || 0;
+    const assignedApps = parseAssignedApps(employee);
+    let countVal = Number(ordersCount) || 0;
+    let appOrdersPayload: AppOrderItem[] | undefined;
+
+    if (assignedApps.length > 1) {
+      appOrdersPayload = assignedApps.map((a) => ({
+        app_type: a.app_type,
+        app_id: a.app_id || undefined,
+        orders_count: Math.max(0, Number(appOrders[a.app_type]) || 0),
+      }));
+      countVal = appOrdersPayload.reduce((sum, item) => sum + item.orders_count, 0);
+    } else if (assignedApps.length === 1) {
+      appOrdersPayload = [
+        {
+          app_type: assignedApps[0].app_type,
+          app_id: assignedApps[0].app_id || undefined,
+          orders_count: Math.max(0, countVal),
+        },
+      ];
+    }
+
     const fuelVal = Number(fuelCost) || 0;
     const distanceVal = isExemptOdometer ? 0 : Math.max(0, endVal - startVal);
     const photoUri = endKmImageRef.current || endKmImage;
@@ -223,15 +308,8 @@ export function buildShiftEndActions({
         return;
       }
 
-      if (endVal < startVal) {
-        setAlertConfig({
-          type: 'warning',
-          title: lang === 'ar' ? 'تنبيه في قراءة العداد' : 'Odometer Error',
-          message:
-            lang === 'ar'
-              ? `عداد النهاية (${endVal}) لا يمكن أن يكون أقل من عداد البداية (${startVal})`
-              : `End KM (${endVal}) cannot be less than Start KM (${startVal})`,
-        });
+      if (endVal <= startVal) {
+        showInvalidEndKmError(endVal, startVal);
         return;
       }
 
@@ -244,7 +322,15 @@ export function buildShiftEndActions({
           secondaryButtonText: getEditBtnText(lang),
           onPrimaryPress: () => {
             confirmedHighDistanceRef.current = distanceVal;
-            confirmOrProceedOrders(endVal, distanceVal, countVal, fuelVal, photoUri, isExemptOdometer);
+            confirmOrProceedOrders(
+              endVal,
+              distanceVal,
+              countVal,
+              fuelVal,
+              photoUri,
+              isExemptOdometer,
+              appOrdersPayload
+            );
           },
           onSecondaryPress: () => {
             setAlertConfig(null);
@@ -265,7 +351,15 @@ export function buildShiftEndActions({
       endVal = 0;
     }
 
-    confirmOrProceedOrders(endVal, distanceVal, countVal, fuelVal, photoUri, isExemptOdometer);
+    confirmOrProceedOrders(
+      endVal,
+      distanceVal,
+      countVal,
+      fuelVal,
+      photoUri,
+      isExemptOdometer,
+      appOrdersPayload
+    );
   };
 
   return {
