@@ -15,6 +15,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import LottieView from 'lottie-react-native';
 import { ThemeColors } from '../../../../types/delegate';
+import { useKeyboardHeight } from '../../../../hooks/app/useKeyboardHeight';
 import { CustodyDayData, CustodyExpenseItem } from '../services/custodyApi';
 import { toArabicDigits, formatArabicNumber } from '../../../../utils/formatters';
 import { matchesExportNumberQuery, normalizeForSearch } from '../../../../utils/exportNumber';
@@ -138,6 +139,7 @@ export const AhdaSearchBottomSheet: React.FC<AhdaSearchBottomSheetProps> = ({
     return matches;
   }, [query, days, categories]);
 
+  const keyboardHeight = useKeyboardHeight(visible);
   if (!visible) return null;
   const iconInk = isDarkMode ? '#f5f5f5' : '#212121';
   const softSurface = isDarkMode ? '#18181b' : '#f8fafc';
@@ -150,9 +152,11 @@ export const AhdaSearchBottomSheet: React.FC<AhdaSearchBottomSheetProps> = ({
       statusBarTranslucent
       onRequestClose={handleDismiss}
     >
-      <KeyboardAvoidingView
-        style={styles.keyboardContainer}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <View
+        style={[
+          styles.keyboardContainer,
+          keyboardHeight > 0 ? { paddingBottom: keyboardHeight + 20 } : undefined,
+        ]}
       >
         {/* Backdrop (dismiss on tap outside) */}
         <Animated.View style={[styles.backdrop, { opacity: backdropAnim }]}>
@@ -363,7 +367,7 @@ export const AhdaSearchBottomSheet: React.FC<AhdaSearchBottomSheetProps> = ({
             )}
           </ScrollView>
         </Animated.View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 };

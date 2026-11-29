@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../types/delegate';
+import { useKeyboardHeight } from '../../../../hooks/app/useKeyboardHeight';
 import { CustodyExpenseItem } from '../services/custodyApi';
 import { formatArabicNumber } from '../../../../utils/formatters';
 
@@ -37,6 +38,7 @@ export const ExpenseReorderModal: React.FC<ExpenseReorderModalProps> = ({
   onApplyReorder,
   onClose,
 }) => {
+  const keyboardHeight = useKeyboardHeight(visible);
   if (!reorderTarget || !visible) return null;
 
   return (
@@ -46,10 +48,7 @@ export const ExpenseReorderModal: React.FC<ExpenseReorderModalProps> = ({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
-      >
+      <View style={{ flex: 1, paddingBottom: keyboardHeight > 0 ? keyboardHeight + 20 : 0 }}>
         <View style={styles.modalBackdrop}>
           <TouchableOpacity
             style={StyleSheet.absoluteFill}
@@ -191,7 +190,7 @@ export const ExpenseReorderModal: React.FC<ExpenseReorderModalProps> = ({
             </TouchableOpacity>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 };

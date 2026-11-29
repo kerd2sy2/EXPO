@@ -118,19 +118,17 @@ export const AhdaEditExpenseModal: React.FC<AhdaEditExpenseModalProps> = ({
     let currentHeight = 0;
 
     const onShow = (e: any) => {
-      const targetHeight = Platform.OS === 'ios' ? (e?.endCoordinates?.height || 280) : 0;
+      const targetHeight = (e?.endCoordinates?.height || 280) + 20;
       if (currentHeight === targetHeight) return;
       currentHeight = targetHeight;
       setIsKeyboardVisible(true);
 
-      if (Platform.OS === 'ios') {
-        Animated.timing(keyboardOffsetAnim, {
-          toValue: targetHeight,
-          duration: e?.duration || 260,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
-        }).start();
-      }
+      Animated.timing(keyboardOffsetAnim, {
+        toValue: targetHeight,
+        duration: Platform.OS === 'ios' ? (e?.duration || 260) : 180,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
+      }).start();
     };
 
     const onHide = (e: any) => {

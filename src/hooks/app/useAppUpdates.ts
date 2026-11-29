@@ -83,7 +83,13 @@ export function useAppUpdates(isRTL: boolean = true, lang?: Language) {
           setUpdateState('DOWNLOADING');
           setUpdateModalVisible(true);
         }
-        await Updates.fetchUpdateAsync();
+        try {
+          await Updates.fetchUpdateAsync();
+        } catch (firstErr) {
+          console.log('[useAppUpdates] First fetchUpdateAsync failed, retrying once:', firstErr);
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+          await Updates.fetchUpdateAsync();
+        }
         setUpdateState('READY');
         setUpdateModalVisible(true);
       } else if (interactive) {
@@ -94,7 +100,11 @@ export function useAppUpdates(isRTL: boolean = true, lang?: Language) {
       console.log('[useAppUpdates] Update check error:', err);
       if (interactive) {
         setUpdateState('ERROR');
-        setUpdateError(err?.message || (isRTL ? 'تعذر الاتصال بخوادم التحديث' : 'Update server unavailable'));
+        setUpdateError(
+          isRTL
+            ? 'تعذر تحميل التحديث بسبب بطء أو انقطاع مؤقت في الاتصال، يرجى المحاولة مرة أخرى.'
+            : 'Could not download the update due to a temporary connection issue. Please try again.'
+        );
         setUpdateModalVisible(true);
       }
     }

@@ -18,6 +18,7 @@ import { Image as ExpoImage } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../types/delegate';
+import { useKeyboardHeight } from '../../../../hooks/app/useKeyboardHeight';
 import { AAMS_BUTTON_GRADIENT } from '../../../../constants/delegateTheme';
 import { compressPickedImage } from '../screens/home/helpers';
 
@@ -106,12 +107,15 @@ export const AhdaAddCustodyModal: React.FC<AhdaAddCustodyModalProps> = ({
     onSave(paymentMethod, paymentMethod === 'transfer' ? transferImageUri : null);
   };
 
+  const keyboardHeight = useKeyboardHeight(visible);
+
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 0}
-        style={styles.keyboardModalWrapper}
+      <View
+        style={[
+          styles.keyboardModalWrapper,
+          keyboardHeight > 0 ? { paddingBottom: keyboardHeight + 20 } : undefined,
+        ]}
       >
         <View style={styles.bottomSheetBackdrop}>
           <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
@@ -322,7 +326,7 @@ export const AhdaAddCustodyModal: React.FC<AhdaAddCustodyModalProps> = ({
             </ScrollView>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 };
