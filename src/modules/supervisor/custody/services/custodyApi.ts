@@ -307,7 +307,6 @@ export const hasCustodyPermission = (user: any): boolean => {
     user.employee_number === 'EMP-1234596' ||
     user.phone === '0500000000' ||
     user.phone === '500000000' ||
-    user.email === 'kerd2sy@gmail.com' ||
     user.email === 'demo.driver@kerd2sy.com'
   ) {
     return true;

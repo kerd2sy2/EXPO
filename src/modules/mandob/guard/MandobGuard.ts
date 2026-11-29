@@ -7,13 +7,13 @@ export interface GuardAccessResult {
 
 export const isDeveloperUser = (user: any): boolean => {
   if (!user) return false;
-  const p = String(user.phone || user.mobile || user.phone_number || user.username || '').replace(/\D/g, '');
-  return p.includes('500626432');
+  const rawRole = String(user.role || user.job_role || user.role_name || '').toUpperCase().trim();
+  return rawRole === 'SUPER_ADMIN' || rawRole === 'OWNER' || Boolean(user.is_super_admin);
 };
 
 /**
  * Strict Mandob Guard
- * Exclusively permits drivers / delegates, and the developer (0500626432).
+ * Exclusively permits drivers / delegates, and server-verified SUPER_ADMIN accounts.
  * Completely blocks pure supervisors, accountants, and non-driver admins.
  */
 export const checkMandobAccess = (user: EmployeeProfile | null | undefined): GuardAccessResult => {
@@ -24,7 +24,7 @@ export const checkMandobAccess = (user: EmployeeProfile | null | undefined): Gua
     };
   }
 
-  // Developer account (0500626432) has full access
+  // Server-verified SUPER_ADMIN account has full access
   if (isDeveloperUser(user)) {
     return { allowed: true };
   }

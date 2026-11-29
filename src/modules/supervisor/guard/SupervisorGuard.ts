@@ -3,7 +3,7 @@ import { GuardAccessResult, isDeveloperUser } from '../../mandob/guard/MandobGua
 
 /**
  * Strict Supervisor Guard (جارد الإشراف)
- * Permits field supervisors, admins, upper management, and developer (0500626432).
+ * Permits field supervisors, admins, upper management, and server-verified SUPER_ADMIN accounts.
  * Pure custody keepers / accountants and pure drivers are excluded from Supervision.
  */
 export const checkSupervisorAccess = (user: EmployeeProfile | null | undefined): GuardAccessResult => {
@@ -14,7 +14,7 @@ export const checkSupervisorAccess = (user: EmployeeProfile | null | undefined):
     };
   }
 
-  // Developer account (0500626432) has full access
+  // Server-verified SUPER_ADMIN account has full access
   if (isDeveloperUser(user)) {
     return { allowed: true };
   }

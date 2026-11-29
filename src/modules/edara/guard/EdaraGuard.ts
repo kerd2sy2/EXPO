@@ -3,7 +3,7 @@ import { GuardAccessResult, isDeveloperUser } from '../../mandob/guard/MandobGua
 
 /**
  * Strict Edara Guard
- * Grants access to executive admins, upper management, and developer (0500626432).
+ * Grants access to executive admins, upper management, and server-verified SUPER_ADMIN accounts.
  */
 export const checkEdaraAccess = (user: EmployeeProfile | null | undefined): GuardAccessResult => {
   if (!user) {
@@ -13,7 +13,7 @@ export const checkEdaraAccess = (user: EmployeeProfile | null | undefined): Guar
     };
   }
 
-  // Developer account (0500626432) has full access
+  // Server-verified SUPER_ADMIN account has full access
   if (isDeveloperUser(user)) {
     return { allowed: true };
   }
