@@ -36,6 +36,8 @@ export interface VehicleItem {
   notes?: string;
   last_oil_change_date?: string;
   last_oil_change_at?: string;
+  assigned_driver_name?: string;
+  assigned_driver_phone?: string;
   created_at?: string;
 }
 
@@ -47,6 +49,8 @@ export const normalizeVehicle = (item: any): VehicleItem => {
       ...item.vehicle,
       needs_oil_change: item.needs_oil_change ?? item.vehicle.needs_oil_change,
       remaining_oil_km: item.remaining_oil_km ?? item.vehicle.remaining_oil_km,
+      assigned_driver_name: item.assigned_driver_name ?? item.vehicle.assigned_driver_name,
+      assigned_driver_phone: item.assigned_driver_phone ?? item.vehicle.assigned_driver_phone,
     };
   }
   return item as VehicleItem;

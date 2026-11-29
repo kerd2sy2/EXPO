@@ -12,6 +12,7 @@ import * as Haptics from 'expo-haptics';
 import { ThemeColors, TabType } from '../../../../types/delegate';
 import { DelegateWithStatus } from '../../services/supervisorApi';
 import { VehicleItem, operationsApi } from '../../../../services/shift/operations';
+import { toEnglishDigits } from '@shared/utils/plateUtils';
 import { showBottomAlert } from '../../../../components/modals/common/ActionAlert';
 import { ModuleErrorBoundary } from '../../../../components/error-boundaries/ModuleErrorBoundary';
 import {
@@ -65,6 +66,25 @@ export const FleetOilScreen: React.FC<FleetOilScreenProps> = ({
   const [selectedVehicle, setSelectedVehicle] = useState<VehicleItem | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [dispensingVehicleId] = useState<string | null>(null);
+  const [remoteSearchVehicles, setRemoteSearchVehicles] = useState<VehicleItem[]>([]);
+
+  useEffect(() => {
+    const digits = toEnglishDigits(searchQuery).replace(/\D/g, '');
+    if (digits.length < 3) {
+      setRemoteSearchVehicles([]);
+      return;
+    }
+    let active = true;
+    const t = setTimeout(() => {
+      operationsApi.searchVehiclesByPlate(digits).then((list) => {
+        if (active) setRemoteSearchVehicles(list);
+      });
+    }, 200);
+    return () => {
+      active = false;
+      clearTimeout(t);
+    };
+  }, [searchQuery]);
 
   // Direct dispense handler with 0ms optimistic UI update
   const handleDirectDispense = useCallback(
@@ -116,10 +136,20 @@ export const FleetOilScreen: React.FC<FleetOilScreenProps> = ({
 
   const motorcyclesList = useMemo(() => sortMotorcyclesByKey(vehicles), [vehicles]);
 
-  const displayedVehicles = useMemo(
-    () => filterMotorcycles(motorcyclesList, searchQuery, driverByPlate, driverByKey),
-    [motorcyclesList, searchQuery, driverByPlate, driverByKey]
-  );
+  const displayedVehicles = useMemo(() => {
+    const localFiltered = filterMotorcycles(motorcyclesList, searchQuery, driverByPlate, driverByKey);
+    if (remoteSearchVehicles.length === 0) return localFiltered;
+    const seen = new Set(localFiltered.map((v) => v.id || v.plate_number.trim().toLowerCase()));
+    const merged = [...localFiltered];
+    for (const rv of remoteSearchVehicles) {
+      const k = rv.id || rv.plate_number.trim().toLowerCase();
+      if (!seen.has(k)) {
+        seen.add(k);
+        merged.push(rv);
+      }
+    }
+    return merged;
+  }, [motorcyclesList, remoteSearchVehicles, searchQuery, driverByPlate, driverByKey]);
 
   const handleOpenEditModal = useCallback((vehicle: VehicleItem) => {
     setSelectedVehicle(vehicle);

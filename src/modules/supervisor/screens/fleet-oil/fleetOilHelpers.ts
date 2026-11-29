@@ -74,7 +74,10 @@ export function computeOilStatus(
   const keyClean = (v.key_number || '').trim().toLowerCase();
   const assignedDriver =
     (plateClean && driverByPlate.get(plateClean)) ||
-    (keyClean && driverByKey.get(keyClean));
+    (keyClean && driverByKey.get(keyClean)) ||
+    (v.assigned_driver_name
+      ? ({ name: v.assigned_driver_name, phone: v.assigned_driver_phone } as DelegateWithStatus)
+      : undefined);
   const keyDisplay = v.key_number || assignedDriver?.key_number || 'بدون';
 
   const currKm = Number(v.current_km || 0);
