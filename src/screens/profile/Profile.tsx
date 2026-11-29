@@ -9,6 +9,7 @@ import { ChangePasswordModal } from '../../components/modals/auth/change-passwor
 import { AddPhoneBottomSheet } from '../../components/modals/profile/add-phone/AddPhone';
 import { AddLocalizedNameSheet } from '../../components/modals/profile/AddLocalizedName';
 import { EditProfileDataSheet } from '../../components/modals/profile/EditProfileData';
+import { NotificationSettingsModal } from '../../components/modals/profile/NotificationSettingsModal';
 import { UploadIstimaraSheet, isIstimaraSnoozed } from '../../components/modals/fleet/UploadIstimara';
 import { ProfileEditDataCard, ProfileEditFieldMode } from './ProfileEditDataCard';
 import { getDisplayNameForLang } from '../../utils/localizedNameHelper';
@@ -155,6 +156,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = React.memo(({
 
   const [alertConfig, setAlertConfig] = useState<AlertModalConfig | null>(null);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showNotifSettingsModal, setShowNotifSettingsModal] = useState(false);
   const [showPhoneSuccessSheet, setShowPhoneSuccessSheet] = useState(false);
   const successSheetTranslateY = useRef(new Animated.Value(350)).current;
   const successSheetTimerRef = useRef<any>(null);
@@ -375,6 +377,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = React.memo(({
         onOpenLangModal={onOpenLangModal}
         onToggleTheme={onToggleTheme}
         onToggleBiometrics={handleToggleBiometrics}
+        onOpenNotificationSettings={activeModule === 'supervisor' ? () => setShowNotifSettingsModal(true) : undefined}
         onOpenPasswordModal={() => setShowPasswordModal(true)}
         onCheckForUpdates={onCheckForUpdates}
         onLogout={onLogout}
@@ -482,6 +485,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = React.memo(({
         </ModuleErrorBoundary>
       )}
 
+      <NotificationSettingsModal visible={showNotifSettingsModal} onClose={() => setShowNotifSettingsModal(false)} colors={colors} isDarkMode={isDarkMode} isRTL={isRTL} />
       <ProfilePhoneSuccessModal visible={showPhoneSuccessSheet} translateY={successSheetTranslateY} colors={colors} isDarkMode={isDarkMode} isRTL={isRTL} t={t} onClose={closePhoneSavedSheet} />
 
       {Boolean(alertConfig) && (

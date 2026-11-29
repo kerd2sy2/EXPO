@@ -16,6 +16,7 @@ interface ProfileSettingsCardProps {
   onOpenLangModal: () => void;
   onToggleTheme?: () => void;
   onToggleBiometrics: (val: boolean) => void;
+  onOpenNotificationSettings?: () => void;
   onOpenPasswordModal: () => void;
   onCheckForUpdates: () => void;
   onLogout: () => void;
@@ -32,6 +33,7 @@ export const ProfileSettingsCard: React.FC<ProfileSettingsCardProps> = React.mem
   onOpenLangModal,
   onToggleTheme,
   onToggleBiometrics,
+  onOpenNotificationSettings,
   onOpenPasswordModal,
   onCheckForUpdates,
   onLogout,
@@ -130,6 +132,28 @@ export const ProfileSettingsCard: React.FC<ProfileSettingsCardProps> = React.mem
                 thumbColor="#ffffff"
               />
             </View>
+          )}
+
+          {/* Notification Settings (Supervisor only) */}
+          {onOpenNotificationSettings && (
+            <TouchableOpacity
+              style={[localStyles.row, { borderBottomColor: surfaceBorder, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+              onPress={onOpenNotificationSettings}
+              activeOpacity={0.75}
+            >
+              <View style={[localStyles.rowMain, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                <View style={[localStyles.iconBox, { backgroundColor: orangeTint }]}>
+                  <Ionicons name="notifications-outline" size={18} color={iconInk} />
+                </View>
+                <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+                  <Text style={[localStyles.rowTitle, { color: colors.textPrimary }]}>إعدادات الإشعارات</Text>
+                  <Text style={[localStyles.rowSub, { color: colors.textSecondary }]}>
+                    منع إشعارات بدء أو إنهاء العمل
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.textSecondary} />
+            </TouchableOpacity>
           )}
 
           {/* Change Password */}
