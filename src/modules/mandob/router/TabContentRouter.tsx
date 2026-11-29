@@ -312,7 +312,9 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
                 isSessionSyncing={isSessionSyncing}
                 isHomeLoading={
                   (isSessionSyncing && !activeSession && historySessions.length === 0) ||
-                  (loadingHistory && historySessions.length === 0)
+                  loadingHistory ||
+                  (violationsLoading && violations.length === 0) ||
+                  Boolean(advancesLoading && (!advances || advances.length === 0))
                 }
                 historySessions={historySessions}
                 totalApprovedOrdersCount={totalApprovedOrdersCount}

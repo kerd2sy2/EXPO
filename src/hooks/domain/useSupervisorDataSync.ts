@@ -341,25 +341,29 @@ export function useSupervisorDataSync(employee: EmployeeProfile | null) {
           setLoadingSupervisorData(true);
         }
 
-        // Wait for ALL core dashboard data (stats + working + pending + full branch roster + vehicles)
-        // before hiding the skeleton so attendance % never flashes fake/partial 100%
+        // Fetch ALL dashboard data sources atomically so numbers never pop in after the skeleton
         const bKey = branchId || 'none';
-        await Promise.allSettled([
-          syncPendingRequests(isSilent, branchId),
-          supervisorApi.getAllBranchDelegates(branchId).then((emps) => {
-            if (Array.isArray(emps)) {
-              setBranchDelegates(emps);
-              setAllBranchEmployees(emps);
-              AsyncStorage.setItem(`${CACHED_BRANCH_DELEGATES_KEY}_${bKey}`, JSON.stringify(emps)).catch(() => {});
-            }
-          }),
-          operationsApi.getVehicles(branchId).then((vehs) => {
-            if (Array.isArray(vehs)) {
-              const scopedVehs = branchId ? vehs.filter((v) => v.branch_id === branchId) : vehs;
-              setVehicles(scopedVehs);
-              AsyncStorage.setItem(`${CACHED_VEHICLES_KEY}_${bKey}`, JSON.stringify(scopedVehs)).catch(() => {});
-            }
-          }),
+        const saveCache = (k: string, v: any) => AsyncStorage.setItem(`${k}_${bKey}`, JSON.stringify(v)).catch(() => {});
+        const [statsRes, workingRes, pendingRes, branchSessRes, empsRes, vehsRes] = await Promise.allSettled([
+          supervisorApi.getDashboardStats(branchId),
+          supervisorApi.getWorkingDelegates(branchId),
+          supervisorApi.getPendingSessions(),
+          supervisorApi.getBranchSessions(120, 1, branchId),
+          supervisorApi.getAllBranchDelegates(branchId),
+          operationsApi.getVehicles(branchId),
+        ]);
+        if (statsRes.status === 'fulfilled' && statsRes.value) { setServerDashboardStats(statsRes.value); saveCache(CACHED_DASHBOARD_STATS_KEY, statsRes.value); }
+        if (workingRes.status === 'fulfilled' && Array.isArray(workingRes.value)) setWorkingDelegates(workingRes.value);
+        if (pendingRes.status === 'fulfilled' && Array.isArray(pendingRes.value)) { setPendingSessions(pendingRes.value); saveCache(CACHED_PENDING_SESSIONS_KEY, pendingRes.value); }
+        if (branchSessRes.status === 'fulfilled' && Array.isArray(branchSessRes.value)) { setBranchSessions(branchSessRes.value); saveCache(CACHED_BRANCH_SESSIONS_KEY, branchSessRes.value); }
+        if (empsRes.status === 'fulfilled' && Array.isArray(empsRes.value)) { setBranchDelegates(empsRes.value); setAllBranchEmployees(empsRes.value); saveCache(CACHED_BRANCH_DELEGATES_KEY, empsRes.value); }
+        if (vehsRes.status === 'fulfilled' && Array.isArray(vehsRes.value)) {
+          const scopedVehs = branchId ? vehsRes.value.filter((v) => v.branch_id === branchId) : vehsRes.value;
+          setVehicles(scopedVehs); saveCache(CACHED_VEHICLES_KEY, scopedVehs);
+        }
+        void Promise.allSettled([
+          supervisorApi.getPendingInvestigations().then((invs) => { if (Array.isArray(invs)) { setPendingAdvances(invs); saveCache(CACHED_PENDING_ADVANCES_KEY, invs); } }),
+          supervisorApi.getPendingMaintenance().then((m) => { if (Array.isArray(m)) { setPendingMaintenance(m); saveCache(CACHED_PENDING_MAINTENANCE_KEY, m); } }),
         ]);
       } catch (e) {
         console.warn('[Eshraf] Error fetching supervisor data:', e);

@@ -211,7 +211,6 @@ export function useAhdaCustodyState({
           const parsed = JSON.parse(cachedDaysStr);
           if (Array.isArray(parsed) && parsed.length > 0) {
             setDays(parsed);
-            setLoading(false);
           }
         }
         if (cachedLogsStr) {
