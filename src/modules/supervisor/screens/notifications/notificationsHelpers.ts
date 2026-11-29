@@ -61,6 +61,25 @@ export function synthesizeNotifications({
   const items: NotificationItem[] = [];
 
   const seenServerKeys = new Set<string>();
+  const nowMs = Date.now();
+
+  // Pre-parse timestamps once in O(P + W) instead of repeating new Date() inside O(N * (P + W))
+  const preParsedPending = pendingSessions
+    .map((ps) => ({
+      empName: (ps.employee_name || (ps as any).employee?.name || '').trim(),
+      pendTime: ps.end_time ? new Date(ps.end_time).getTime() : 0,
+    }))
+    .filter((entry) => Boolean(entry.empName));
+
+  const preParsedWorking = workingDelegates
+    .map((wd) => {
+      const startStr = wd.shift_start_time || wd.active_session?.start_time;
+      return {
+        name: (wd.name || '').trim(),
+        startTime: startStr ? new Date(startStr).getTime() : 0,
+      };
+    })
+    .filter((entry) => Boolean(entry.name));
 
   serverNotifications.forEach((srv) => {
     const type = (srv.type || '').toUpperCase();
@@ -69,7 +88,7 @@ export function synthesizeNotifications({
 
     let parsedTime = srv.created_at ? new Date(srv.created_at).getTime() : 0;
     if (!parsedTime || Number.isNaN(parsedTime)) {
-      parsedTime = Date.now();
+      parsedTime = nowMs;
     }
 
     const minuteBucket = Math.floor(parsedTime / 60000);
@@ -78,23 +97,19 @@ export function synthesizeNotifications({
     seenServerKeys.add(dedupKey);
 
     // Deduplicate pending shift-end alerts already synthesized directly from pendingSessions
-    if (type === 'SHIFT_COMPLETED_PENDING_REVIEW') {
-      const hasMatchingPending = pendingSessions.some((ps) => {
-        const empName = (ps.employee_name || (ps as any).employee?.name || '').trim();
-        const pendTime = ps.end_time ? new Date(ps.end_time).getTime() : 0;
-        return Boolean(empName && srv.body?.includes(empName) && Math.abs(parsedTime - pendTime) < 120000);
-      });
+    if (type === 'SHIFT_COMPLETED_PENDING_REVIEW' && srv.body) {
+      const hasMatchingPending = preParsedPending.some(
+        (ps) => srv.body!.includes(ps.empName) && Math.abs(parsedTime - ps.pendTime) < 120000
+      );
       if (hasMatchingPending) return;
     }
 
     // Deduplicate live shift start if workingDelegates card matches within 2 mins
-    if (type === 'SHIFT_STARTED') {
-      const hasMatchingWorking = workingDelegates.some((wd) => {
-        const startStr = wd.shift_start_time || wd.active_session?.start_time;
-        const startTime = startStr ? new Date(startStr).getTime() : 0;
-        return Boolean(wd.name && srv.body?.includes(wd.name) && Math.abs(parsedTime - startTime) < 120000);
-      });
-      if (hasMatchingWorking && Date.now() - parsedTime > 3600000) return;
+    if (type === 'SHIFT_STARTED' && srv.body && nowMs - parsedTime > 3600000) {
+      const hasMatchingWorking = preParsedWorking.some(
+        (wd) => srv.body!.includes(wd.name) && Math.abs(parsedTime - wd.startTime) < 120000
+      );
+      if (hasMatchingWorking) return;
     }
 
     let category: NotificationItem['category'] = 'SHIFT';

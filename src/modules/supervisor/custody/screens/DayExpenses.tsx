@@ -183,25 +183,52 @@ export const AhdaDayExpensesScreen: React.FC<AhdaDayExpensesScreenProps> = ({
     }
   }, [reorderTarget, orderNumberInput, filteredExpenses.length, handleCommitReorder]);
 
+  const categoryByKeyMap = useMemo(() => {
+    const map = new Map<string, (typeof categories)[number]>();
+    categories.forEach((c) => map.set(c.key, c));
+    return map;
+  }, [categories]);
+
+  const addExpenseAuthorIndex = useMemo(() => {
+    const byId = new Map<string, string>();
+    const byAmountRecipient = new Map<string, string>();
+    const byAmountOnly = new Map<string, string>();
+    (dayLogs || []).forEach((l) => {
+      if (l.action_type !== 'ADD_EXPENSE' || !l.admin_name) return;
+      if (l.id && !byId.has(l.id)) byId.set(l.id, l.admin_name);
+      const amtKey = Number(l.amount || 0).toFixed(3);
+      if (!byAmountOnly.has(amtKey)) byAmountOnly.set(amtKey, l.admin_name);
+      if (l.recipient_name) {
+        const recKey = `${amtKey}|${l.recipient_name}`;
+        if (!byAmountRecipient.has(recKey)) byAmountRecipient.set(recKey, l.admin_name);
+      }
+    });
+    return { byId, byAmountRecipient, byAmountOnly };
+  }, [dayLogs]);
+
+  const resolveExpenseAuthor = useCallback(
+    (item: CustodyExpenseItem): string => {
+      if (item.created_by_name) return item.created_by_name;
+      if (item.created_by_username) return item.created_by_username;
+      if (item.id && addExpenseAuthorIndex.byId.has(item.id)) {
+        return addExpenseAuthorIndex.byId.get(item.id) || '';
+      }
+      const amtKey = Number(item.amount || 0).toFixed(3);
+      if (item.recipient_name) {
+        const matched = addExpenseAuthorIndex.byAmountRecipient.get(`${amtKey}|${item.recipient_name}`);
+        if (matched) return matched;
+      }
+      const fallbackByAmt = addExpenseAuthorIndex.byAmountOnly.get(amtKey);
+      if (fallbackByAmt) return fallbackByAmt;
+      return currentUser?.name || currentUser?.full_name || currentUser?.username || '';
+    },
+    [addExpenseAuthorIndex, currentUser]
+  );
+
   const detailsAuthorName = useMemo(() => {
     if (!selectedExpenseForDetails) return '';
-    const item = selectedExpenseForDetails;
-    const rawAuthor =
-      item.created_by_name ||
-      item.created_by_username ||
-      dayLogs?.find(
-        (l) =>
-          l.action_type === 'ADD_EXPENSE' &&
-          ((l.id && item.id && l.id === item.id) ||
-            (Math.abs(l.amount - item.amount) < 0.001 &&
-              (l.recipient_name === item.recipient_name || !item.recipient_name || !l.recipient_name)))
-      )?.admin_name ||
-      currentUser?.name ||
-      currentUser?.full_name ||
-      currentUser?.username ||
-      '';
-    return getFirstTwoNames(rawAuthor);
-  }, [selectedExpenseForDetails, dayLogs, currentUser]);
+    return getFirstTwoNames(resolveExpenseAuthor(selectedExpenseForDetails));
+  }, [selectedExpenseForDetails, resolveExpenseAuthor]);
 
   const fgColor = isDarkMode ? '#f5f5f5' : '#212121';
 
@@ -236,7 +263,7 @@ export const AhdaDayExpensesScreen: React.FC<AhdaDayExpensesScreenProps> = ({
           ) : (
             <View style={styles.invoicesList}>
               {filteredExpenses.map((item, idx) => {
-                const catObj = categories.find((c) => c.key === item.category) || categories[5];
+                const catObj = categoryByKeyMap.get(item.category) || categories[5];
                 const fullImg = formatImageUrl(item.image_url);
 
                 const dateObj = item.created_at ? new Date(item.created_at) : null;
@@ -247,22 +274,7 @@ export const AhdaDayExpensesScreen: React.FC<AhdaDayExpensesScreenProps> = ({
                   ? dateObj.toLocaleDateString('ar-SA', { month: 'numeric', day: 'numeric' })
                   : selectedDate;
 
-                const rawAuthor =
-                  item.created_by_name ||
-                  item.created_by_username ||
-                  dayLogs?.find(
-                    (l) =>
-                      l.action_type === 'ADD_EXPENSE' &&
-                      ((l.id && item.id && l.id === item.id) ||
-                        (Math.abs(l.amount - item.amount) < 0.001 &&
-                          (l.recipient_name === item.recipient_name || !item.recipient_name || !l.recipient_name)))
-                  )?.admin_name ||
-                  currentUser?.name ||
-                  currentUser?.full_name ||
-                  currentUser?.username ||
-                  '';
-
-                const authorName = getFirstTwoNames(rawAuthor);
+                const authorName = getFirstTwoNames(resolveExpenseAuthor(item));
 
                 return (
                   <ExpenseCard
