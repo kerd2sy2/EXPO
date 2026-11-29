@@ -103,6 +103,8 @@ export const SubPageHeader: React.FC<SubPageHeaderProps> = React.memo(({
         return 'صرف السلف';
       case 'qr-transfer':
         return 'تجهيز ونقل بيانات المندوب';
+      case 'quick-shift':
+        return 'إدارة الشفت';
       case 'shift':
         return activeSession ? t.endShiftTitle : t.startShiftTitle;
       case 'history':

@@ -38,6 +38,7 @@ interface EshrafPortalProps {
   lang: Language;
   t: any;
   isRTL: boolean;
+  initialTab?: TabType;
   activeModule?: UserModuleType;
   onSelectModule?: (mod: UserModuleType) => void;
   onLogout: () => void;
@@ -47,23 +48,13 @@ interface EshrafPortalProps {
 }
 
 export const EshrafPortal: React.FC<EshrafPortalProps> = ({
-  employee,
-  colors,
-  isDarkMode,
-  lang,
-  t,
-  isRTL,
-  activeModule,
-  onSelectModule,
-  onLogout,
-  onToggleTheme,
-  onSwitchPortal,
-  onUpdateEmployee,
+  employee, colors, isDarkMode, lang, t, isRTL, initialTab,
+  activeModule, onSelectModule, onLogout, onToggleTheme, onSwitchPortal, onUpdateEmployee,
 }) => {
   const insets = useSafeAreaInsets();
   const topInset = insets.top > 0 ? insets.top : Platform.OS === 'android' ? 24 : 0;
 
-  const [currentTab, setCurrentTab] = useState<TabType>('home');
+  const [currentTab, setCurrentTab] = useState<TabType>(initialTab || 'home');
   const [activeSession, setActiveSession] = useState<WorkSession | null>(null);
   const [historySessions] = useState<WorkSession[]>([]);
   const [selectedHistorySession, setSelectedHistorySession] = useState<WorkSession | null>(null);

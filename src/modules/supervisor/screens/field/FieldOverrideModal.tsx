@@ -13,10 +13,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../types/delegate';
 import { DelegateWithStatus, supervisorApi } from '../../services/supervisorApi';
-import { VehicleItem } from '../../../../services/shift/operations';
+import { VehicleItem, operationsApi } from '../../../../services/shift/operations';
 import { workApi } from '../../../../services/shift/work';
 import { toEnglishDigits } from '@shared/utils/plateUtils';
-import { matchesArabicSearch } from '../../../../utils/arabicSearch';
 import { showBottomAlert } from '../../../../components/modals/common/ActionAlert';
 import { SaudiMotorcyclePlate } from '../../../../components/ui/SaudiMotorcyclePlate';
 import { fieldStyles as styles } from './fieldStyles';
@@ -108,14 +107,27 @@ export const FieldOverrideModal: React.FC<FieldOverrideModalProps> = ({
     }
   }, [delegate, mode, vehicles, loadLastKmForBike]);
 
+  const [remoteVehicles, setRemoteVehicles] = useState<VehicleItem[]>([]);
+  useEffect(() => {
+    const digits = toEnglishDigits(bikeSearch).replace(/\D/g, '');
+    if (!bikePickerOpen || digits.length < 3) { setRemoteVehicles([]); return; }
+    let active = true;
+    const t = setTimeout(() => { operationsApi.searchVehiclesByPlate(digits).then((l) => { if (active) setRemoteVehicles(l); }); }, 200);
+    return () => { active = false; clearTimeout(t); };
+  }, [bikePickerOpen, bikeSearch]);
+
   const filteredVehicles = useMemo(() => {
-    const q = bikeSearch.trim();
-    const list = vehicles.filter((v) => v.plate_number && v.plate_number.trim().length > 0);
-    if (!q) return list.slice(0, 40);
-    return list
-      .filter((v) => matchesArabicSearch(q, v.plate_number, v.key_number, v.brand, v.model))
-      .slice(0, 40);
-  }, [vehicles, bikeSearch]);
+    const digits = toEnglishDigits(bikeSearch).replace(/\D/g, '');
+    if (digits.length < 3) return [];
+    const seen = new Set<string>();
+    return [...vehicles, ...remoteVehicles].filter((v) => {
+      if (!v.plate_number?.trim() || !toEnglishDigits(v.plate_number).replace(/\D/g, '').includes(digits)) return false;
+      const k = v.id || v.plate_number.trim().toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }).slice(0, 40);
+  }, [vehicles, remoteVehicles, bikeSearch]);
 
   const handleSelectVehicle = useCallback(
     (veh: VehicleItem) => {
@@ -270,14 +282,19 @@ export const FieldOverrideModal: React.FC<FieldOverrideModalProps> = ({
                       <Ionicons name="search-outline" size={17} color={colors.textSecondary} />
                       <TextInput
                         style={[local.searchInput, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
-                        placeholder="ابحث برقم اللوحة أو المفتاح..."
+                        placeholder="اكتب 3 أرقام من لوحة الدباب..."
                         placeholderTextColor={colors.textSecondary}
+                        keyboardType="number-pad"
                         value={bikeSearch}
                         onChangeText={setBikeSearch}
                       />
                     </View>
                     <ScrollView style={{ maxHeight: 190 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-                      {filteredVehicles.length === 0 ? (
+                      {toEnglishDigits(bikeSearch).replace(/\D/g, '').length < 3 ? (
+                        <Text style={[local.emptySearch, { color: colors.textSecondary }]}>
+                          اكتب 3 أرقام من رقم اللوحة لإظهار الدبابات المشابهة
+                        </Text>
+                      ) : filteredVehicles.length === 0 ? (
                         <Text style={[local.emptySearch, { color: colors.textSecondary }]}>
                           لا توجد دبابات مطابقة للبحث
                         </Text>

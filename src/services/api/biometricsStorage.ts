@@ -38,10 +38,19 @@ export const saveLastCredentialsForBiometrics = async (
   refreshToken?: string
 ): Promise<void> => {
   try {
+    const resolvedId = String(
+      nationalId ||
+      user?.national_id ||
+      user?.username ||
+      user?.phone ||
+      user?.email ||
+      user?.id ||
+      'user'
+    ).trim();
     const rToken = refreshToken || getStoredRefreshToken();
     const secureTasks: Promise<void>[] = [
       secureStorage.setItem(BIO_TOKEN_KEY, token),
-      secureStorage.setItem(BIO_NATIONAL_ID_KEY, nationalId),
+      secureStorage.setItem(BIO_NATIONAL_ID_KEY, resolvedId),
     ];
     if (rToken) {
       secureTasks.push(secureStorage.setItem(BIO_REFRESH_TOKEN_KEY, rToken));
@@ -78,7 +87,7 @@ export const getSavedCredentialsForBiometrics = async (): Promise<{
       secureStorage.getItem(BIO_REFRESH_TOKEN_KEY),
     ]);
 
-    if (token && nationalId) {
+    if (token) {
       let user: any = null;
       try {
         const rawUser = await AsyncStorage.getItem(BIO_USER_KEY);
@@ -87,12 +96,24 @@ export const getSavedCredentialsForBiometrics = async (): Promise<{
         user = await getCachedUser();
       }
 
-      return {
-        nationalId,
-        token,
-        refreshToken: rToken || undefined,
-        user,
-      };
+      const resolvedId = String(
+        nationalId ||
+        user?.national_id ||
+        user?.username ||
+        user?.phone ||
+        user?.email ||
+        user?.id ||
+        ''
+      ).trim();
+
+      if (user || resolvedId) {
+        return {
+          nationalId: resolvedId || 'user',
+          token,
+          refreshToken: rToken || undefined,
+          user,
+        };
+      }
     }
 
     const legacyRaw = await AsyncStorage.getItem(LAST_SAVED_CREDENTIALS_KEY);

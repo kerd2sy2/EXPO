@@ -218,7 +218,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = React.memo(({
         if (result.success) {
           const token = getStoredToken() || (await loadStoredToken());
           if (token && employee?.national_id) {
-            await saveLastCredentialsForBiometrics(employee.national_id, token, employee);
+            const empAny = employee as any;
+          const bioId = employee.national_id || empAny.username || employee.phone || empAny.email || employee.id;
+          await saveLastCredentialsForBiometrics(bioId, token, employee);
           }
           await setBiometricEnabled(true);
           setBiometricsOn(true);

@@ -146,6 +146,7 @@ let meInFlightPromise: Promise<EmployeeProfile | null> | null = null;
 interface LastKmResult {
   last_end_km: number;
   last_start_km: number;
+  vehicle_brand?: string;
   is_odometer_broken?: boolean;
   registration_image?: string;
   needs_oil_change?: boolean;

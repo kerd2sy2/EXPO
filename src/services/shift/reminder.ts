@@ -7,7 +7,28 @@ import { analyzeDriverShiftHabit } from './timeAnalyzer';
 const SHIFT_REMINDER_CHANNEL_ID = 'aams_shift_alarm_v2';
 const SHIFT_REMINDER_SOUND = 'shift_alarm.wav';
 const SHIFT_REMINDER_ID_PREFIX = 'aams_shift_rem_';
+const SHIFT_11H_END_REMINDER_ID = 'aams_shift_11h_end_rem';
+const ELEVEN_HOURS_MS = 11 * 60 * 60 * 1000;
 const SHIFT_REMINDER_SIG_KEY = '@aams_smart_shift_reminder_sig_v4';
+
+const SHIFT_11H_END_COPY: Record<Language, { title: string; body: string }> = {
+  ar: {
+    title: 'تذكير بقفل الشفت ⏰',
+    body: 'لا تنسى قفل الشفت وتسجيل طلباتك وبنزينك',
+  },
+  en: {
+    title: 'Shift End Reminder ⏰',
+    body: 'Don’t forget to close your shift and log your orders and fuel',
+  },
+  ur: {
+    title: 'شفٹ بند کرنے کی یاد دہانی ⏰',
+    body: 'اپنی شفٹ بند کرنا اور آرڈرز و پیٹرول درج کرنا نہ بھولیں',
+  },
+  bn: {
+    title: 'শিফট শেষ করার রিমাইন্ডার ⏰',
+    body: 'আপনার শিফট বন্ধ করতে এবং অর্ডার ও ফুয়েল লিখতে ভুলবেন না',
+  },
+};
 const WAKEUP_VIBRATION_PATTERN = [0, 700, 250, 700, 250, 700, 250, 900];
 const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000;
 const DAYS_AHEAD = 3;
@@ -154,6 +175,49 @@ export async function cancelShiftStartReminders(): Promise<void> {
   }
 }
 
+export async function syncShift11HourEndReminder(
+  activeSession: WorkSession | null,
+  lang: Language
+): Promise<void> {
+  const Notifications = getNotificationsModule();
+  if (!Notifications) return;
+
+  try {
+    await Notifications.cancelScheduledNotificationAsync(SHIFT_11H_END_REMINDER_ID).catch(() => {});
+
+    if (!activeSession || !activeSession.start_time) return;
+    const startMs = new Date(activeSession.start_time).getTime();
+    if (isNaN(startMs)) return;
+
+    const fireMs = startMs + ELEVEN_HOURS_MS;
+    if (fireMs <= Date.now() + 5000) return;
+
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') return;
+
+    await ensureShiftReminderChannel();
+    const copy = SHIFT_11H_END_COPY[lang] || SHIFT_11H_END_COPY.ar;
+    const dateTriggerType = Notifications.SchedulableTriggerInputTypes?.DATE;
+
+    await Notifications.scheduleNotificationAsync({
+      identifier: SHIFT_11H_END_REMINDER_ID,
+      content: {
+        title: copy.title,
+        body: copy.body,
+        sound: SHIFT_REMINDER_SOUND,
+        vibrate: WAKEUP_VIBRATION_PATTERN,
+        priority: Notifications.AndroidNotificationPriority.MAX,
+        data: { type: 'SHIFT_11H_END_REMINDER', sessionId: activeSession.id },
+      },
+      trigger: dateTriggerType
+        ? { type: dateTriggerType, date: new Date(fireMs), channelId: SHIFT_REMINDER_CHANNEL_ID }
+        : ({ date: new Date(fireMs), channelId: SHIFT_REMINDER_CHANNEL_ID } as any),
+    });
+  } catch (err) {
+    console.log('[ShiftReminderService] 11h end reminder notice:', err);
+  }
+}
+
 export async function syncShiftStartReminders(params: {
   employeeId?: string | null;
   activeSession: WorkSession | null;
@@ -161,6 +225,7 @@ export async function syncShiftStartReminders(params: {
   lang: Language;
 }): Promise<void> {
   const { employeeId, activeSession, historySessions, lang } = params;
+  await syncShift11HourEndReminder(employeeId ? activeSession : null, lang);
   if (!employeeId) {
     await cancelShiftStartReminders();
     return;

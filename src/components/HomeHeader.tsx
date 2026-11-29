@@ -49,6 +49,13 @@ export interface HomeHeaderProps {
   unreadNotificationsCount?: number;
 }
 
+const getFirstAndLastName = (fullName?: string | null): string => {
+  if (!fullName || typeof fullName !== 'string') return '';
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) return parts[0] || '';
+  return `${parts[0]} ${parts[parts.length - 1]}`;
+};
+
 export const HomeHeader: React.FC<HomeHeaderProps> = ({
   employee,
   empPhotoUrl,
@@ -63,8 +70,9 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
   onPressNotifications,
   unreadNotificationsCount = 0,
 }) => {
-  const displayName = getDisplayNameForLang(employee, lang);
-  const needsLocalizedName = lang !== 'ar' && !displayName;
+  const rawDisplayName = getDisplayNameForLang(employee, lang);
+  const displayName = getFirstAndLastName(rawDisplayName);
+  const needsLocalizedName = lang !== 'ar' && !rawDisplayName;
   const addNamePrompt = getAddNamePromptForLang(lang);
   const resolvedBranch = resolveHeaderBranchName(employee, branchName);
   const branchLabel = resolvedBranch ? formatBranchName(resolvedBranch, lang) : '';
@@ -120,12 +128,20 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
                 {
                   color: needsLocalizedName ? colors.primary : fgColor,
                   textAlign: isRTL ? 'right' : 'left',
-                  fontSize: needsLocalizedName ? 13 : 15,
+                  fontSize: needsLocalizedName
+                    ? 13
+                    : displayName.length > 20
+                      ? 12
+                      : displayName.length > 15
+                        ? 13.5
+                        : 15,
+                  flexShrink: 1,
                 },
               ]}
               numberOfLines={1}
               adjustsFontSizeToFit
-              minimumFontScale={0.75}
+              minimumFontScale={0.55}
+              ellipsizeMode="clip"
             >
               {needsLocalizedName ? addNamePrompt : displayName}
             </Text>

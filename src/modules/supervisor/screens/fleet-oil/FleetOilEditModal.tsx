@@ -41,9 +41,11 @@ export const FleetOilEditModal: React.FC<FleetOilEditModalProps> = ({
   const [editLastDate, setEditLastDate] = useState('');
   const [editNotes, setEditNotes] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     if (!visible || !vehicle) return;
+    setErrorMsg('');
     setEditLastKm(String(Number(vehicle.last_oil_change_km || 0) || ''));
     setEditCurrentKm(String(Number(vehicle.current_km || 0) || ''));
 
@@ -69,16 +71,13 @@ export const FleetOilEditModal: React.FC<FleetOilEditModalProps> = ({
 
   const handleSaveEdit = async () => {
     if (!vehicle) return;
+    setErrorMsg('');
 
     const parsedLastKm = parseFloat(toEnglishDigits(editLastKm.trim()));
     const parsedCurrentKm = parseFloat(toEnglishDigits(editCurrentKm.trim()));
 
     if (isNaN(parsedLastKm) || parsedLastKm < 0) {
-      showBottomAlert({
-        type: 'warning',
-        title: 'قيمة غير صالحة',
-        message: 'يرجى إدخال قراءة كيلومتر صالحة لآخر غيار زيت.',
-      });
+      setErrorMsg('يرجى إدخال قراءة كيلومتر صالحة لآخر غيار زيت.');
       return;
     }
 
@@ -88,13 +87,15 @@ export const FleetOilEditModal: React.FC<FleetOilEditModalProps> = ({
         last_oil_change_km: parsedLastKm,
       };
 
-      if (!isNaN(parsedCurrentKm) && parsedCurrentKm >= 0) {
-        payload.current_km = parsedCurrentKm;
-      }
+      const baseCurrentKm = !isNaN(parsedCurrentKm) && parsedCurrentKm >= 0
+        ? parsedCurrentKm
+        : Number(vehicle.current_km || 0);
+      payload.current_km = Math.max(baseCurrentKm, parsedLastKm);
 
-      if (editLastDate.trim()) {
+      const cleanDate = toEnglishDigits(editLastDate.trim());
+      if (cleanDate) {
         try {
-          const dateObj = new Date(editLastDate.trim());
+          const dateObj = new Date(cleanDate);
           if (!isNaN(dateObj.getTime())) {
             payload.last_oil_change_date = dateObj.toISOString();
           }
@@ -107,20 +108,16 @@ export const FleetOilEditModal: React.FC<FleetOilEditModalProps> = ({
 
       await operationsApi.updateVehicle(vehicle.id, payload);
 
+      onClose();
+      onSaved?.();
       showBottomAlert({
         type: 'success',
         title: 'تم تحديث البيانات',
         message: `تم تحديث قراءة وتاريخ غيار الزيت للدباب (${vehicle.plate_number}) بنجاح.`,
       });
-
-      onClose();
-      onSaved?.();
     } catch (err: any) {
-      showBottomAlert({
-        type: 'error',
-        title: 'فشل التحديث',
-        message: err?.response?.data?.error || err?.message || 'تعذر حفظ تعديل غيار الزيت.',
-      });
+      const msg = err?.response?.data?.error || err?.message || 'تعذر حفظ تعديل غيار الزيت.';
+      setErrorMsg(msg);
     } finally {
       setSavingEdit(false);
     }
@@ -159,6 +156,35 @@ export const FleetOilEditModal: React.FC<FleetOilEditModalProps> = ({
           </View>
 
           <ScrollView contentContainerStyle={styles.modalBody} showsVerticalScrollIndicator={false}>
+            {errorMsg ? (
+              <View
+                style={{
+                  backgroundColor: 'rgba(239,68,68,0.12)',
+                  borderColor: 'rgba(239,68,68,0.35)',
+                  borderWidth: 1,
+                  borderRadius: 12,
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                  marginBottom: 12,
+                  flexDirection: isRTL ? 'row-reverse' : 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <Ionicons name="alert-circle" size={18} color="#ef4444" />
+                <Text
+                  style={{
+                    flex: 1,
+                    color: '#ef4444',
+                    fontSize: 12,
+                    fontWeight: '700',
+                    textAlign: isRTL ? 'right' : 'left',
+                  }}
+                >
+                  {errorMsg}
+                </Text>
+              </View>
+            ) : null}
             {/* Field 1: Last Oil Change KM */}
             <View style={styles.fieldGroup}>
               <Text

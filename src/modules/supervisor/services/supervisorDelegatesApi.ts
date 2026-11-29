@@ -178,7 +178,7 @@ export const supervisorDelegatesApi = {
   reviewSession: async (params: ReviewSessionParams): Promise<WorkSession> => {
     const payload = {
       is_reviewed: params.isReviewed,
-      review_notes: params.reviewNotes || 'معتمد بواسطة المشرف',
+      review_notes: params.reviewNotes !== undefined ? params.reviewNotes : (params.isReviewed ? 'معتمد بواسطة المشرف' : ''),
       orders_count: params.ordersCount,
       end_km: params.endKm,
       start_km: params.startKm,

@@ -16,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '@shared/theme';
 import { parsePlateComponents, toEnglishDigits } from '@shared/utils/plateUtils';
 import { DelegateWithStatus, supervisorApi } from '../../services/supervisorApi';
-import { VehicleItem } from '../../../../services/shift/operations';
+import { VehicleItem, operationsApi } from '../../../../services/shift/operations';
 import { targetApi } from '../../../../services/core/targetApi';
 import { IdentifierPerformance } from '../../../../types/target';
 import { ModuleErrorBoundary } from '../../../../components/error-boundaries/ModuleErrorBoundary';
@@ -193,10 +193,24 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
     }
   }, [employee]);
 
-  const filteredVehicles = useMemo(
-    () => filterVehiclesByQuery(vehicles, plateSearchText),
-    [vehicles, plateSearchText]
-  );
+  const [remoteVehicles, setRemoteVehicles] = useState<VehicleItem[]>([]);
+  useEffect(() => {
+    const digits = toEnglishDigits(plateSearchText).replace(/\D/g, '');
+    if (!isPlateModalOpen || digits.length < 3) { setRemoteVehicles([]); return; }
+    let active = true;
+    const t = setTimeout(() => { operationsApi.searchVehiclesByPlate(digits).then((l) => { if (active) setRemoteVehicles(l); }); }, 200);
+    return () => { active = false; clearTimeout(t); };
+  }, [isPlateModalOpen, plateSearchText]);
+
+  const filteredVehicles = useMemo(() => {
+    const seen = new Set<string>();
+    return filterVehiclesByQuery([...vehicles, ...remoteVehicles], plateSearchText).filter((v) => {
+      const k = v.id || v.plate_number.trim().toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }, [vehicles, remoteVehicles, plateSearchText]);
 
   const filteredIdentifiers = useMemo(
     () => normalizeAndFilterIdentifiers(allIdentifiers, modalAppFilter, identifierSearchText, allDelegates),

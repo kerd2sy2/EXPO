@@ -119,6 +119,7 @@ export type TabType =
   | 'orders-review'
   | 'absences'
   | 'advances-disbursement'
+  | 'quick-shift'
   | string;
 export type Language = 'ar' | 'en' | 'bn' | 'ur';
 

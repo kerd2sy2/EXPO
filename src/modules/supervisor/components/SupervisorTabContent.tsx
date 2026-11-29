@@ -28,7 +28,7 @@ const OPS_HR_TABS = new Set([
   'employees',
   'notifications',
   'orders-review',
-  'history', 'identifiers',
+  'history', 'identifiers', 'quick-shift',
 ]);
 
 export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.memo((props) => {

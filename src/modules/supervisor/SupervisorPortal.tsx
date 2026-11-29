@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { BackHandler } from 'react-native';
-import { EmployeeProfile, ThemeColors, Language } from '../../types/delegate';
+import { EmployeeProfile, ThemeColors, Language, TabType } from '../../types/delegate';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { AhdaHomeSkeleton } from '../../components/skeletons/CustodyHome';
 import { DashboardSkeleton } from '../../components/skeletons/Dashboard';
@@ -44,6 +44,7 @@ export const SupervisorPortal: React.FC<SupervisorPortalProps> = ({
   onUpdateEmployee,
 }) => {
   const [showCustody, setShowCustody] = useState(false);
+  const [initialSupervisorTab, setInitialSupervisorTab] = useState<TabType>('home');
   const [switchingTo, setSwitchingTo] = useState<'custody' | 'supervisor' | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const canOpenCustody = hasCustodyPermission(employee);
@@ -53,6 +54,7 @@ export const SupervisorPortal: React.FC<SupervisorPortalProps> = ({
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
+    setInitialSupervisorTab('home');
     setSwitchingTo(target);
     setShowCustody(target === 'custody');
     timerRef.current = setTimeout(() => {
@@ -112,6 +114,10 @@ export const SupervisorPortal: React.FC<SupervisorPortalProps> = ({
             onLogout={() => onLogout(true)}
             onToggleTheme={onToggleTheme}
             onUpdateUser={onUpdateEmployee}
+            onOpenProfile={() => {
+              setInitialSupervisorTab('profile');
+              setShowCustody(false);
+            }}
           />
         </Suspense>
       </ModuleErrorBoundary>
@@ -127,6 +133,7 @@ export const SupervisorPortal: React.FC<SupervisorPortalProps> = ({
         lang={lang}
         t={t}
         isRTL={isRTL}
+        initialTab={initialSupervisorTab}
         activeModule={activeModule}
         onSelectModule={onSelectModule}
         onLogout={() => onLogout(false)}

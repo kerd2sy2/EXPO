@@ -18,6 +18,7 @@ import {
   getEditBtnText,
 } from './shiftControllerHelpers';
 import { AppOrderItem, parseAssignedApps } from '../../../utils/assignedAppsHelper';
+import { normalizeOdometerKmForBrand } from '@shared/utils/plateUtils';
 
 export interface BuildShiftEndActionsParams {
   employee: EmployeeProfile | null;
@@ -51,6 +52,7 @@ export interface BuildShiftEndActionsParams {
   endNotes: string;
   setEndNotes: React.Dispatch<React.SetStateAction<string>>;
   confirmedHighDistanceRef: React.MutableRefObject<number | null>;
+  vehicleBrandRef?: React.MutableRefObject<string>;
 }
 
 export function buildShiftEndActions({
@@ -85,6 +87,7 @@ export function buildShiftEndActions({
   endNotes,
   setEndNotes,
   confirmedHighDistanceRef,
+  vehicleBrandRef,
 }: BuildShiftEndActionsParams) {
   const proceedEndShift = async (
     endVal: number,
@@ -237,7 +240,7 @@ export function buildShiftEndActions({
   const handleCheckEndKmDistance = (rawEndKm?: string) => {
     const text = rawEndKm !== undefined ? rawEndKm : endKm;
     if (!text || !text.trim()) return;
-    const val = Number(text);
+    const val = normalizeOdometerKmForBrand(text, vehicleBrandRef?.current);
     const startVal = Number(activeSession?.start_km || 0);
     const isExempt = isOdometerBroken || (startVal === 0 && !activeSession?.start_km_image);
     if (isExempt || isNaN(val) || val <= 0) return;
@@ -269,7 +272,7 @@ export function buildShiftEndActions({
   const handleEndShift = async () => {
     if (!employee || !activeSession) return;
 
-    let endVal = Number(endKm);
+    let endVal = normalizeOdometerKmForBrand(endKm, vehicleBrandRef?.current);
     const startVal = Number(activeSession.start_km || 0);
     const isExemptOdometer = isOdometerBroken || (startVal === 0 && !activeSession.start_km_image);
 

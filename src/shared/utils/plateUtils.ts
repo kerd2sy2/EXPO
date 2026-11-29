@@ -327,3 +327,26 @@ export const formatBikePlateForDisplay = (
     return toEnglishDigits(enConverted);
   }
 };
+
+/** Returns true for Bajaj Boxer motorcycles whose 6th odometer digit is tenths-of-km (not whole km). */
+export const isBoxerBrand = (brand?: string | null): boolean => {
+  const b = String(brand || '').trim().toLowerCase();
+  if (!b) return false;
+  return (
+    b.includes('boxer') ||
+    b.includes('bajaj') ||
+    b.includes('بوكسر') ||
+    b.includes('بوكسير') ||
+    b.includes('باجاج')
+  );
+};
+
+/** For Boxer motorcycles, drops the 6th digit (tenths) if a 6-digit reading is entered. Honda keeps 6 digits. */
+export const normalizeOdometerKmForBrand = (rawKm: string | number, brand?: string | null): number => {
+  const num = typeof rawKm === 'number' ? rawKm : Number(toEnglishDigits(String(rawKm || '')).trim());
+  if (!Number.isFinite(num) || num <= 0) return num;
+  if (num >= 100000 && num < 1000000 && isBoxerBrand(brand)) {
+    return Math.floor(num / 10);
+  }
+  return num;
+};

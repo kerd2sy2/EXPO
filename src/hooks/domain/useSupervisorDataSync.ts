@@ -74,18 +74,17 @@ export function useSupervisorDataSync(employee: EmployeeProfile | null) {
     return () => clearTimeout(timer);
   }, [isInitialSupervisorLoading]);
 
-  // Restore cached operational & pending lists on mount for instant 0ms cold-start
+  // Restore branch-scoped cached operational & pending lists on mount / branch switch
+  const activeBranchCacheSuffix = resolveEffectiveBranchId(employee) || 'none';
   useEffect(() => {
+    setVehicles([]); setInventoryItems([]); setBranchDelegates([]); setAllBranchEmployees([]);
+    setWorkingDelegates([]); setPendingSessions([]); setBranchSessions([]); setServerDashboardStats(null);
+    const s = activeBranchCacheSuffix;
     Promise.allSettled([
-      AsyncStorage.getItem(CACHED_VEHICLES_KEY),
-      AsyncStorage.getItem(CACHED_INVENTORY_KEY),
-      AsyncStorage.getItem(CACHED_PENDING_SESSIONS_KEY),
-      AsyncStorage.getItem(CACHED_PENDING_MAINTENANCE_KEY),
-      AsyncStorage.getItem(CACHED_PENDING_ADVANCES_KEY),
-      AsyncStorage.getItem(CACHED_BRANCH_DELEGATES_KEY),
-      AsyncStorage.getItem(CACHED_BRANCH_SESSIONS_KEY),
-      AsyncStorage.getItem(CACHED_DASHBOARD_STATS_KEY),
-    ]).then((results) => {
+      CACHED_VEHICLES_KEY, CACHED_INVENTORY_KEY, CACHED_PENDING_SESSIONS_KEY,
+      CACHED_PENDING_MAINTENANCE_KEY, CACHED_PENDING_ADVANCES_KEY, CACHED_BRANCH_DELEGATES_KEY,
+      CACHED_BRANCH_SESSIONS_KEY, CACHED_DASHBOARD_STATS_KEY,
+    ].map((k) => AsyncStorage.getItem(`${k}_${s}`))).then((results) => {
       const val = (idx: number) =>
         results[idx]?.status === 'fulfilled' ? (results[idx] as PromiseFulfilledResult<string | null>).value : null;
 
@@ -145,7 +144,7 @@ export function useSupervisorDataSync(employee: EmployeeProfile | null) {
         setLoadingSupervisorData(false);
       }
     });
-  }, []);
+  }, [activeBranchCacheSuffix]);
 
   const resolveBranchId = useCallback(
     (explicitBranchId?: string): string | undefined => {
@@ -172,10 +171,10 @@ export function useSupervisorDataSync(employee: EmployeeProfile | null) {
             }
           : v
       );
-      AsyncStorage.setItem(CACHED_VEHICLES_KEY, JSON.stringify(updated)).catch(() => {});
+      AsyncStorage.setItem(`${CACHED_VEHICLES_KEY}_${activeBranchCacheSuffix}`, JSON.stringify(updated)).catch(() => {});
       return updated;
     });
-  }, []);
+  }, [activeBranchCacheSuffix]);
 
   const fetchOperationsData = useCallback(
     async (isSilentArg: any = false, forceArg: any = false, explicitBranchId?: string) => {
@@ -206,13 +205,15 @@ export function useSupervisorDataSync(employee: EmployeeProfile | null) {
           operationsApi.getVehicles(branchId),
         ]);
 
-        if (invRes.status === 'fulfilled' && Array.isArray(invRes.value) && invRes.value.length > 0) {
+        const bKey = branchId || 'none';
+        if (invRes.status === 'fulfilled' && Array.isArray(invRes.value)) {
           setInventoryItems(invRes.value);
-          AsyncStorage.setItem(CACHED_INVENTORY_KEY, JSON.stringify(invRes.value)).catch(() => {});
+          AsyncStorage.setItem(`${CACHED_INVENTORY_KEY}_${bKey}`, JSON.stringify(invRes.value)).catch(() => {});
         }
-        if (vehRes.status === 'fulfilled' && Array.isArray(vehRes.value) && vehRes.value.length > 0) {
-          setVehicles(vehRes.value);
-          AsyncStorage.setItem(CACHED_VEHICLES_KEY, JSON.stringify(vehRes.value)).catch(() => {});
+        if (vehRes.status === 'fulfilled' && Array.isArray(vehRes.value)) {
+          const scopedVehs = branchId ? vehRes.value.filter((v) => v.branch_id === branchId) : vehRes.value;
+          setVehicles(scopedVehs);
+          AsyncStorage.setItem(`${CACHED_VEHICLES_KEY}_${bKey}`, JSON.stringify(scopedVehs)).catch(() => {});
         }
       } catch (e) {
         console.warn('[Eshraf] Error fetching operations data:', e);

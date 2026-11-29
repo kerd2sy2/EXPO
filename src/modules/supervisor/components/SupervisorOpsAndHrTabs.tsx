@@ -10,6 +10,7 @@ import { EmployeesScreen } from '../screens/employees/Employees';
 import { IdentifiersScreen } from '../screens/identifiers/Identifiers';
 import { NotificationsScreen } from '../screens/notifications/Notifications';
 import { OrdersReviewScreen } from '../screens/orders-review/OrdersReview';
+import { QuickShiftScreen } from '../screens/quick-shift/QuickShiftScreen';
 import { HistoryScreen } from '../../../screens/history/History';
 import { SupervisorTabContentProps } from './supervisorTabContentTypes';
 
@@ -292,6 +293,28 @@ export const SupervisorOpsAndHrTabs: React.FC<SupervisorTabContentProps> = React
             isSearchPickerOpen={ordersSearchPickerOpen}
             onOpenSearchPicker={() => setOrdersSearchPickerOpen?.(true)}
             onCloseSearchPicker={() => setOrdersSearchPickerOpen?.(false)}
+            onScroll={handleHomeScroll}
+          />
+        </ModuleErrorBoundary>
+      </View>
+    );
+  }
+
+  if (currentTab === 'quick-shift') {
+    return (
+      <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+        <ModuleErrorBoundary moduleName="إدارة الشفت" colors={colors} onReset={() => fetchSupervisorData(false, true)}>
+          <QuickShiftScreen
+            delegates={branchScopedDelegates}
+            workingDelegates={branchScopedWorkingDelegates}
+            vehicles={vehicles}
+            colors={colors}
+            isDarkMode={isDarkMode}
+            isRTL={isRTL}
+            onCompleted={() => {
+              fetchSupervisorData(false, true);
+              fetchOperationsData(true, true);
+            }}
             onScroll={handleHomeScroll}
           />
         </ModuleErrorBoundary>

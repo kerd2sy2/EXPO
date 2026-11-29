@@ -401,7 +401,7 @@ export const ApprovalEditModal: React.FC<ApprovalEditModalProps> = ({
               />
 
               <TouchableOpacity
-                style={[styles.confirmModalBtn, { backgroundColor: '#10b981' }]}
+                style={[styles.confirmModalBtn, { backgroundColor: colors.primary }]}
                 onPress={onConfirmSession}
                 disabled={submitting}
                 activeOpacity={0.85}
@@ -410,8 +410,8 @@ export const ApprovalEditModal: React.FC<ApprovalEditModalProps> = ({
                   <ActivityIndicator color="#ffffff" />
                 ) : (
                   <>
-                    <Ionicons name="checkmark-done-circle" size={20} color="#ffffff" />
-                    <Text style={styles.confirmModalBtnText}>حفظ واعتماد الشفت</Text>
+                    <Ionicons name="save-outline" size={20} color="#ffffff" />
+                    <Text style={styles.confirmModalBtnText}>حفظ التعديل</Text>
                   </>
                 )}
               </TouchableOpacity>

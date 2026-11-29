@@ -75,6 +75,7 @@ export const ApprovalsScreen: React.FC<ApprovalsScreenProps> = React.memo(({
   useKeepAwake();
 
   const [approvedSessionIds, setApprovedSessionIds] = useState<Set<string>>(new Set());
+  const [editedOverrides, setEditedOverrides] = useState<Record<string, Partial<WorkSession>>>({});
 
   // Active review modal state
   const [selectedSession, setSelectedSession] = useState<WorkSession | null>(null);
@@ -88,7 +89,7 @@ export const ApprovalsScreen: React.FC<ApprovalsScreenProps> = React.memo(({
   const [editedEndTime, setEditedEndTime] = useState('');
   const [editedAppId, setEditedAppId] = useState('');
   const [reviewNotes, setReviewNotes] = useState('');
-  const [submitting] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [selectedEmployeeFilter, setSelectedEmployeeFilter] = useState<string | null>(null);
   const [datePickerTarget, setDatePickerTarget] = useState<'START' | 'END' | null>(null);
 
@@ -178,11 +179,13 @@ export const ApprovalsScreen: React.FC<ApprovalsScreenProps> = React.memo(({
   }, [targetSessionId, targetEmployeeId, pendingSessions]);
 
   const displaySessions = useMemo(() => {
-    if (!selectedEmployeeFilter) return sortedCompletedPendingSessions;
-    return sortedCompletedPendingSessions.filter(
-      (s) => String(s.employee_id) === String(selectedEmployeeFilter)
-    );
-  }, [sortedCompletedPendingSessions, selectedEmployeeFilter]);
+    const base = !selectedEmployeeFilter
+      ? sortedCompletedPendingSessions
+      : sortedCompletedPendingSessions.filter(
+          (s) => String(s.employee_id) === String(selectedEmployeeFilter)
+        );
+    return base.map((s) => (editedOverrides[s.id] ? { ...s, ...editedOverrides[s.id] } : s));
+  }, [sortedCompletedPendingSessions, selectedEmployeeFilter, editedOverrides]);
 
   const openSessionModal = (session: WorkSession) => {
     const empRecord = employeeMap.get(String(session.employee_id));
@@ -209,52 +212,45 @@ export const ApprovalsScreen: React.FC<ApprovalsScreenProps> = React.memo(({
   };
 
   const handleConfirmSession = async () => {
-    if (!selectedSession) return;
+    if (!selectedSession || submitting) return;
     const startVal = Number(toEnglishDigits(editedStartKm)) || 0;
     const endVal = Number(toEnglishDigits(editedEndKm)) || 0;
-
     if (endVal > 0 && endVal < startVal) {
-      showBottomAlert({
-        type: 'warning',
-        title: 'تنبيه قراءة العداد',
-        message: 'كيلو النهاية لا يمكن أن يكون أقل من كيلو البداية.',
-        autoCloseMs: 2500,
-      });
+      showBottomAlert({ type: 'warning', title: 'تنبيه قراءة العداد', message: 'كيلو النهاية لا يمكن أن يكون أقل من كيلو البداية.', autoCloseMs: 2500 });
       return;
     }
-
     const sessionId = selectedSession.id;
-    const payload = {
-      sessionId,
-      isReviewed: true,
-      ordersCount: Number(toEnglishDigits(editedOrders)) || 0,
-      fuelCost: Number(toEnglishDigits(editedFuel)) || 0,
-      startKm: startVal,
-      endKm: endVal,
-      startTime: combineDateTimeIso(editedStartDate, editedStartTime),
-      endTime: combineDateTimeIso(editedEndDate, editedEndTime),
-      applicationId: editedAppId.trim(),
-      reviewNotes: reviewNotes.trim() || 'تمت المراجعة والاعتماد من المشرف',
-    };
-
-    setApprovedSessionIds((prev) => new Set(prev).add(sessionId));
-    onSessionApproved?.(sessionId);
-    setSelectedSession(null);
-
+    const ordersVal = Number(toEnglishDigits(editedOrders)) || 0;
+    const fuelVal = Number(toEnglishDigits(editedFuel)) || 0;
+    const startIso = combineDateTimeIso(editedStartDate, editedStartTime);
+    const endIso = combineDateTimeIso(editedEndDate, editedEndTime);
+    const appIdVal = editedAppId.trim();
+    const notesVal = reviewNotes.trim();
     try {
+      setSubmitting(true);
+      await supervisorApi.reviewSession({
+        sessionId, isReviewed: false, ordersCount: ordersVal, fuelCost: fuelVal,
+        startKm: startVal, endKm: endVal, startTime: startIso, endTime: endIso,
+        applicationId: appIdVal, reviewNotes: notesVal,
+      });
+      setEditedOverrides((prev) => ({
+        ...prev,
+        [sessionId]: {
+          orders_count: ordersVal, fuel_cost: fuelVal, start_km: startVal, end_km: endVal,
+          distance: endVal >= startVal ? endVal - startVal : selectedSession.distance,
+          ...(startIso ? { start_time: startIso } : {}), ...(endIso ? { end_time: endIso } : {}),
+          ...(appIdVal ? { application_id: appIdVal } : {}), review_notes: notesVal,
+        } as Partial<WorkSession>,
+      }));
+      setSelectedSession(null);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    } catch {}
-
-    showBottomAlert({
-      type: 'success',
-      title: 'تم الاعتماد بنجاح',
-      message: 'تم حفظ التعديلات واعتماد وردية المندوب فوراً.',
-      autoCloseMs: 2000,
-    });
-
-    supervisorApi.reviewSession(payload).catch((e: any) => {
-      console.warn('[handleConfirmSession] background review notice:', e);
-    });
+      showBottomAlert({ type: 'success', title: 'تم حفظ التعديل', message: 'تم حفظ تعديلات بيانات الشفت بنجاح (بانتظار الاعتماد).', autoCloseMs: 2000 });
+      onRefresh();
+    } catch (e: any) {
+      showBottomAlert({ type: 'error', title: 'فشل حفظ التعديل', message: e?.response?.data?.error || e?.message || 'تعذر حفظ تعديلات الشفت.' });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleQuickApproveSession = (session: WorkSession) => {

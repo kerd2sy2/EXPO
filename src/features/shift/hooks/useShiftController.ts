@@ -10,6 +10,7 @@ import {
   isBrokenOdometerBike,
 } from './shiftControllerHelpers';
 import { buildShiftEndActions } from './shiftEndActions';
+import { normalizeOdometerKmForBrand } from '@shared/utils/plateUtils';
 
 export function useShiftController(params: UseShiftControllerParams) {
   const {
@@ -408,7 +409,7 @@ export function useShiftController(params: UseShiftControllerParams) {
       return;
     }
 
-    let startVal = Number(startKm);
+    let startVal = normalizeOdometerKmForBrand(startKm, vehicleBrandRef.current);
     let photoUri = startKmImageRef.current || startKmImage;
 
     if (!isOdometerBroken) {
@@ -437,10 +438,14 @@ export function useShiftController(params: UseShiftControllerParams) {
     proceedStartShift(startVal, photoUri, platePhoto);
   };
 
-  const confirmedHighDistanceRef = useRef<number | null>(null);
+  const vehicleBrandRef = useRef<string>('');
+  const activePlate = activeSession?.motorcycle_number || enteredMotorcycle || employee?.motorcycle_number || '';
   useEffect(() => {
-    confirmedHighDistanceRef.current = null;
-  }, [endKm]);
+    if (!employee?.id || !activePlate.trim()) return;
+    workApi.getLastKM(employee.id, activePlate.trim()).then((r) => { if (r?.vehicle_brand) vehicleBrandRef.current = r.vehicle_brand; }).catch(() => {});
+  }, [employee?.id, activePlate]);
+  const confirmedHighDistanceRef = useRef<number | null>(null);
+  useEffect(() => { confirmedHighDistanceRef.current = null; }, [endKm]);
 
   const { handleCheckEndKmDistance, handleEndShift } = buildShiftEndActions({
     employee,
@@ -474,6 +479,7 @@ export function useShiftController(params: UseShiftControllerParams) {
     endNotes,
     setEndNotes,
     confirmedHighDistanceRef,
+    vehicleBrandRef,
   });
 
   return {

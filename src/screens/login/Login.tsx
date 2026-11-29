@@ -138,20 +138,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
 
       if (result.success) {
         const saved = await getSavedCredentialsForBiometrics();
-        const isAdmin =
-          saved?.user?.role === 'ADMIN' ||
-          saved?.user?.role === 'SUPER_ADMIN' ||
-          saved?.user?.role === 'SUPERVISOR' ||
-          saved?.user?.is_admin;
 
-        if (saved && saved.user && !isAdmin) {
+        if (saved && saved.user && saved.token) {
           let tokenToUse = saved.token;
           let refreshToUse = saved.refreshToken || saved.token;
-          if (refreshToUse) {
-            await setAuthToken(saved.token, refreshToUse);
-          } else if (saved.token) {
-            await setAuthToken(saved.token, saved.token);
-          }
+          await setAuthToken(tokenToUse, refreshToUse);
 
           try {
             const refreshed = await refreshAuthToken();
@@ -165,7 +156,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
           await onOtpSuccess({
             access_token: tokenToUse,
             refresh_token: refreshToUse,
-            employee: saved.user,
+            ...(saved.user?.is_admin ? { admin: saved.user } : { employee: saved.user }),
           });
         } else {
           setAlertConfig({

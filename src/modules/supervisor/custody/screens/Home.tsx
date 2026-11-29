@@ -9,7 +9,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeColors } from '../../../../types/delegate';
 import { AhdaHeader } from '../components/AhdaHeader';
-import { AhdaProfileScreen } from './Profile';
 import { AhdaDayExpensesScreen } from './DayExpenses';
 import { AhdaReportPreviewModal } from '../modals/report-preview/ReportPreview';
 import { AhdaNetCustodyCard } from '../components/AhdaNetCustodyCard';
@@ -41,6 +40,7 @@ interface AhdaHomeScreenProps {
   themePreference?: 'system' | 'light' | 'dark';
   onSelectThemePreference?: (pref: 'system' | 'light' | 'dark') => void;
   onUpdateUser?: (updated: any) => void;
+  onOpenProfile?: () => void;
   initialAction?: string;
 }
 
@@ -55,6 +55,7 @@ export const AhdaHomeScreen: React.FC<AhdaHomeScreenProps> = ({
   themePreference,
   onSelectThemePreference,
   onUpdateUser,
+  onOpenProfile,
   initialAction,
 }) => {
   const insets = useSafeAreaInsets();
@@ -119,44 +120,22 @@ export const AhdaHomeScreen: React.FC<AhdaHomeScreenProps> = ({
     setExportingExcel: state.setExportingExcel,
   });
 
-  const handlePressProfile = useCallback(() => state.setShowProfile(true), [state]);
+  const handlePressProfile = useCallback(() => {
+    onOpenProfile?.();
+  }, [onOpenProfile]);
   const handlePressSearch = useCallback(() => state.setShowSearchModal(true), [state]);
-  const activeViewKey = state.showProfile
-    ? 'profile'
-    : state.showReportPreviewModal
-      ? 'report-preview'
-      : state.showDayExpensesPage
-        ? 'expenses'
-        : 'home';
+  const activeViewKey = state.showReportPreviewModal
+    ? 'report-preview'
+    : state.showDayExpensesPage
+      ? 'expenses'
+      : 'home';
   const { headerTranslateY, headerContentOpacity, handleHomeScroll } = useCollapsibleHomeHeader(activeViewKey);
 
   return (
     <View style={[styles.container, { backgroundColor: 'transparent' }]}>
       <CoinovaAmbientScrollWash isDarkMode={isDarkMode} headerTranslateY={headerTranslateY} />
 
-      {state.showProfile ? (
-        <View style={{ flex: 1 }}>
-          <ModuleErrorBoundary moduleName="الملف الشخصي للعهدة" colors={colors} onReset={() => state.setShowProfile(false)}>
-            <AhdaProfileScreen
-              currentUser={currentUser}
-              colors={colors}
-              isDarkMode={isDarkMode}
-              activeModule={activeModule}
-              onSelectModule={onSelectModule}
-              onBack={() => state.setShowProfile(false)}
-              onLogout={onLogout}
-              onToggleTheme={onToggleTheme}
-              themePreference={themePreference}
-              onSelectThemePreference={onSelectThemePreference}
-              onUpdateUser={onUpdateUser}
-              topInset={topInset}
-              headerTranslateY={headerTranslateY}
-              headerContentOpacity={headerContentOpacity}
-              onScroll={handleHomeScroll}
-            />
-          </ModuleErrorBoundary>
-        </View>
-      ) : state.showReportPreviewModal ? (
+      {state.showReportPreviewModal ? (
         <View style={{ flex: 1 }}>
           <ModuleErrorBoundary moduleName="معاينة تقرير PDF" onReset={() => state.setShowReportPreviewModal(false)}>
             <AhdaReportPreviewModal

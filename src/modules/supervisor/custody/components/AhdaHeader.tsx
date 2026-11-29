@@ -24,12 +24,12 @@ export interface AhdaHeaderProps {
   onPressSearch?: () => void;
 }
 
-const getFirstTwoNames = (fullName?: string | null): string => {
+const getFirstAndLastName = (fullName?: string | null): string => {
   if (!fullName || typeof fullName !== 'string') return 'مسؤول العهدة';
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'مسؤول العهدة';
   if (parts.length === 1) return parts[0];
-  return `${parts[0]} ${parts[1]}`;
+  return `${parts[0]} ${parts[parts.length - 1]}`;
 };
 
 const AhdaHeaderComponent: React.FC<AhdaHeaderProps> = ({
@@ -103,7 +103,7 @@ const AhdaHeaderComponent: React.FC<AhdaHeaderProps> = ({
     user?.employee?.name ||
     user?.admin?.name ||
     'مسؤول العهدة';
-  const employeeDisplayName = getFirstTwoNames(rawName);
+  const employeeDisplayName = getFirstAndLastName(rawName);
   const branchDisplayName = activeBranchName || 'الفرع الأول';
 
   const fgColor = isDarkMode ? '#f5f5f5' : '#212121';
@@ -142,8 +142,23 @@ const AhdaHeaderComponent: React.FC<AhdaHeaderProps> = ({
         <View style={styles.headerUserInfoCol}>
           <TouchableOpacity onPress={onPressProfile} activeOpacity={0.7} style={styles.headerNameRow}>
             <Text
-              style={[styles.employeeNameText, { color: fgColor }]}
+              style={[
+                styles.employeeNameText,
+                {
+                  color: fgColor,
+                  fontSize:
+                    employeeDisplayName.length > 20
+                      ? 12
+                      : employeeDisplayName.length > 15
+                        ? 13.5
+                        : 15,
+                  flexShrink: 1,
+                },
+              ]}
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.55}
+              ellipsizeMode="clip"
             >
               {employeeDisplayName}
             </Text>

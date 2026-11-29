@@ -108,10 +108,11 @@ export interface NormalizedIdentifier {
   branch?: string;
 }
 
-/** Filters fleet vehicles by plate number or key number, normalizing Arabic digits & letters. */
+/** Filters fleet vehicles by 3+ plate digits (shows similar plates once 3 digits are typed). */
 export function filterVehiclesByQuery(vehicles: VehicleItem[], plateSearchText: string): VehicleItem[] {
-  if (!plateSearchText.trim()) return vehicles;
-  return vehicles.filter((v) => matchesArabicSearch(plateSearchText, v.plate_number, v.key_number));
+  const digits = toEnglishDigits(plateSearchText || '').replace(/\D/g, '');
+  if (digits.length < 3) return [];
+  return vehicles.filter((v) => toEnglishDigits(v.plate_number || '').replace(/\D/g, '').includes(digits));
 }
 
 /** Normalizes, deduplicates, and filters Keeta/Ninja/HungerStation platform identifiers. */

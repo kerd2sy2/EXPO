@@ -187,9 +187,35 @@ export const operationsApi = {
         : resp && Array.isArray((resp as any).data)
         ? (resp as any).data
         : [];
-      return rawList.map(normalizeVehicle).filter((v) => Boolean(v && v.plate_number));
+      const normalized = rawList.map(normalizeVehicle).filter((v) => Boolean(v && v.plate_number));
+      if (branchId) {
+        return normalized.filter((v) => v.branch_id === branchId);
+      }
+      return normalized;
     } catch (err) {
       console.warn('[operationsApi] getVehicles error:', err);
+      return [];
+    }
+  },
+
+  // 3b. Search vehicles across all branches by 3+ plate digits (for supervisor bike picker)
+  searchVehiclesByPlate: async (query: string): Promise<VehicleItem[]> => {
+    const digits = String(query || '')
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/\D/g, '');
+    if (digits.length < 3) return [];
+    try {
+      const resp = await apiRequest<{ data?: any[] } | any[]>(
+        `/vehicles/search-plates?q=${encodeURIComponent(digits)}`,
+        { timeoutMs: 8000 }
+      );
+      const rawList = Array.isArray(resp)
+        ? resp
+        : resp && Array.isArray((resp as any).data)
+          ? (resp as any).data
+          : [];
+      return rawList.map(normalizeVehicle).filter((v) => Boolean(v && v.plate_number));
+    } catch {
       return [];
     }
   },
