@@ -451,7 +451,6 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
           onChangeManual={setManualPlateInput}
           onSelectVehicle={(v) => {
             setMotorcycleNumber(v.plate_number);
-            if (v.key_number) setKeyNumber(toEnglishDigits(v.key_number));
             setIsPlateModalOpen(false);
           }}
           onApplyManual={(plate) => {
