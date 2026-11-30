@@ -334,48 +334,10 @@ export const IdentifiersScreen: React.FC<IdentifiersScreenProps> = React.memo(({
     );
   }
 
-  // Step 1: Choose platform first
-  if (!selectedPlatform && !searchQuery.trim()) {
-    return (
-      <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-        <SupervisorSearchModal
-          visible={searchModalOpen}
-          title="بحث في المعرفات"
-          placeholder="ابحث باسم المعرف، الرقم، أو اسم المندوب..."
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          onClose={() => setSearchModalOpen(false)}
-          colors={colors}
-          isDarkMode={isDarkMode}
-          isRTL={isRTL}
-        />
-
-        <IdentifierPlatformPickerView
-          ninjaCounts={ninjaCounts}
-          keetaCounts={keetaCounts}
-          hungerCounts={hungerCounts}
-          onSelectPlatform={(pk) => {
-            setSelectedPlatform(pk);
-            setStatusFilter('ALL_ACTIVE');
-          }}
-          colors={colors}
-          isDarkMode={isDarkMode}
-          isRTL={isRTL}
-        />
-      </View>
-    );
-  }
+  const showPlatformPicker = !selectedPlatform && !searchQuery.trim();
 
   return (
     <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-      <ActiveSearchChip
-        query={searchQuery}
-        onClear={() => setSearchQuery('')}
-        onPress={() => setSearchModalOpen(true)}
-        colors={colors}
-        isRTL={isRTL}
-      />
-
       <SupervisorSearchModal
         visible={searchModalOpen}
         title="بحث في المعرفات"
@@ -387,6 +349,16 @@ export const IdentifiersScreen: React.FC<IdentifiersScreenProps> = React.memo(({
         isDarkMode={isDarkMode}
         isRTL={isRTL}
       />
+
+      {!showPlatformPicker && (
+        <ActiveSearchChip
+          query={searchQuery}
+          onClear={() => setSearchQuery('')}
+          onPress={() => setSearchModalOpen(true)}
+          colors={colors}
+          isRTL={isRTL}
+        />
+      )}
 
       <IdentifierFilterModal
         visible={filterModalOpen}
@@ -407,7 +379,21 @@ export const IdentifiersScreen: React.FC<IdentifiersScreenProps> = React.memo(({
         isRTL={isRTL}
       />
 
-      <FlatList
+      {showPlatformPicker ? (
+        <IdentifierPlatformPickerView
+          ninjaCounts={ninjaCounts}
+          keetaCounts={keetaCounts}
+          hungerCounts={hungerCounts}
+          onSelectPlatform={(pk) => {
+            setSelectedPlatform(pk);
+            setStatusFilter('ALL_ACTIVE');
+          }}
+          colors={colors}
+          isDarkMode={isDarkMode}
+          isRTL={isRTL}
+        />
+      ) : (
+        <FlatList
         data={filtered}
         keyExtractor={(item) => item.id}
         renderItem={renderCard}
@@ -480,6 +466,7 @@ export const IdentifiersScreen: React.FC<IdentifiersScreenProps> = React.memo(({
           />
         }
       />
+      )}
     </View>
   );
 });
