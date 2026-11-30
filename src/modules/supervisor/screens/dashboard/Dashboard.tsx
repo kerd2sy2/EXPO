@@ -209,7 +209,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = React.memo(({
       <DashboardKpiRankingModal
         visible={kpiRankingMetric !== null}
         metric={kpiRankingMetric || 'orders'}
-        onChangeMetric={setKpiRankingMetric}
         sessions={branchSessions}
         allDelegates={allDelegates}
         colors={colors}

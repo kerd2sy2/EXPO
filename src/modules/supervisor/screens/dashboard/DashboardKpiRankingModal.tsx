@@ -4,7 +4,6 @@ import {
   Text,
   Modal,
   Pressable,
-  TouchableOpacity,
   FlatList,
   Image,
   StyleSheet,
@@ -19,7 +18,6 @@ export type KpiRankingMetric = 'orders' | 'km' | 'fuel';
 interface DashboardKpiRankingModalProps {
   visible: boolean;
   metric: KpiRankingMetric;
-  onChangeMetric: (m: KpiRankingMetric) => void;
   sessions: WorkSession[];
   allDelegates: DelegateWithStatus[];
   colors: ThemeColors;
@@ -65,7 +63,6 @@ const isSessionFromToday = (s: WorkSession): boolean => {
 export const DashboardKpiRankingModal: React.FC<DashboardKpiRankingModalProps> = ({
   visible,
   metric,
-  onChangeMetric,
   sessions,
   allDelegates,
   colors,
@@ -130,20 +127,9 @@ export const DashboardKpiRankingModal: React.FC<DashboardKpiRankingModalProps> =
       const empId = String(s.employee_id || (s as any).employee?.id || '');
       if (!empId) return;
 
-      let entry = map.get(empId);
-      if (!entry) {
-        entry = {
-          id: empId,
-          name: (s as any).employee?.name || (s as any).employee_name || 'مندوب',
-          keyNumber: ((s as any).employee?.key_number || '').trim(),
-          plateNumber: (s.motorcycle_number || (s as any).employee?.motorcycle_number || '').trim(),
-          orders: 0,
-          km: 0,
-          fuel: 0,
-          value: 0,
-        };
-        map.set(empId, entry);
-      }
+      // Strict branch isolation: only aggregate delegates belonging to the supervisor's authorized branch scope
+      const entry = map.get(empId);
+      if (!entry) return;
 
       const orders = Number(s.orders_count ?? (s as any).total_orders) || 0;
       const explicitDist = Number((s as any).total_km ?? s.distance ?? 0);
@@ -211,12 +197,6 @@ export const DashboardKpiRankingModal: React.FC<DashboardKpiRankingModalProps> =
     );
   };
 
-  const tabs: { id: KpiRankingMetric; label: string }[] = [
-    { id: 'orders', label: 'الطلبات' },
-    { id: 'km', label: 'الكيلومترات' },
-    { id: 'fuel', label: 'البنزين' },
-  ];
-
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={styles.backdrop}>
@@ -246,33 +226,6 @@ export const DashboardKpiRankingModal: React.FC<DashboardKpiRankingModalProps> =
                 الإجمالي: {formatMetricVal(totalMetric)} {metricMeta.unit} • {activeDriversCount} من {rankedRows.length} مندوب
               </Text>
             </View>
-          </View>
-
-          {/* Metric Switcher Pills */}
-          <View style={[styles.tabsRow, { flexDirection: rowDir, backgroundColor: isDarkMode ? '#1e293b' : '#f1f5f9' }]}>
-            {tabs.map((tab) => {
-              const active = metric === tab.id;
-              return (
-                <TouchableOpacity
-                  key={tab.id}
-                  activeOpacity={0.8}
-                  onPress={() => onChangeMetric(tab.id)}
-                  style={[
-                    styles.tabPill,
-                    active && { backgroundColor: isDarkMode ? '#0f172a' : '#ffffff', shadowOpacity: 0.06 },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.tabPillText,
-                      { color: active ? colors.primary : colors.textSecondary },
-                    ]}
-                  >
-                    {tab.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
           </View>
 
           {/* Delegates Ranked List */}
