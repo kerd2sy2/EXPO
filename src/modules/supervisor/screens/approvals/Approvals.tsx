@@ -298,6 +298,7 @@ export const ApprovalsScreen: React.FC<ApprovalsScreenProps> = React.memo(({
             onRefresh={onRefresh}
             colors={[colors.primary]}
             tintColor={colors.primary}
+            progressViewOffset={76}
           />
         }
       >

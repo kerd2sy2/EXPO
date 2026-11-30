@@ -214,6 +214,7 @@ export const NotificationsScreen: React.FC<NotificationsScreenProps> = React.mem
               }}
               tintColor={colors.primary}
               colors={[colors.primary]}
+              progressViewOffset={76}
             />
           }
           ListEmptyComponent={

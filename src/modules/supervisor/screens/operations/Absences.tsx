@@ -388,6 +388,7 @@ export const AbsencesScreen: React.FC<AbsencesScreenProps> = React.memo(({
             }}
             colors={[colors.primary]}
             tintColor={colors.primary}
+            progressViewOffset={76}
           />
         }
         ListEmptyComponent={

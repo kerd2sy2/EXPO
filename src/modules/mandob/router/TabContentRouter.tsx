@@ -300,7 +300,7 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
               onRefresh={onRefresh}
               colors={[colors.primary]}
               tintColor={colors.primary}
-              progressViewOffset={floatingTopOffset}
+              progressViewOffset={floatingTopOffset + 12}
             />
           }
         >

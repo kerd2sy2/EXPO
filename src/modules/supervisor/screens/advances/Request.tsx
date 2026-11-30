@@ -273,6 +273,7 @@ export const AdvanceRequestScreen: React.FC<AdvanceRequestScreenProps> = ({
               onRefresh={fetchAdvances}
               colors={['#10b981']}
               tintColor="#10b981"
+              progressViewOffset={76}
             />
           ) : undefined
         }

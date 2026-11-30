@@ -167,6 +167,7 @@ export const AdvanceDisbursementScreen: React.FC<AdvanceDisbursementScreenProps>
             onRefresh={() => loadAdvances(true)}
             colors={[colors.primary]}
             tintColor={colors.primary}
+            progressViewOffset={76}
           />
         }
       >

@@ -349,6 +349,7 @@ export const OrdersReviewScreen: React.FC<OrdersReviewScreenProps> = ({
               onRefresh={fetchSessions}
               colors={[colors.primary]}
               tintColor={colors.primary}
+              progressViewOffset={76}
             />
           }
           ListEmptyComponent={

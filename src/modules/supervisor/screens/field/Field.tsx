@@ -212,6 +212,7 @@ export const FieldScreen: React.FC<FieldScreenProps> = React.memo(({
               onRefresh={onRefresh}
               colors={[colors.primary]}
               tintColor={colors.primary}
+              progressViewOffset={76}
             />
           }
           ListEmptyComponent={

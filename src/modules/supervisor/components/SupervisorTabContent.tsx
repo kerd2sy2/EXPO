@@ -195,7 +195,7 @@ export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.m
             }}
             onScroll={handleHomeScroll}
             scrollEventThrottle={16}
-            progressViewOffset={topInset + homeHeaderHeight}
+            progressViewOffset={topInset + homeHeaderHeight + 16}
           />
         </ModuleErrorBoundary>
       </View>
@@ -400,6 +400,7 @@ export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.m
               onRefresh={onRefresh}
               colors={[colors.primary]}
               tintColor={colors.primary}
+              progressViewOffset={homeHeaderHeight + 16}
             />
           }
         >

@@ -257,6 +257,7 @@ export const SupervisorReportScreen: React.FC<SupervisorReportScreenProps> = ({
               onRefresh={fetchReports}
               colors={['#8b5cf6']}
               tintColor="#8b5cf6"
+              progressViewOffset={76}
             />
           ) : undefined
         }

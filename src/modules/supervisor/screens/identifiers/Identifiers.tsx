@@ -425,6 +425,7 @@ export const IdentifiersScreen: React.FC<IdentifiersScreenProps> = React.memo(({
             onRefresh={handleRefreshAll}
             colors={[colors.primary]}
             tintColor={colors.primary}
+            progressViewOffset={76}
           />
         }
         ListHeaderComponent={

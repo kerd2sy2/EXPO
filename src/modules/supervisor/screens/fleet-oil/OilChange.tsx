@@ -311,6 +311,7 @@ export const OilChangeScreen: React.FC<OilChangeScreenProps> = ({
               onRefresh={onRefresh}
               tintColor={colors.primary}
               colors={[colors.primary]}
+              progressViewOffset={84}
             />
           ) : undefined
         }

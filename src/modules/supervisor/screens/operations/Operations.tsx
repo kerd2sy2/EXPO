@@ -337,7 +337,7 @@ export const OperationsScreen: React.FC<OperationsScreenProps> = React.memo(({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         refreshControl={
-          <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} />
+          <RefreshControl refreshing={loading} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} progressViewOffset={76} />
         }
       >
         {activeTab === 'oil' && (

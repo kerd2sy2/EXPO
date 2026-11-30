@@ -213,6 +213,7 @@ export const FleetOilScreen: React.FC<FleetOilScreenProps> = ({
                 onRefresh={onRefresh}
                 tintColor={colors.primary}
                 colors={[colors.primary]}
+                progressViewOffset={76}
               />
             ) : undefined
           }

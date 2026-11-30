@@ -272,6 +272,7 @@ export const EmployeesScreen: React.FC<EmployeesScreenProps> = React.memo(({
                 onRefresh={onRefresh}
                 colors={[colors.primary]}
                 tintColor={colors.primary}
+                progressViewOffset={76}
               />
             }
             ListEmptyComponent={
