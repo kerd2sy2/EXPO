@@ -33,6 +33,7 @@ import {
 import { IdentifierFilterModal } from './IdentifierFilterModal';
 import { IdentifierHistoryModal } from './IdentifierHistoryModal';
 import { IdentifierAssignModal } from './IdentifierAssignModal';
+import { IdentifierCard } from './IdentifierCard';
 import { IdentifierPlatformPickerView } from './IdentifierPlatformPickerView';
 import { IdentifiersScreenSkeleton } from '../../../../components/skeletons/Identifiers';
 
@@ -86,6 +87,7 @@ export const IdentifiersScreen: React.FC<IdentifiersScreenProps> = React.memo(({
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   const [historyTarget, setHistoryTarget] = useState<EnrichedIdentifier | null>(null);
   const [assignTarget, setAssignTarget] = useState<EnrichedIdentifier | null>(null);
+  const [unlinkingId, setUnlinkingId] = useState<string | null>(null);
 
   const loadIdentifiers = useCallback(async (isPull = false) => {
     try {
@@ -170,159 +172,34 @@ export const IdentifiersScreen: React.FC<IdentifiersScreenProps> = React.memo(({
     loadIdentifiers(true);
   };
 
-  const renderCard = ({ item }: { item: EnrichedIdentifier }) => {
-    const ownerImg = formatImageUrl(item.imageUrl);
-    const platColor = item.platformKey === 'ninja' ? '#10b981' : '#ea580c';
+  const handleQuickUnlink = useCallback(async (item: EnrichedIdentifier) => {
+    const key = item.id || item.code || item.name;
+    if (unlinkingId) return;
+    setUnlinkingId(key);
+    try {
+      await targetApi.linkIdentifierEmployee(key, null);
+      await loadIdentifiers(false);
+      onRefreshEmployees();
+    } catch {
+      // ignore transient error
+    } finally {
+      setUnlinkingId(null);
+    }
+  }, [unlinkingId, loadIdentifiers, onRefreshEmployees]);
 
-    return (
-      <TouchableOpacity
-        activeOpacity={0.82}
-        onPress={() => setHistoryTarget(item)}
-        style={{
-          backgroundColor: colors.card,
-          borderRadius: 15,
-          borderWidth: 1,
-          borderColor: item.isWorkingNow
-            ? '#16a34a45'
-            : item.isSuspended
-            ? '#ef444435'
-            : colors.border,
-          padding: 12,
-          marginBottom: 9,
-          gap: 9,
-        }}
-      >
-        <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 11 }}>
-          <View
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              overflow: 'hidden',
-              backgroundColor: `${platColor}16`,
-              borderWidth: 1.5,
-              borderColor: item.isWorkingNow ? '#16a34a' : `${platColor}45`,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {ownerImg ? (
-              <Image source={{ uri: ownerImg }} style={{ width: 44, height: 44 }} resizeMode="cover" />
-            ) : (
-              <Ionicons name="person" size={20} color={platColor} />
-            )}
-          </View>
-
-          <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start', gap: 4 }}>
-            <View style={{ flexDirection: rowDir, alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 8 }}>
-              <Text style={{ flex: 1, fontSize: 14, fontWeight: '800', color: colors.textPrimary, textAlign: alignTxt }} numberOfLines={1}>
-                {item.name}
-              </Text>
-              {!selectedPlatform && (
-                <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 8, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.07)' : '#f4f4f5', borderWidth: 1, borderColor: colors.border }}>
-                  <Image source={PLATFORM_LOGOS[item.platformKey]} style={{ width: 14, height: 14, borderRadius: 4 }} resizeMode="contain" />
-                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.textPrimary }}>
-                    {PLATFORM_SHORT_LABELS[item.platformKey]}
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            <View style={{ flexDirection: rowDir, flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-              {!!item.code && (
-                <Text style={{ fontSize: 11.5, fontWeight: '800', color: colors.primary }}>#{item.code}</Text>
-              )}
-
-              {item.isPrimary && !item.isSuspended && (
-                <View style={{ paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 6, backgroundColor: '#16a34a1a' }}>
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#16a34a' }}>رئيسية</Text>
-                </View>
-              )}
-
-              {item.isWorkingNow ? (
-                <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 1.5, borderRadius: 6, backgroundColor: '#16a34a1e' }}>
-                  <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#16a34a' }} />
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#16a34a' }}>شغال الآن</Text>
-                </View>
-              ) : item.isSuspended ? (
-                <View style={{ paddingHorizontal: 7, paddingVertical: 1.5, borderRadius: 6, backgroundColor: '#ef44441a' }}>
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#ef4444' }}>{item.platformKey === 'keeta' ? 'مقيّد' : 'موقوف'}</Text>
-                </View>
-              ) : (
-                <View style={{ paddingHorizontal: 7, paddingVertical: 1.5, borderRadius: 6, backgroundColor: '#0284c718' }}>
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#0284c7' }}>مش شغال</Text>
-                </View>
-              )}
-            </View>
-          </View>
-        </View>
-
-        <View style={{ backgroundColor: isDarkMode ? 'rgba(255,255,255,0.035)' : '#f8fafc', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7, gap: 4 }}>
-          {item.linkedEmployeeName ? (
-            <>
-              <View style={{ flexDirection: rowDir, alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 6, flex: 1 }}>
-                  <Ionicons name="person-outline" size={14} color={colors.primary} />
-                  <Text
-                    style={{ fontSize: 12.5, fontWeight: '800', color: colors.textPrimary, flex: 1, textAlign: alignTxt }}
-                    numberOfLines={1}
-                  >
-                    {item.linkedEmployeeName}
-                  </Text>
-                </View>
-                {!!item.linkedEmployee?.key_number && (
-                  <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 3, paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 6, backgroundColor: '#f59e0b18' }}>
-                    <Ionicons name="key" size={10.5} color="#d97706" />
-                    <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#d97706' }}>
-                      {item.linkedEmployee.key_number}
-                    </Text>
-                  </View>
-                )}
-              </View>
-              <View style={{ flexDirection: rowDir, alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 4, flex: 1 }}>
-                  <Ionicons name="time-outline" size={12.5} color={colors.textSecondary} />
-                  <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textSecondary }} numberOfLines={1}>
-                    {item.currentAssignedAt ? `استلمه: ${formatArabicDayHour(item.currentAssignedAt)}` : 'اضغط لعرض السجل'}
-                  </Text>
-                </View>
-                <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 8 }}>
-                  <TouchableOpacity
-                    activeOpacity={0.75}
-                    onPress={(e) => { e.stopPropagation(); setAssignTarget(item); }}
-                    style={{ flexDirection: rowDir, alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7, backgroundColor: '#ef444418' }}
-                  >
-                    <Ionicons name="swap-horizontal-outline" size={11.5} color="#ef4444" />
-                    <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#ef4444' }}>تغيير / فك</Text>
-                  </TouchableOpacity>
-                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.primary }}>السجل ›</Text>
-                </View>
-              </View>
-            </>
-          ) : (
-            <View style={{ flexDirection: rowDir, alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-              <Text style={{ fontSize: 11.5, fontWeight: '700', color: item.isSuspended ? '#ef4444' : '#d97706', flex: 1 }} numberOfLines={1}>
-                {item.isSuspended ? 'حساب موقوف غير مستخدم' : 'فاضي — متاح للتسليم'}
-              </Text>
-              <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 8 }}>
-                {!item.isSuspended && (
-                  <TouchableOpacity
-                    activeOpacity={0.75}
-                    onPress={(e) => { e.stopPropagation(); setAssignTarget(item); }}
-                    style={{ flexDirection: rowDir, alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7, backgroundColor: '#16a34a1a' }}
-                  >
-                    <Ionicons name="link-outline" size={11.5} color="#16a34a" />
-                    <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#16a34a' }}>ربط بمندوب</Text>
-                  </TouchableOpacity>
-                )}
-                <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.primary }}>السجل ›</Text>
-              </View>
-            </View>
-          )}
-        </View>
-      </TouchableOpacity>
-    );
-  };
+  const renderCard = ({ item }: { item: EnrichedIdentifier }) => (
+    <IdentifierCard
+      item={item}
+      selectedPlatform={selectedPlatform}
+      unlinking={unlinkingId === (item.id || item.code || item.name)}
+      colors={colors}
+      isDarkMode={isDarkMode}
+      isRTL={isRTL}
+      onPressHistory={setHistoryTarget}
+      onPressAssign={setAssignTarget}
+      onPressQuickUnlink={handleQuickUnlink}
+    />
+  );
 
   // Initial load skeleton (exact 1:1 dimensions)
   if (loadingInitial && identifiers.length === 0) {

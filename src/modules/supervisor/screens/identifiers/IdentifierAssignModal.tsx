@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeColors } from '@shared/theme';
 import { DelegateWithStatus } from '../../services/supervisorApi';
 import { targetApi } from '../../../../services/core/targetApi';
+import { formatImageUrl } from '../../../../services/api';
 import { PLATFORM_LOGOS } from '../../modals/edit-employee/helpers';
 import { EnrichedIdentifier } from './identifiersHelpers';
 
@@ -35,6 +36,26 @@ const PLATFORM_LABELS: Record<'ninja' | 'keeta' | 'hungerstation', string> = {
   ninja: 'نينجا',
   keeta: 'كيتا',
   hungerstation: 'هنقرستيشن',
+};
+
+const getEmpPlatformCode = (emp: DelegateWithStatus, platform: 'ninja' | 'keeta' | 'hungerstation'): string => {
+  const key = platform === 'ninja' ? 'NINJA' : platform === 'keeta' ? 'KEETA' : 'HUNGER';
+  try {
+    const raw = (emp as any).assigned_apps;
+    if (typeof raw === 'string' && raw.trim().startsWith('{')) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.[key]) return String(parsed[key]).trim();
+    }
+  } catch {}
+  const legacyApp = String(emp.application_type || '').toLowerCase();
+  if (
+    (platform === 'ninja' && (legacyApp.includes('ninja') || legacyApp.includes('نينجا'))) ||
+    (platform === 'keeta' && (legacyApp.includes('keeta') || legacyApp.includes('كيتا'))) ||
+    (platform === 'hungerstation' && (legacyApp.includes('hunger') || legacyApp.includes('هنقر')))
+  ) {
+    return String(emp.application_id || '').trim();
+  }
+  return '';
 };
 
 export const IdentifierAssignModal: React.FC<IdentifierAssignModalProps> = ({
@@ -64,6 +85,7 @@ export const IdentifierAssignModal: React.FC<IdentifierAssignModalProps> = ({
   const iconInk = isDarkMode ? '#f5f5f5' : '#212121';
 
   const filteredEmployees = useMemo(() => {
+    if (!item) return [];
     const q = search.trim().toLowerCase();
     const list = employees.filter((e) => {
       if (!q) return true;
@@ -75,25 +97,29 @@ export const IdentifierAssignModal: React.FC<IdentifierAssignModalProps> = ({
       );
     });
     return list.sort((a, b) => {
-      const aLinked = item?.linkedEmployee?.id === a.id ? 1 : 0;
-      const bLinked = item?.linkedEmployee?.id === b.id ? 1 : 0;
-      if (bLinked !== aLinked) return bLinked - aLinked;
+      const aCur = item.linkedEmployee?.id === a.id ? 2 : 0;
+      const bCur = item.linkedEmployee?.id === b.id ? 2 : 0;
+      if (bCur !== aCur) return bCur - aCur;
+      // Put delegates who don't have an ID on this platform yet at the top
+      const aFree = getEmpPlatformCode(a, item.platformKey) ? 0 : 1;
+      const bFree = getEmpPlatformCode(b, item.platformKey) ? 0 : 1;
+      if (bFree !== aFree) return bFree - aFree;
       return (a.name || '').localeCompare(b.name || '', 'ar');
     });
-  }, [employees, search, item?.linkedEmployee?.id]);
+  }, [employees, search, item]);
 
   if (!item) return null;
 
   const identKey = item.id || item.code || item.name;
 
-  const handleAssign = async (employeeId: string | null) => {
+  const handleAssign = async (employeeId: string) => {
     if (savingId) return;
     setErrorMsg('');
-    setSavingId(employeeId || '__unlink__');
+    setSavingId(employeeId);
     try {
       await targetApi.linkIdentifierEmployee(identKey, employeeId);
-      onSuccess();
       onClose();
+      onSuccess();
     } catch (e: any) {
       setErrorMsg(e?.message || 'تعذر حفظ الربط، حاول مرة أخرى');
     } finally {
@@ -112,56 +138,28 @@ export const IdentifierAssignModal: React.FC<IdentifierAssignModalProps> = ({
               {
                 backgroundColor: isDarkMode ? '#121212' : '#FFFFFF',
                 borderColor: colors.border,
-                paddingBottom: Math.max(insets.bottom + 10, 18),
+                paddingBottom: Math.max(insets.bottom + 12, 20),
               },
             ]}
           >
             <View style={[styles.handleBar, { backgroundColor: colors.border }]} />
 
-            {/* Identifier Header */}
+            {/* Clean Header */}
             <View style={[styles.headerRow, { flexDirection: rowDir }]}>
-              <View style={[styles.logoBox, { backgroundColor: isDarkMode ? '#1e293b' : '#f1f5f9' }]}>
+              <View style={[styles.logoBox, { backgroundColor: isDarkMode ? 'rgba(234,88,12,0.16)' : '#fff7ed' }]}>
                 <Image source={PLATFORM_LOGOS[item.platformKey]} style={styles.logoImg} resizeMode="contain" />
               </View>
               <View style={styles.flex1}>
                 <Text style={[styles.sheetTitle, { color: colors.textPrimary, textAlign }]} numberOfLines={1}>
-                  {item.linkedEmployeeName ? 'تغيير أو فك ربط المعرف' : 'ربط المعرف بمندوب'}
+                  {item.linkedEmployeeName ? 'اختر المندوب البديل' : 'اختر المندوب للربط'}
                 </Text>
                 <Text style={[styles.sheetSub, { color: colors.textSecondary, textAlign }]} numberOfLines={1}>
-                  {PLATFORM_LABELS[item.platformKey]}  •  {item.code || item.name}
+                  {PLATFORM_LABELS[item.platformKey]}  •  #{item.code || item.name}
                 </Text>
               </View>
             </View>
 
-            {/* Unlink current holder button */}
-            {Boolean(item.linkedEmployeeName) && (
-              <TouchableOpacity
-                activeOpacity={0.8}
-                disabled={Boolean(savingId)}
-                onPress={() => handleAssign(null)}
-                style={[
-                  styles.unlinkBtn,
-                  {
-                    flexDirection: rowDir,
-                    backgroundColor: isDarkMode ? 'rgba(239,68,68,0.14)' : '#fef2f2',
-                    borderColor: isDarkMode ? 'rgba(239,68,68,0.35)' : '#fecaca',
-                  },
-                ]}
-              >
-                {savingId === '__unlink__' ? (
-                  <ActivityIndicator size="small" color="#ef4444" />
-                ) : (
-                  <Ionicons name="unlink-outline" size={18} color="#ef4444" />
-                )}
-                <Text style={styles.unlinkText} numberOfLines={1}>
-                  فك ربط المندوب الحالي ({item.linkedEmployeeName})
-                </Text>
-              </TouchableOpacity>
-            )}
-
-            {Boolean(errorMsg) && (
-              <Text style={[styles.errorText, { textAlign }]}>{errorMsg}</Text>
-            )}
+            {Boolean(errorMsg) && <Text style={[styles.errorText, { textAlign }]}>{errorMsg}</Text>}
 
             {/* Search Input */}
             <View
@@ -169,7 +167,7 @@ export const IdentifierAssignModal: React.FC<IdentifierAssignModalProps> = ({
                 styles.searchBox,
                 {
                   flexDirection: rowDir,
-                  backgroundColor: isDarkMode ? '#1e293b' : '#f8fafc',
+                  backgroundColor: isDarkMode ? '#1c1c1e' : '#f4f4f5',
                   borderColor: colors.border,
                 },
               ]}
@@ -178,7 +176,7 @@ export const IdentifierAssignModal: React.FC<IdentifierAssignModalProps> = ({
               <TextInput
                 value={search}
                 onChangeText={setSearch}
-                placeholder="ابحث باسم المندوب، رقم المفتاح، أو الجوال..."
+                placeholder="ابحث بالاسم أو رقم المفتاح..."
                 placeholderTextColor={colors.textSecondary}
                 style={[styles.searchInput, { color: colors.textPrimary, textAlign }]}
               />
@@ -189,19 +187,26 @@ export const IdentifierAssignModal: React.FC<IdentifierAssignModalProps> = ({
               )}
             </View>
 
-            {/* Branch Delegates List */}
+            {/* Smooth Branch Delegates List */}
             <FlatList
               data={filteredEmployees}
               keyExtractor={(e) => e.id}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
+              initialNumToRender={12}
+              maxToRenderPerBatch={12}
+              windowSize={7}
               contentContainerStyle={styles.listContent}
               renderItem={({ item: emp }) => {
                 const isCurrent = item.linkedEmployee?.id === emp.id;
                 const isBusy = savingId === emp.id;
+                const existingCode = getEmpPlatformCode(emp, item.platformKey);
+                const photoUri = formatImageUrl(emp.personal_image);
+                const initial = (emp.name || 'م').trim().charAt(0);
+
                 return (
                   <TouchableOpacity
-                    activeOpacity={0.78}
+                    activeOpacity={0.75}
                     disabled={Boolean(savingId) || isCurrent}
                     onPress={() => handleAssign(emp.id)}
                     style={[
@@ -210,33 +215,38 @@ export const IdentifierAssignModal: React.FC<IdentifierAssignModalProps> = ({
                         flexDirection: rowDir,
                         backgroundColor: isCurrent
                           ? isDarkMode ? 'rgba(234, 88, 12, 0.14)' : '#fff7ed'
-                          : isDarkMode ? 'rgba(255,255,255,0.03)' : '#f8fafc',
-                        borderColor: isCurrent ? colors.primary + '60' : colors.border,
+                          : isDarkMode ? 'rgba(255,255,255,0.03)' : '#fafafa',
+                        borderColor: isCurrent ? '#ea580c60' : colors.border,
                       },
                     ]}
                   >
-                    <View style={[styles.avatarCircle, { backgroundColor: isDarkMode ? '#1e293b' : '#e2e8f0' }]}>
-                      <Ionicons name="person-outline" size={17} color={iconInk} />
+                    <View style={[styles.avatarCircle, { backgroundColor: isDarkMode ? '#27272a' : '#e4e4e7' }]}>
+                      {photoUri ? (
+                        <Image source={{ uri: photoUri }} style={styles.avatarImg} resizeMode="cover" />
+                      ) : (
+                        <Text style={[styles.avatarInitial, { color: iconInk }]}>{initial}</Text>
+                      )}
                     </View>
+
                     <View style={styles.flex1}>
                       <Text style={[styles.empName, { color: colors.textPrimary, textAlign }]} numberOfLines={1}>
                         {emp.name}
                       </Text>
                       <Text style={[styles.empMeta, { color: colors.textSecondary, textAlign }]} numberOfLines={1}>
                         {emp.key_number ? `مفتاح ${emp.key_number}` : 'بدون مفتاح'}
-                        {emp.motorcycle_number ? `  •  ${emp.motorcycle_number}` : ''}
+                        {existingCode && !isCurrent ? `  •  لديه #${existingCode}` : '  •  متاح'}
                       </Text>
                     </View>
 
                     {isBusy ? (
-                      <ActivityIndicator size="small" color={colors.primary} />
+                      <ActivityIndicator size="small" color="#ea580c" />
                     ) : isCurrent ? (
-                      <View style={[styles.statusPill, { backgroundColor: colors.primary + '1e' }]}>
-                        <Text style={[styles.statusPillText, { color: colors.primary }]}>مربوط حالياً</Text>
+                      <View style={[styles.statusPill, { backgroundColor: '#ea580c1f' }]}>
+                        <Text style={[styles.statusPillText, { color: '#ea580c' }]}>الحالي</Text>
                       </View>
                     ) : (
-                      <View style={[styles.statusPill, { backgroundColor: '#16a34a1a' }]}>
-                        <Text style={[styles.statusPillText, { color: '#16a34a' }]}>ربط</Text>
+                      <View style={[styles.selectCircle, { backgroundColor: isDarkMode ? 'rgba(234,88,12,0.16)' : '#fff7ed' }]}>
+                        <Ionicons name="checkmark" size={16} color="#ea580c" />
                       </View>
                     )}
                   </TouchableOpacity>
@@ -258,24 +268,25 @@ export const IdentifierAssignModal: React.FC<IdentifierAssignModalProps> = ({
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
-  sheet: { maxHeight: '84%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 10 },
-  handleBar: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 14 },
+  sheet: { maxHeight: '78%', borderTopLeftRadius: 28, borderTopRightRadius: 28, borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 10 },
+  handleBar: { width: 42, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 14 },
   headerRow: { alignItems: 'center', gap: 12, marginBottom: 12 },
-  logoBox: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  logoBox: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   logoImg: { width: 26, height: 26, borderRadius: 6 },
-  sheetTitle: { fontSize: 15.5, fontWeight: '800' },
+  sheetTitle: { fontSize: 16, fontWeight: '800' },
   sheetSub: { fontSize: 12, fontWeight: '600', marginTop: 2 },
-  unlinkBtn: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 11, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, marginBottom: 10 },
-  unlinkText: { fontSize: 12.5, fontWeight: '800', color: '#ef4444', flexShrink: 1 },
   errorText: { fontSize: 12, fontWeight: '700', color: '#ef4444', marginBottom: 8 },
-  searchBox: { alignItems: 'center', gap: 8, height: 42, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, marginBottom: 10 },
-  searchInput: { flex: 1, fontSize: 13, fontWeight: '600', height: '100%' },
+  searchBox: { alignItems: 'center', gap: 8, height: 44, borderRadius: 14, borderWidth: 1, paddingHorizontal: 13, marginBottom: 12 },
+  searchInput: { flex: 1, fontSize: 13.5, fontWeight: '600', height: '100%' },
   listContent: { gap: 8, paddingBottom: 8 },
-  empRow: { alignItems: 'center', gap: 10, padding: 11, borderRadius: 13, borderWidth: 1 },
-  avatarCircle: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  empRow: { alignItems: 'center', gap: 11, padding: 11, borderRadius: 15, borderWidth: 1 },
+  avatarCircle: { width: 40, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  avatarImg: { width: 40, height: 40 },
+  avatarInitial: { fontSize: 15, fontWeight: '800' },
   empName: { fontSize: 13.5, fontWeight: '800' },
-  empMeta: { fontSize: 11, fontWeight: '600', marginTop: 1 },
-  statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  empMeta: { fontSize: 11.5, fontWeight: '600', marginTop: 2 },
+  statusPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9 },
   statusPillText: { fontSize: 11.5, fontWeight: '800' },
+  selectCircle: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   emptyText: { textAlign: 'center', paddingVertical: 30, fontSize: 13, fontWeight: '600' },
 });
