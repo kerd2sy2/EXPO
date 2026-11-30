@@ -37,24 +37,32 @@ interface RankedDelegateRow {
   value: number;
 }
 
-const isSessionFromToday = (s: WorkSession): boolean => {
-  const rawDate = s.start_time || (s as any).created_at;
+// Matches backend report_dashboard_repository.go getOperationalWindow:
+// Asia/Riyadh (UTC+3), operational day cut-off is 06:00 AM: [06:00 AM -> next day 06:00 AM).
+const isSessionInOperationalDay = (s: WorkSession): boolean => {
+  const rawDate = s.start_time;
   if (!rawDate) return false;
   try {
-    const now = new Date();
-    const sDate = new Date(rawDate);
-    const cutoff = 10;
-    let startWindow: Date;
-    let endWindow: Date;
-    if (now.getHours() < cutoff) {
-      const yDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-      startWindow = new Date(yDate.getFullYear(), yDate.getMonth(), yDate.getDate(), 0, 0, 0, 0);
-      endWindow = new Date(now.getFullYear(), now.getMonth(), now.getDate(), cutoff, 0, 0, 0);
+    const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000;
+    const nowRiyadh = new Date(Date.now() + RIYADH_OFFSET_MS);
+    const rYear = nowRiyadh.getUTCFullYear();
+    const rMonth = nowRiyadh.getUTCMonth();
+    const rDay = nowRiyadh.getUTCDate();
+    const rHour = nowRiyadh.getUTCHours();
+    const cutoffHour = 6;
+
+    let startMs: number;
+    let endMs: number;
+    if (rHour < cutoffHour) {
+      startMs = Date.UTC(rYear, rMonth, rDay - 1, cutoffHour, 0, 0, 0) - RIYADH_OFFSET_MS;
+      endMs = Date.UTC(rYear, rMonth, rDay, cutoffHour, 0, 0, 0) - RIYADH_OFFSET_MS;
     } else {
-      startWindow = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-      endWindow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, cutoff, 0, 0, 0);
+      startMs = Date.UTC(rYear, rMonth, rDay, cutoffHour, 0, 0, 0) - RIYADH_OFFSET_MS;
+      endMs = Date.UTC(rYear, rMonth, rDay + 1, cutoffHour, 0, 0, 0) - RIYADH_OFFSET_MS;
     }
-    return sDate >= startWindow && sDate < endWindow;
+
+    const sMs = new Date(rawDate).getTime();
+    return sMs >= startMs && sMs < endMs;
   } catch {
     return false;
   }
@@ -121,8 +129,8 @@ export const DashboardKpiRankingModal: React.FC<DashboardKpiRankingModalProps> =
     });
 
     sessions.forEach((s) => {
-      const isCompleted = s.status === 'COMPLETED' || Boolean(s.end_time);
-      if (!isCompleted || !isSessionFromToday(s)) return;
+      if (s.is_reviewed !== true) return;
+      if (!isSessionInOperationalDay(s)) return;
 
       const empId = String(s.employee_id || (s as any).employee?.id || '');
       if (!empId) return;
@@ -131,11 +139,8 @@ export const DashboardKpiRankingModal: React.FC<DashboardKpiRankingModalProps> =
       const entry = map.get(empId);
       if (!entry) return;
 
-      const orders = Number(s.orders_count ?? (s as any).total_orders) || 0;
-      const explicitDist = Number((s as any).total_km ?? s.distance ?? 0);
-      const startKm = Number(s.start_km ?? 0);
-      const endKm = Number(s.end_km ?? 0);
-      const dist = explicitDist > 0 ? explicitDist : endKm > startKm ? endKm - startKm : 0;
+      const orders = Number(s.orders_count) || 0;
+      const dist = Number(s.distance) || 0;
       const fuel = Number(s.fuel_cost) || 0;
 
       entry.orders += orders;
