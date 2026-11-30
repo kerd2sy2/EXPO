@@ -181,6 +181,15 @@ export default function AppRoot() {
           loginError={loginError}
           submitting={submitting}
         />
+        {Boolean(rootAlertConfig) && (
+          <ActionAlertBottomSheet
+            config={rootAlertConfig}
+            colors={colors}
+            isDarkMode={isDarkMode}
+            isRTL={isRTL}
+            onClose={() => setRootAlertConfig(null)}
+          />
+        )}
       </ModuleErrorBoundary>
     );
   }

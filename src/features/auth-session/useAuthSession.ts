@@ -222,10 +222,13 @@ export function useAuthSession({
         if (
           !isTakingPhotoRef.current &&
           employee?.id &&
-          now - lastBackgroundCheckRef.current > 15000
+          now - lastBackgroundCheckRef.current > 5000
         ) {
           lastBackgroundCheckRef.current = now;
-          fetchActiveSession(employee.id);
+          workApi.getMe(true).catch(() => {});
+          if (activeSession) {
+            fetchActiveSession(employee.id);
+          }
         }
       }
     });
@@ -234,12 +237,14 @@ export function useAuthSession({
       if (
         AppState.currentState === 'active' &&
         !isTakingPhotoRef.current &&
-        employee?.id &&
-        activeSession
+        employee?.id
       ) {
-        fetchActiveSession(employee.id).catch(() => {});
+        workApi.getMe(true).catch(() => {});
+        if (activeSession) {
+          fetchActiveSession(employee.id).catch(() => {});
+        }
       }
-    }, 60000);
+    }, 15000);
 
     return () => {
       sub.remove();
@@ -249,17 +254,16 @@ export function useAuthSession({
 
   useEffect(() => {
     const unsub = onSessionExpired(() => {
-      (async () => {
-        try {
-          await setAuthToken(null);
-          await saveCachedUser(null);
-          await shiftSessionService.confirmShiftEnded();
-        } catch {}
-        setEmployee(null);
-        setActiveSession(null);
-        setHistorySessions([]);
-        setCurrentTab('home');
-      })();
+      // Immediately unmount active portal and redirect to LoginScreen on the same frame
+      setEmployee(null);
+      setActiveSession(null);
+      setHistorySessions([]);
+      setCurrentTab('home');
+      Promise.allSettled([
+        setAuthToken(null),
+        saveCachedUser(null),
+        shiftSessionService.confirmShiftEnded(),
+      ]).catch(() => {});
       setAlertConfig({
         type: 'warning',
         title: lang === 'ar' ? 'انتهت الجلسة' : 'Session Expired',
