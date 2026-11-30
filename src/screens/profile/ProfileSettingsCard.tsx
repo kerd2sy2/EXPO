@@ -202,6 +202,13 @@ export const ProfileSettingsCard: React.FC<ProfileSettingsCardProps> = React.mem
         <Ionicons name="log-out-outline" size={20} color={iconInk} />
         <Text style={[styles.logoutBtnText, { color: iconInk }]}>{t.logout}</Text>
       </TouchableOpacity>
+
+      {/* App Version Footer */}
+      <View style={localStyles.versionFooter}>
+        <Text style={[localStyles.versionFooterText, { color: colors.textSecondary }]}>
+          {lang === 'ar' ? 'الإصدار 3.0.2' : 'v3.0.2'}
+        </Text>
+      </View>
     </ModuleErrorBoundary>
   );
 });
@@ -216,4 +223,6 @@ const localStyles = StyleSheet.create({
   rowSub: { fontSize: 11, marginTop: 1 },
   pill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 8 },
   pillTxt: { fontSize: 11.5, fontWeight: '800' },
+  versionFooter: { alignItems: 'center', justifyContent: 'center', paddingTop: 14, paddingBottom: 6 },
+  versionFooterText: { fontSize: 12, fontWeight: '600', opacity: 0.7 },
 });
