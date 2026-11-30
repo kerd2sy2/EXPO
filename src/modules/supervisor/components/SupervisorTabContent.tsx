@@ -158,6 +158,7 @@ export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.m
             workingDelegates={branchScopedWorkingDelegates}
             allDelegates={branchScopedDelegates}
             pendingSessions={pendingSessions}
+            branchSessions={branchSessions}
             vehicles={vehicles}
             approvedOrdersCount={todayApprovedOrdersCount}
             approvedKmCount={todayApprovedDistance}

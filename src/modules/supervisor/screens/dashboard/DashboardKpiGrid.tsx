@@ -12,6 +12,9 @@ interface DashboardKpiGridProps {
   colors: ThemeColors;
   isDarkMode: boolean;
   isRTL: boolean;
+  onPressOrders: () => void;
+  onPressKm: () => void;
+  onPressFuel: () => void;
   onPressOilDue: () => void;
 }
 
@@ -23,6 +26,9 @@ export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
   colors,
   isDarkMode,
   isRTL,
+  onPressOrders,
+  onPressKm,
+  onPressFuel,
   onPressOilDue,
 }) => {
   const rowDir = isRTL ? 'row-reverse' : 'row';
@@ -37,7 +43,9 @@ export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
   return (
     <>
       <View style={[styles.kpiRow, { flexDirection: rowDir }]}>
-        <View
+        <TouchableOpacity
+          activeOpacity={0.78}
+          onPress={onPressOrders}
           style={[
             styles.kpiCard,
             { backgroundColor: colors.card, borderColor: colors.border, flexDirection: rowDir },
@@ -54,9 +62,11 @@ export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
               {displayedOrdersCount}
             </Text>
           </View>
-        </View>
+        </TouchableOpacity>
 
-        <View
+        <TouchableOpacity
+          activeOpacity={0.78}
+          onPress={onPressKm}
           style={[
             styles.kpiCard,
             { backgroundColor: colors.card, borderColor: colors.border, flexDirection: rowDir },
@@ -73,11 +83,13 @@ export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
               {displayedKmCount} كم
             </Text>
           </View>
-        </View>
+        </TouchableOpacity>
       </View>
 
       <View style={[styles.kpiRow, { flexDirection: rowDir, marginBottom: 18 }]}>
-        <View
+        <TouchableOpacity
+          activeOpacity={0.78}
+          onPress={onPressFuel}
           style={[
             styles.kpiCard,
             { backgroundColor: colors.card, borderColor: colors.border, flexDirection: rowDir },
@@ -101,7 +113,7 @@ export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
               </Text>
             </View>
           </View>
-        </View>
+        </TouchableOpacity>
 
         <TouchableOpacity
           activeOpacity={0.78}

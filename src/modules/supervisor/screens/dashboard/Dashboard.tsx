@@ -14,6 +14,7 @@ import {
   DashboardShortcutItem,
 } from './DashboardDistributionAndShortcuts';
 import { SupervisorQuickMenuModal } from './SupervisorQuickMenuModal';
+import { DashboardKpiRankingModal, KpiRankingMetric } from './DashboardKpiRankingModal';
 
 interface DashboardScreenProps {
   adminName: string;
@@ -22,6 +23,7 @@ interface DashboardScreenProps {
   workingDelegates: DelegateWithStatus[];
   allDelegates?: DelegateWithStatus[];
   pendingSessions?: WorkSession[];
+  branchSessions?: WorkSession[];
   vehicles?: VehicleItem[];
   approvedOrdersCount?: number;
   approvedKmCount?: number;
@@ -50,6 +52,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = React.memo(({
   workingDelegates,
   allDelegates = [],
   pendingSessions = [],
+  branchSessions = [],
   vehicles = [],
   approvedOrdersCount,
   approvedKmCount,
@@ -72,6 +75,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = React.memo(({
   scrollRef,
 }) => {
   const [quickMenuVisible, setQuickMenuVisible] = useState(false);
+  const [kpiRankingMetric, setKpiRankingMetric] = useState<KpiRankingMetric | null>(null);
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('AAMS_OPEN_SUPERVISOR_MENU', () => {
@@ -173,6 +177,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = React.memo(({
           colors={colors}
           isDarkMode={isDarkMode}
           isRTL={isRTL}
+          onPressOrders={() => setKpiRankingMetric('orders')}
+          onPressKm={() => setKpiRankingMetric('km')}
+          onPressFuel={() => setKpiRankingMetric('fuel')}
           onPressOilDue={() => onNavigateToTab('oil-change')}
         />
       </WidgetErrorBoundary>
@@ -197,6 +204,18 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = React.memo(({
         isDarkMode={isDarkMode}
         isRTL={isRTL}
         onClose={() => setQuickMenuVisible(false)}
+      />
+
+      <DashboardKpiRankingModal
+        visible={kpiRankingMetric !== null}
+        metric={kpiRankingMetric || 'orders'}
+        onChangeMetric={setKpiRankingMetric}
+        sessions={branchSessions}
+        allDelegates={allDelegates}
+        colors={colors}
+        isDarkMode={isDarkMode}
+        isRTL={isRTL}
+        onClose={() => setKpiRankingMetric(null)}
       />
     </ScrollView>
   );
