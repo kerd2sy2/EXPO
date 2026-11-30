@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { EmployeeProfile, Language, WorkSession } from '../../../../types/delegate';
 import { workApi } from '../../../../services/shift/work';
 
-const BROKEN_CYCLE_DAYS = 5;
+const BROKEN_CYCLE_DAYS = 4;
 const DEFAULT_KM_INTERVAL = 1000;
 const CAR_KM_INTERVAL = 10000;
 
@@ -53,7 +53,7 @@ const LABELS: Record<
     kmValue: (km) => `${km} كم`,
     dueValue: 'الآن',
     brokenDueValue: 'اليوم',
-    brokenCaption: 'كل 5 أيام',
+    brokenCaption: 'كل 4 أيام',
     oneDay: 'يوم واحد',
     twoDays: 'يومان',
     manyDays: (d) => `${d} أيام`,
@@ -65,7 +65,7 @@ const LABELS: Record<
     kmValue: (km) => `${km} KM`,
     dueValue: 'Due',
     brokenDueValue: 'Today',
-    brokenCaption: '5-day cycle',
+    brokenCaption: '4-day cycle',
     oneDay: '1 day',
     twoDays: '2 days',
     manyDays: (d) => `${d}d`,
@@ -77,7 +77,7 @@ const LABELS: Record<
     kmValue: (km) => `${km} کم`,
     dueValue: 'ابھی',
     brokenDueValue: 'آج',
-    brokenCaption: 'ہر 5 دن',
+    brokenCaption: 'ہر 4 دن',
     oneDay: '1 دن',
     twoDays: '2 دن',
     manyDays: (d) => `${d} دن`,
@@ -89,7 +89,7 @@ const LABELS: Record<
     kmValue: (km) => `${km} কিমি`,
     dueValue: 'এখনই',
     brokenDueValue: 'আজ',
-    brokenCaption: 'প্রতি ৫ দিন',
+    brokenCaption: 'প্রতি ৪ দিন',
     oneDay: '১ দিন',
     twoDays: '২ দিন',
     manyDays: (d) => `${d} দিন`,

@@ -69,7 +69,7 @@ export const isVehicleOilDue = (v: any): boolean => {
       const lastDate = new Date(lastDateStr).getTime();
       const now = Date.now();
       const diffDays = (now - lastDate) / (1000 * 60 * 60 * 24);
-      return diffDays >= 5; // دورية إلزامية كل 5 أيام للدبابات ذات العداد المعطل
+      return diffDays >= 4; // دورية إلزامية كل 4 أيام للدبابات ذات العداد المعطل
     }
     return true;
   }

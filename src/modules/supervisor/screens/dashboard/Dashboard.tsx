@@ -102,20 +102,20 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = React.memo(({
     { title: 'إدارة الشفت', sub: 'بحث عن مندوب، تغيير الدباب والتطبيقات', icon: 'play-circle-outline', color: '#10b981', onPress: () => onNavigateToTab('quick-shift') },
     { title: 'مركز الموافقات', sub: `${analyticsData.completedPendingCount} بانتظار الاعتماد`, icon: 'checkmark-done-circle-outline', color: '#e15200', badgeCount: analyticsData.completedPendingCount, onPress: () => onNavigateToTab('approvals') },
     { title: 'تغيير الزيت', sub: 'متابعة زيوت الدبابات', icon: 'construct-outline', color: '#f59e0b', onPress: () => onNavigateToTab('fleet-oil') },
+    { title: 'إدارة الموظفين', sub: 'بيانات المناديب والمفاتيح', icon: 'people-outline', color: '#3b82f6', onPress: () => onNavigateToTab('employees') },
+    { title: 'إدارة المعرفات', sub: 'حالة معرفات نينجا وكيتا وسجل التسليم', icon: 'id-card-outline', color: '#8b5cf6', onPress: () => onNavigateToTab('identifiers') },
+    ...(hasCustody && onOpenOhdaApp
+      ? [{ title: 'العهدة', sub: 'إدارة مصروفات الفرع', icon: 'wallet-outline', color: '#e15200', onPress: onOpenOhdaApp }]
+      : []),
   ];
 
   // All remaining sections neatly inside the header quick-menu modal (الأقسام والاختصارات)
   const secondaryShortcuts: DashboardShortcutItem[] = [
-    { title: 'المعرفات', sub: 'حالة معرفات نينجا وكيتا وسجل التسليم', icon: 'id-card-outline', color: '#8b5cf6', onPress: () => onNavigateToTab('identifiers') },
-    { title: 'تعديل الموظفين', sub: 'بيانات المناديب والمفاتيح', icon: 'people-outline', color: '#3b82f6', onPress: () => onNavigateToTab('employees') },
     { title: 'صرف السلف', sub: 'تسليم السلف المعتمدة', icon: 'cash-outline', color: '#10b981', onPress: () => onNavigateToTab('advances-disbursement') },
     { title: 'الغيابات', sub: 'متابعة وتسجيل الغياب', icon: 'calendar-clear-outline', color: '#ef4444', onPress: () => onNavigateToTab('absences') },
     { title: 'مراجعة الطلبات', sub: 'سجل الطلبات اليومي', icon: 'list-circle-outline', color: '#8b5cf6', onPress: () => onNavigateToTab('orders-review') },
     { title: 'المخزن والعهد', sub: 'المخزون والمستلزمات', icon: 'cube-outline', color: '#f59e0b', onPress: () => onNavigateToTab('operations') },
     { title: 'التقارير والسلف', sub: 'رفع تقرير مشرف', icon: 'document-text-outline', color: '#0ea5e9', onPress: () => onOpenReportModal?.('list') },
-    ...(hasCustody && onOpenOhdaApp
-      ? [{ title: 'العهدة', sub: 'إدارة مصروفات الفرع', icon: 'wallet-outline', color: '#e15200', onPress: onOpenOhdaApp }]
-      : []),
   ];
 
   const rawOrdersCount = approvedOrdersCount !== undefined ? approvedOrdersCount : (stats.todayOrdersCount || 0);
@@ -135,7 +135,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = React.memo(({
         contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
         showsVerticalScrollIndicator={false}
       >
-        <DashboardSkeleton colors={colors} isDarkMode={isDarkMode} isRTL={isRTL} />
+        <DashboardSkeleton colors={colors} isDarkMode={isDarkMode} isRTL={isRTL} hasCustody={hasCustody} />
       </ScrollView>
     );
   }

@@ -99,8 +99,8 @@ export function computeOilStatus(
     if (lastDate) {
       const diffMs = Date.now() - new Date(lastDate).getTime();
       brokenDaysSince = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-      brokenDaysLeft = 5 - brokenDaysSince;
-      isOverdue = brokenDaysSince >= 5;
+      brokenDaysLeft = 4 - brokenDaysSince;
+      isOverdue = brokenDaysSince >= 4;
     } else {
       isOverdue = true;
     }

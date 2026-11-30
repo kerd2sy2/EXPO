@@ -23,8 +23,8 @@ export interface OilStatusLabels {
 export const OIL_LABELS: Record<Language, OilStatusLabels> = {
   ar: {
     title: 'متابعة غيار الزيت',
-    brokenBadge: 'يغيّر كل 5 أيام',
-    cycleNote: 'الدورة: كل 5 أيام',
+    brokenBadge: 'يغيّر كل 4 أيام',
+    cycleNote: 'الدورة: كل 4 أيام',
     dueNow: 'يجب تغيير الزيت الآن — تواصل مع المشرف',
     brokenDue: 'اليوم موعد تغيير الزيت للدباب',
     oneDay: 'فاضل يوم واحد على غيار الزيت',
@@ -42,8 +42,8 @@ export const OIL_LABELS: Record<Language, OilStatusLabels> = {
   },
   en: {
     title: 'Oil Change Tracker',
-    brokenBadge: 'Change every 5 days',
-    cycleNote: 'Cycle: Every 5 days',
+    brokenBadge: 'Change every 4 days',
+    cycleNote: 'Cycle: Every 4 days',
     dueNow: 'Oil change due now — contact supervisor',
     brokenDue: 'Oil change is due today',
     oneDay: '1 day left for oil change',
@@ -61,8 +61,8 @@ export const OIL_LABELS: Record<Language, OilStatusLabels> = {
   },
   ur: {
     title: 'آئل چینج کی پیروی',
-    brokenBadge: 'ہر 5 دن بعد تبدیلی',
-    cycleNote: 'دورانیہ: ہر 5 دن',
+    brokenBadge: 'ہر 4 دن بعد تبدیلی',
+    cycleNote: 'دورانیہ: ہر 4 دن',
     dueNow: 'ابھی تیل تبدیل کریں — سپروائزر سے رابطہ کریں',
     brokenDue: 'آج تیل تبدیل کرنے کا دن ہے',
     oneDay: 'تیل تبدیل کرنے میں 1 دن باقی ہے',
@@ -80,8 +80,8 @@ export const OIL_LABELS: Record<Language, OilStatusLabels> = {
   },
   bn: {
     title: 'অয়েল চেঞ্জ ট্র্যাকার',
-    brokenBadge: 'প্রতি ৫ দিনে পরিবর্তন',
-    cycleNote: 'চক্র: প্রতি ৫ দিন',
+    brokenBadge: 'প্রতি ৪ দিনে পরিবর্তন',
+    cycleNote: 'চক্র: প্রতি ৪ দিন',
     dueNow: 'এখনই তেল পরিবর্তন করুন — সুপারভাইজারকে জানান',
     brokenDue: 'আজ তেল পরিবর্তনের দিন',
     oneDay: 'তেল পরিবর্তনে ১ দিন বাকি',

@@ -90,6 +90,7 @@ export const SupervisorPortal: React.FC<SupervisorPortalProps> = ({
         isRTL={isRTL}
         includeHeader
         topInset={topInset}
+        hasCustody={canOpenCustody}
       />
     );
   }

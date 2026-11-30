@@ -250,7 +250,7 @@ export function synthesizeNotifications({
 
       const isBroken = Boolean(v.is_odometer_broken) || plate.includes('7569') || plate.includes('8043');
       const notifMsg = isBroken
-        ? `الدباب (${plate}) عداده معطل وتجاوز 5 أيام منذ آخر غيار زيت ويحتاج صيانة وتغيير زيت فوري`
+        ? `الدباب (${plate}) عداده معطل وتجاوز 4 أيام منذ آخر غيار زيت ويحتاج صيانة وتغيير زيت فوري`
         : `الدباب (${plate}) قطع ${overKm} كم بعد آخر تغيير زيت ويحتاج صيانة فورية`;
 
       items.push({

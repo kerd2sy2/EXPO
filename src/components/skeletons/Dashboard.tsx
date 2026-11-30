@@ -9,6 +9,7 @@ interface DashboardSkeletonProps {
   isRTL: boolean;
   includeHeader?: boolean;
   topInset?: number;
+  hasCustody?: boolean;
 }
 
 interface ShimmerBoneProps {
@@ -51,6 +52,7 @@ export const DashboardSkeleton: React.FC<DashboardSkeletonProps> = ({
   isRTL,
   includeHeader = false,
   topInset = 0,
+  hasCustody = false,
 }) => {
   const shimmerAnim = useRef(new Animated.Value(0)).current;
 
@@ -93,12 +95,16 @@ export const DashboardSkeleton: React.FC<DashboardSkeletonProps> = ({
   const shortcutItems: Array<{
     tint: string;
     isHero: boolean;
+    hasBadge?: boolean;
     titleW: string;
     subW: string;
   }> = [
-    { tint: coralTint, isHero: true, titleW: '44%', subW: '52%' },
-    { tint: amberTint, isHero: false, titleW: '36%', subW: '58%' },
-    { tint: purpleTint, isHero: false, titleW: '32%', subW: '72%' },
+    { tint: coralTint, isHero: true, titleW: '34%', subW: '70%' },
+    { tint: coralTint, isHero: false, hasBadge: true, titleW: '38%', subW: '46%' },
+    { tint: amberTint, isHero: false, titleW: '30%', subW: '48%' },
+    { tint: blueTint, isHero: false, titleW: '36%', subW: '54%' },
+    { tint: purpleTint, isHero: false, titleW: '36%', subW: '66%' },
+    ...(hasCustody ? [{ tint: coralTint, isHero: false, titleW: '24%', subW: '48%' }] : []),
   ];
 
   return (
@@ -209,7 +215,7 @@ export const DashboardSkeleton: React.FC<DashboardSkeletonProps> = ({
           <ShimmerBone style={styles.sectionTitleBone} baseColor={bone} highlightColor={highlight} shimmerAnim={shimmerAnim} />
         </View>
 
-        {/* 4. Exact 3 Quick Access Cards (Approvals Hero matching Start Shift, Oil Change, Identifiers) */}
+        {/* 4. Exact Quick Access Cards (Shift Hero, Approvals, Oil, Employees, Identifiers, optional Custody) */}
         {shortcutItems.map((item, idx) => (
           <View
             key={idx}
@@ -245,8 +251,8 @@ export const DashboardSkeleton: React.FC<DashboardSkeletonProps> = ({
                 shimmerAnim={shimmerAnim}
               />
             </View>
-            {item.isHero && (
-              <ShimmerBone style={styles.badgeBone} baseColor="rgba(255, 255, 255, 0.45)" highlightColor={highlight} shimmerAnim={shimmerAnim} />
+            {item.hasBadge && (
+              <ShimmerBone style={styles.badgeBone} baseColor={coralTint} highlightColor={highlight} shimmerAnim={shimmerAnim} />
             )}
             <ShimmerBone
               style={styles.chevronBone}

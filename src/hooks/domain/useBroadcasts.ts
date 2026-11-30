@@ -68,7 +68,7 @@ export function useBroadcasts(
           bodyBn = `এখন তেল পরিবর্তন করতে সুপারভাইজারের কাছে যান (বাইক: ${bike})`;
         } else {
           titleAr = 'متابعة غيار زيت الدباب';
-          bodyAr = `دبابك (${bike}): فاضل ${remainingDays} أيام لتغيير الزيت (دورية كل 5 أيام).`;
+          bodyAr = `دبابك (${bike}): فاضل ${remainingDays} أيام لتغيير الزيت (دورية كل 4 أيام).`;
           titleEn = 'Motorcycle Oil Tracking';
           bodyEn = `Bike (${bike}): ${remainingDays} days remaining for oil change.`;
           titleUr = 'تیل کی تبدیلی کی معلومات';

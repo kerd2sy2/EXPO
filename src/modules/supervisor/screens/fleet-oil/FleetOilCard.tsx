@@ -126,7 +126,7 @@ export const FleetOilCard: React.FC<FleetOilCardProps> = ({
             >
               {isOverdue
                 ? `عداد عاطل - مستحق الغيار فوراً (منذ ${brokenDaysSince} أيام)`
-                : `عداد عاطل - باقي ${Math.max(0, brokenDaysLeft)} أيام لتغيير الزيت (دورية كل 5 أيام)`}
+                : `عداد عاطل - باقي ${Math.max(0, brokenDaysLeft)} أيام لتغيير الزيت (دورية كل 4 أيام)`}
             </Text>
           ) : isOverdue ? (
             <Text style={[styles.oilStatusMainText, { color: '#ef4444' }]}>

@@ -12,7 +12,7 @@ import { syncOilChangeReminder } from '../../../../services/shift/oilReminder';
 import { OilStatusSnapshot, oilSnapshotCache } from './oilStatusCache';
 import { OilChangeHistoryModal } from './OilChangeHistoryModal';
 
-const BROKEN_CYCLE_DAYS = 5;
+const BROKEN_CYCLE_DAYS = 4;
 const DEFAULT_KM_INTERVAL = 1000;
 const CAR_KM_INTERVAL = 10000;
 
