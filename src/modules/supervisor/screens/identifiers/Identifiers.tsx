@@ -32,6 +32,7 @@ import {
 } from './identifiersHelpers';
 import { IdentifierFilterModal } from './IdentifierFilterModal';
 import { IdentifierHistoryModal } from './IdentifierHistoryModal';
+import { IdentifierAssignModal } from './IdentifierAssignModal';
 import { IdentifierPlatformPickerView } from './IdentifierPlatformPickerView';
 import { IdentifiersScreenSkeleton } from '../../../../components/skeletons/Identifiers';
 
@@ -84,6 +85,7 @@ export const IdentifiersScreen: React.FC<IdentifiersScreenProps> = React.memo(({
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   const [historyTarget, setHistoryTarget] = useState<EnrichedIdentifier | null>(null);
+  const [assignTarget, setAssignTarget] = useState<EnrichedIdentifier | null>(null);
 
   const loadIdentifiers = useCallback(async (isPull = false) => {
     try {
@@ -238,25 +240,13 @@ export const IdentifiersScreen: React.FC<IdentifiersScreenProps> = React.memo(({
               )}
 
               {item.isWorkingNow ? (
-                <View
-                  style={{
-                    flexDirection: rowDir,
-                    alignItems: 'center',
-                    gap: 4,
-                    paddingHorizontal: 7,
-                    paddingVertical: 1.5,
-                    borderRadius: 6,
-                    backgroundColor: '#16a34a1e',
-                  }}
-                >
+                <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 1.5, borderRadius: 6, backgroundColor: '#16a34a1e' }}>
                   <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#16a34a' }} />
                   <Text style={{ fontSize: 10, fontWeight: '800', color: '#16a34a' }}>شغال الآن</Text>
                 </View>
               ) : item.isSuspended ? (
                 <View style={{ paddingHorizontal: 7, paddingVertical: 1.5, borderRadius: 6, backgroundColor: '#ef44441a' }}>
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#ef4444' }}>
-                    {item.platformKey === 'keeta' ? 'مقيّد' : 'موقوف'}
-                  </Text>
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#ef4444' }}>{item.platformKey === 'keeta' ? 'مقيّد' : 'موقوف'}</Text>
                 </View>
               ) : (
                 <View style={{ paddingHorizontal: 7, paddingVertical: 1.5, borderRadius: 6, backgroundColor: '#0284c718' }}>
@@ -267,15 +257,7 @@ export const IdentifiersScreen: React.FC<IdentifiersScreenProps> = React.memo(({
           </View>
         </View>
 
-        <View
-          style={{
-            backgroundColor: isDarkMode ? 'rgba(255,255,255,0.035)' : '#f8fafc',
-            borderRadius: 10,
-            paddingHorizontal: 10,
-            paddingVertical: 7,
-            gap: 4,
-          }}
-        >
+        <View style={{ backgroundColor: isDarkMode ? 'rgba(255,255,255,0.035)' : '#f8fafc', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7, gap: 4 }}>
           {item.linkedEmployeeName ? (
             <>
               <View style={{ flexDirection: rowDir, alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
@@ -297,24 +279,44 @@ export const IdentifiersScreen: React.FC<IdentifiersScreenProps> = React.memo(({
                   </View>
                 )}
               </View>
-              <View style={{ flexDirection: rowDir, alignItems: 'center', justifyContent: 'space-between' }}>
-                <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 4 }}>
+              <View style={{ flexDirection: rowDir, alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 4, flex: 1 }}>
                   <Ionicons name="time-outline" size={12.5} color={colors.textSecondary} />
-                  <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textSecondary }}>
-                    {item.currentAssignedAt
-                      ? `استلمه: ${formatArabicDayHour(item.currentAssignedAt)}`
-                      : 'اضغط لعرض السجل'}
+                  <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textSecondary }} numberOfLines={1}>
+                    {item.currentAssignedAt ? `استلمه: ${formatArabicDayHour(item.currentAssignedAt)}` : 'اضغط لعرض السجل'}
                   </Text>
                 </View>
-                <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.primary }}>السجل ›</Text>
+                <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 8 }}>
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    onPress={(e) => { e.stopPropagation(); setAssignTarget(item); }}
+                    style={{ flexDirection: rowDir, alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7, backgroundColor: '#ef444418' }}
+                  >
+                    <Ionicons name="swap-horizontal-outline" size={11.5} color="#ef4444" />
+                    <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#ef4444' }}>تغيير / فك</Text>
+                  </TouchableOpacity>
+                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.primary }}>السجل ›</Text>
+                </View>
               </View>
             </>
           ) : (
-            <View style={{ flexDirection: rowDir, alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 11.5, fontWeight: '700', color: item.isSuspended ? '#ef4444' : '#d97706' }}>
+            <View style={{ flexDirection: rowDir, alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+              <Text style={{ fontSize: 11.5, fontWeight: '700', color: item.isSuspended ? '#ef4444' : '#d97706', flex: 1 }} numberOfLines={1}>
                 {item.isSuspended ? 'حساب موقوف غير مستخدم' : 'فاضي — متاح للتسليم'}
               </Text>
-              <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.primary }}>السجل ›</Text>
+              <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 8 }}>
+                {!item.isSuspended && (
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    onPress={(e) => { e.stopPropagation(); setAssignTarget(item); }}
+                    style={{ flexDirection: rowDir, alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7, backgroundColor: '#16a34a1a' }}
+                  >
+                    <Ionicons name="link-outline" size={11.5} color="#16a34a" />
+                    <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#16a34a' }}>ربط بمندوب</Text>
+                  </TouchableOpacity>
+                )}
+                <Text style={{ fontSize: 10.5, fontWeight: '800', color: colors.primary }}>السجل ›</Text>
+              </View>
             </View>
           )}
         </View>
@@ -377,6 +379,19 @@ export const IdentifiersScreen: React.FC<IdentifiersScreenProps> = React.memo(({
         colors={colors}
         isDarkMode={isDarkMode}
         isRTL={isRTL}
+      />
+
+      <IdentifierAssignModal
+        item={assignTarget}
+        employees={employees}
+        colors={colors}
+        isDarkMode={isDarkMode}
+        isRTL={isRTL}
+        onClose={() => setAssignTarget(null)}
+        onSuccess={() => {
+          loadIdentifiers(false);
+          onRefreshEmployees();
+        }}
       />
 
       {showPlatformPicker ? (

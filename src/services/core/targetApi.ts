@@ -258,6 +258,14 @@ export const targetApi = {
     return res.json();
   },
 
+  linkIdentifierEmployee: async (idOrCode: string, employeeId: string | null): Promise<any> => {
+    const res = await targetFetch(`${API_BASE_URL}/target/identifiers/${encodeURIComponent(idOrCode)}/link-employee`, {
+      method: 'PATCH', headers: await getHeaders(), body: JSON.stringify({ employee_id: employeeId || '' }),
+    });
+    if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || 'فشل في تحديث ربط المندوب'); }
+    return res.json();
+  },
+
   // 7. Drivers List
   listDrivers: async (params?: {
     search?: string;
