@@ -187,8 +187,8 @@ export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.m
             onOpenOperationVideosModal={() => setShowOperationVideoModal(true)}
             onOpenOhdaApp={openOhdaApp}
             hasCustody={hasCustodyPermission(employee)}
-            onRefresh={() => fetchSupervisorData(false, true)}
-            refreshing={loadingSupervisorData}
+            onRefresh={onRefresh}
+            refreshing={refreshing}
             contentContainerStyle={{
               paddingTop: topInset + homeHeaderHeight + 18,
               paddingBottom: 15,

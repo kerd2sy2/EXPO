@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View,
   Platform,
@@ -219,6 +219,12 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
   const empPhotoUrl = formatImageUrl(rawEmpPhoto);
 
   const isHomeTab = currentTab === 'home' || currentTab === 'dashboard';
+  const [manualRefreshing, setManualRefreshing] = useState(false);
+  const handleManualRefresh = useCallback(async () => {
+    setManualRefreshing(true);
+    try { await supervisorSync.fetchSupervisorData(false, true, effectiveBranchId); }
+    finally { setManualRefreshing(false); }
+  }, [supervisorSync.fetchSupervisorData, effectiveBranchId]);
 
   return (
     <ModuleErrorBoundary moduleName="بوابة الإشراف الميداني" colors={colors}>
@@ -304,8 +310,8 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
             mainScrollRef={mainScrollRef}
             mainScrollEnabled={ui.mainScrollEnabled}
             keyboardOffset={ui.keyboardOffset}
-            refreshing={supervisorSync.loadingSupervisorData}
-            onRefresh={() => supervisorSync.fetchSupervisorData(false, true, effectiveBranchId)}
+            refreshing={manualRefreshing}
+            onRefresh={handleManualRefresh}
             checkSession={() => {}}
             activeSession={activeSession}
             {...shift}
