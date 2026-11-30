@@ -219,6 +219,9 @@ export async function apiRequest<T = any>(
               signal: fetchOptions.signal || controller.signal,
             });
           }
+          if (!newToken || response.status === 401) {
+            triggerSessionExpired();
+          }
         }
 
         const text = await response.text();

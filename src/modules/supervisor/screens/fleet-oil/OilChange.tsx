@@ -165,9 +165,9 @@ export const OilChangeScreen: React.FC<OilChangeScreenProps> = ({
               <Ionicons name="bicycle" size={22} color="#ef4444" />
             </View>
 
-            <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+            <View style={{ flex: 1, minWidth: 0, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
               <View style={[styles.plateRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                <Text style={[styles.plateText, { color: colors.textPrimary }]}>
+                <Text style={[styles.plateText, { color: colors.textPrimary }]} numberOfLines={1}>
                   {v.plate_number}
                 </Text>
 
@@ -188,16 +188,21 @@ export const OilChangeScreen: React.FC<OilChangeScreenProps> = ({
                 )}
               </View>
 
-              <Text style={[styles.driverNameText, { color: colors.textSecondary }]}>
+              <Text style={[styles.driverNameText, { color: colors.textSecondary }]} numberOfLines={1}>
                 المندوب: {assignedDriver?.name || 'غير معين'}
               </Text>
             </View>
           </View>
 
-          <View style={[styles.warningBadge, { backgroundColor: '#ef444418' }]}>
+          <View
+            style={[
+              styles.warningBadge,
+              { backgroundColor: '#ef444418', flexDirection: isRTL ? 'row-reverse' : 'row' },
+            ]}
+          >
             <Ionicons name="alert-circle" size={13} color="#ef4444" />
-            <Text style={styles.warningBadgeText}>
-              {isBroken ? 'تغيير دوري' : 'يحتاج تغيير'}
+            <Text style={styles.warningBadgeText} numberOfLines={1}>
+              {isBroken ? 'تغيير دوري' : 'يحتاج تغيير زيت'}
             </Text>
           </View>
         </View>
@@ -401,61 +406,16 @@ const styles = StyleSheet.create({
       },
     }),
   },
-  cardTopRow: {
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  plateGroup: {
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-  },
-  bikeIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  plateRow: {
-    alignItems: 'center',
-    gap: 8,
-  },
-  plateText: {
-    fontSize: 16,
-    fontWeight: '900',
-  },
-  keyPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: 'center',
-    gap: 4,
-  },
-  keyPillText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#d97706',
-  },
-  driverNameText: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  warningBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    gap: 4,
-  },
-  warningBadgeText: {
-    color: '#ef4444',
-    fontSize: 11,
-    fontWeight: '800',
-  },
+  cardTopRow: { justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  plateGroup: { alignItems: 'center', gap: 10, flex: 1, minWidth: 0 },
+  bikeIconBox: { width: 44, height: 44, borderRadius: 12, justifyContent: 'center', alignItems: 'center', flexShrink: 0 },
+  plateRow: { alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  plateText: { fontSize: 15, fontWeight: '900' },
+  keyPill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, borderWidth: 1, alignItems: 'center', gap: 4 },
+  keyPillText: { fontSize: 11, fontWeight: '800', color: '#d97706' },
+  driverNameText: { fontSize: 12, fontWeight: '600', marginTop: 2 },
+  warningBadge: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, gap: 4, flexShrink: 0 },
+  warningBadgeText: { color: '#ef4444', fontSize: 11, fontWeight: '800' },
   metricsStrip: {
     borderRadius: 12,
     borderWidth: 1,

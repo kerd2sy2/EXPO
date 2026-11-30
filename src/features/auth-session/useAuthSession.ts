@@ -249,25 +249,25 @@ export function useAuthSession({
 
   useEffect(() => {
     const unsub = onSessionExpired(() => {
+      (async () => {
+        try {
+          await setAuthToken(null);
+          await saveCachedUser(null);
+          await shiftSessionService.confirmShiftEnded();
+        } catch {}
+        setEmployee(null);
+        setActiveSession(null);
+        setHistorySessions([]);
+        setCurrentTab('home');
+      })();
       setAlertConfig({
         type: 'warning',
         title: lang === 'ar' ? 'انتهت الجلسة' : 'Session Expired',
         message:
           lang === 'ar'
-            ? 'انتهت صلاحية جلسة الدخول بالكامل، يرجى تسجيل الدخول مجدداً.'
-            : 'Your session has expired. Please log in again.',
-        primaryButtonText: lang === 'ar' ? 'تسجيل الدخول' : 'Log In',
-        onPrimaryPress: async () => {
-          try {
-            await setAuthToken(null);
-            await saveCachedUser(null);
-            await shiftSessionService.confirmShiftEnded();
-          } catch {}
-          setEmployee(null);
-          setActiveSession(null);
-          setHistorySessions([]);
-          setCurrentTab('home');
-        },
+            ? 'تم تغيير كلمة المرور أو انتهت صلاحية الجلسة. تم تسجيل الخروج تلقائياً، يرجى تسجيل الدخول مجدداً.'
+            : 'Your password was changed or your session expired. Please log in again.',
+        primaryButtonText: lang === 'ar' ? 'حسناً' : 'OK',
       });
     });
     return unsub;
