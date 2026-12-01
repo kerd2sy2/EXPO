@@ -6,11 +6,9 @@ import { apiRequest } from '../../../services/api/apiClientCore';
 import { formatImageUrl } from '../../../services/api';
 import {
   AssignedAppEntry,
-  getAppDisplayMeta,
   MultiAppKey,
   normalizeAppKey,
 } from '../../../utils/assignedAppsHelper';
-import { endShiftStyles as styles } from './endShiftStyles';
 
 const KEETA_LOGO = require('../../../../assets/images/platforms/keeta.png');
 const NINJA_LOGO = require('../../../../assets/images/platforms/ninja.png');
@@ -35,9 +33,10 @@ interface EndShiftOrdersCardProps {
   setOrdersCount: (val: string) => void;
   appOrders: Record<string, string>;
   setAppOrders?: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  fuelCost: string;
+  setFuelCost: (val: string) => void;
   ordersInputRef: React.RefObject<any>;
-  ordersCardYRef: React.MutableRefObject<number>;
-  onScrollToInput?: (yOffset: number) => void;
+  fuelInputRef: React.RefObject<any>;
   colors: ThemeColors;
   isDarkMode: boolean;
   isRTL: boolean;
@@ -51,13 +50,13 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
   setOrdersCount,
   appOrders,
   setAppOrders,
+  fuelCost,
+  setFuelCost,
   ordersInputRef,
-  ordersCardYRef,
-  onScrollToInput,
+  fuelInputRef,
   colors,
   isDarkMode,
   isRTL,
-  lang,
   t,
 }) => {
   const [identList, setIdentList] = useState<MyIdentifierInfo[]>([]);
@@ -89,229 +88,277 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
     return identList.find((it) => normalizeAppKey(it.app_name) === app.app_type);
   };
 
-  const iconInk = isDarkMode ? '#f5f5f5' : '#212121';
-  const purpleIconBg = isDarkMode ? 'rgba(139, 92, 246, 0.18)' : '#ede9fe';
-  const tileBg = isDarkMode ? 'rgba(255, 255, 255, 0.035)' : '#f8fafc';
   const rowDir = isRTL ? 'row-reverse' : 'row';
+  const alignTxt = isRTL ? 'right' : 'left';
+  const softFill = isDarkMode ? 'rgba(255,255,255,0.04)' : '#f8fafc';
+  const purpleTint = isDarkMode ? 'rgba(139, 92, 246, 0.16)' : '#f3e8ff';
+  const amberTint = isDarkMode ? 'rgba(245, 158, 11, 0.16)' : '#fef3c7';
 
-  const renderAccountRow = (app: AssignedAppEntry) => {
-    const meta = getAppDisplayMeta(app.app_type, lang);
+  const cleanNumeric = (raw: string) => {
+    const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    return raw.replace(/[٠-٩]/g, (w) => `${arabicDigits.indexOf(w)}`).replace(/[^0-9]/g, '');
+  };
+
+  const renderAppOrderRow = (app: AssignedAppEntry, idx: number, isSingle: boolean) => {
     const ident = resolveIdentifier(app);
     const personPhoto = formatImageUrl(ident?.image_url);
     const displayName = (ident?.name || '').trim() || (app.app_id ? `#${app.app_id}` : '');
+    const val = isSingle ? ordersCount : appOrders[app.app_type] || '';
 
     return (
-      <View style={[local.accountRow, { flexDirection: rowDir }]}>
-        <View style={local.avatarWrap}>
-          <View
-            style={[
-              local.avatarCircle,
-              {
-                backgroundColor: isDarkMode ? 'rgba(255,255,255,0.07)' : '#e2e8f0',
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            {personPhoto ? (
-              <Image source={{ uri: personPhoto }} style={local.avatarImg} resizeMode="cover" />
-            ) : (
-              <Ionicons name="person" size={19} color={colors.textSecondary} />
-            )}
+      <View
+        key={app.app_type}
+        style={[
+          local.compactRow,
+          {
+            flexDirection: rowDir,
+            backgroundColor: softFill,
+            borderColor: val ? colors.primary + '70' : colors.border,
+          },
+        ]}
+      >
+        <View style={[local.personSide, { flexDirection: rowDir }]}>
+          <View style={local.avatarWrap}>
+            <View
+              style={[
+                local.avatarCircle,
+                {
+                  backgroundColor: isDarkMode ? 'rgba(255,255,255,0.08)' : '#e2e8f0',
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              {personPhoto ? (
+                <Image source={{ uri: personPhoto }} style={local.avatarImg} resizeMode="cover" />
+              ) : (
+                <Ionicons name="person" size={18} color={colors.textSecondary} />
+              )}
+            </View>
+            <View
+              style={[
+                local.platformBadge,
+                { backgroundColor: colors.card, borderColor: colors.border },
+                isRTL ? { left: -3 } : { right: -3 },
+              ]}
+            >
+              <Image source={getPlatformLogo(app.app_type)} style={local.platformLogo} resizeMode="cover" />
+            </View>
           </View>
-          <View
-            style={[
-              local.platformBadge,
-              { backgroundColor: colors.card, borderColor: colors.border },
-              isRTL ? { left: -3 } : { right: -3 },
-            ]}
-          >
-            <Image
-              source={getPlatformLogo(app.app_type)}
-              style={local.platformLogo}
-              resizeMode="cover"
-            />
-          </View>
-        </View>
 
-        {displayName ? (
           <Text
-            style={[
-              local.identName,
-              { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-            ]}
+            style={[local.identName, { color: colors.textPrimary, textAlign: alignTxt }]}
             numberOfLines={1}
           >
-            {displayName}
+            {displayName || (t.ordersCountLabel || 'الطلبات')}
           </Text>
-        ) : null}
+        </View>
+
+        <View
+          style={[
+            local.inlineInputWrap,
+            {
+              flexDirection: rowDir,
+              backgroundColor: colors.card,
+              borderColor: val ? colors.primary : colors.inputBorder,
+            },
+          ]}
+        >
+          <TextInput
+            ref={idx === 0 ? ordersInputRef : undefined}
+            style={[local.inlineInput, { color: colors.textPrimary }]}
+            placeholder="0"
+            placeholderTextColor="#94a3b8"
+            value={val}
+            onChangeText={(raw) => {
+              const clean = cleanNumeric(raw);
+              if (isSingle) {
+                setOrdersCount(clean);
+              } else {
+                setAppOrders?.((prev) => ({ ...prev, [app.app_type]: clean }));
+              }
+            }}
+            keyboardType="numeric"
+            returnKeyType="next"
+            onSubmitEditing={() => {
+              if (isSingle || idx === assignedApps.length - 1) fuelInputRef.current?.focus?.();
+            }}
+          />
+          <Text style={[local.inlineUnit, { color: colors.textSecondary }]}>
+            {t.ordersUnit || 'طلب'}
+          </Text>
+        </View>
       </View>
     );
   };
 
   return (
-    <View
-      onLayout={(e) => {
-        ordersCardYRef.current = e.nativeEvent.layout.y;
-      }}
-      style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
-    >
-      <View style={[styles.cardHeaderRow, { flexDirection: rowDir }]}>
-        <View style={[styles.rowAligned, { flexDirection: rowDir }]}>
-          <View style={[styles.fieldIconBox, { backgroundColor: purpleIconBg }]}>
-            <MaterialCommunityIcons name="package-variant-closed" size={18} color={iconInk} />
-          </View>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            {t.ordersCountLabel || 'عدد الطلبات المنجزة'}{' '}
-            <Text style={{ color: '#ef4444', fontWeight: '900' }}>*</Text>
-          </Text>
+    <View style={[local.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      {/* Orders Section */}
+      <View style={[local.sectionHead, { flexDirection: rowDir }]}>
+        <View style={[local.iconCircle, { backgroundColor: purpleTint }]}>
+          <MaterialCommunityIcons name="package-variant-closed" size={18} color="#7c3aed" />
         </View>
+        <Text style={[local.sectionTitle, { color: colors.textPrimary, textAlign: alignTxt }]}>
+          {t.ordersCountLabel || 'عدد الطلبات'}{' '}
+          <Text style={{ color: '#ef4444' }}>*</Text>
+        </Text>
       </View>
 
-      {assignedApps.length > 1 ? (
-        <View style={{ gap: 12 }}>
-          {assignedApps.map((app, idx) => {
-            const val = appOrders[app.app_type] || '';
-            return (
-              <View
-                key={app.app_type}
-                style={[
-                  local.appTile,
-                  {
-                    backgroundColor: tileBg,
-                    borderColor: val ? colors.primary + '66' : colors.border,
-                  },
-                ]}
-              >
-                {renderAccountRow(app)}
-                <View
-                  style={[
-                    styles.modernInputBox,
-                    {
-                      backgroundColor: colors.card,
-                      borderColor: val ? colors.primary : colors.inputBorder,
-                      flexDirection: rowDir,
-                    },
-                  ]}
-                >
-                  <TextInput
-                    ref={idx === 0 ? ordersInputRef : undefined}
-                    style={[
-                      styles.modernTextInput,
-                      { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-                    ]}
-                    placeholder={t.ordersCountPlaceholder || 'عدد الطلبات'}
-                    placeholderTextColor="#94a3b8"
-                    value={val}
-                    onChangeText={(raw) => {
-                      const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-                      const clean = raw
-                        .replace(/[٠-٩]/g, (w) => `${arabicDigits.indexOf(w)}`)
-                        .replace(/[^0-9]/g, '');
-                      setAppOrders?.((prev) => ({ ...prev, [app.app_type]: clean }));
-                    }}
-                    keyboardType="numeric"
-                    returnKeyType={idx === assignedApps.length - 1 ? 'done' : 'next'}
-                    onFocus={() =>
-                      onScrollToInput?.(Math.max(0, ordersCardYRef.current + idx * 116 - 20))
-                    }
-                  />
-                  <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
-                    <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>
-                      {t.ordersUnit || 'طلب'}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            );
-          })}
+      {assignedApps.length > 0 ? (
+        <View style={{ gap: 10 }}>
+          {assignedApps.map((app, idx) => renderAppOrderRow(app, idx, assignedApps.length === 1))}
         </View>
       ) : (
-        <View style={{ gap: 10 }}>
-          {assignedApps.length === 1 ? renderAccountRow(assignedApps[0]) : null}
+        <View
+          style={[
+            local.compactRow,
+            { flexDirection: rowDir, backgroundColor: softFill, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[local.identName, { color: colors.textSecondary, textAlign: alignTxt }]}>
+            {t.ordersCountPlaceholder || 'إجمالي الطلبات'}
+          </Text>
           <View
             style={[
-              styles.modernInputBox,
-              {
-                backgroundColor: colors.inputBg,
-                borderColor: colors.inputBorder,
-                flexDirection: rowDir,
-              },
+              local.inlineInputWrap,
+              { flexDirection: rowDir, backgroundColor: colors.card, borderColor: colors.inputBorder },
             ]}
           >
             <TextInput
               ref={ordersInputRef}
-              style={[
-                styles.modernTextInput,
-                { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-              ]}
-              placeholder={t.ordersCountPlaceholder || 'عدد طلباتك'}
+              style={[local.inlineInput, { color: colors.textPrimary }]}
+              placeholder="0"
               placeholderTextColor="#94a3b8"
               value={ordersCount}
-              onChangeText={setOrdersCount}
+              onChangeText={(raw) => setOrdersCount(cleanNumeric(raw))}
               keyboardType="numeric"
-              returnKeyType="done"
-              onFocus={() => onScrollToInput?.(-1)}
+              returnKeyType="next"
+              onSubmitEditing={() => fuelInputRef.current?.focus?.()}
             />
-            <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
-              <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>
-                {t.ordersUnit || 'طلب'}
-              </Text>
-            </View>
+            <Text style={[local.inlineUnit, { color: colors.textSecondary }]}>
+              {t.ordersUnit || 'طلب'}
+            </Text>
           </View>
         </View>
       )}
+
+      <View style={[local.divider, { backgroundColor: colors.border }]} />
+
+      {/* Fuel Section (Integrated cleanly inside the same card) */}
+      <View
+        style={[
+          local.compactRow,
+          {
+            flexDirection: rowDir,
+            backgroundColor: softFill,
+            borderColor: fuelCost.trim() ? '#f59e0b80' : colors.border,
+          },
+        ]}
+      >
+        <View style={[local.personSide, { flexDirection: rowDir }]}>
+          <View style={[local.iconCircle, { backgroundColor: amberTint }]}>
+            <MaterialCommunityIcons name="gas-station-outline" size={18} color="#d97706" />
+          </View>
+          <Text style={[local.identName, { color: colors.textPrimary, textAlign: alignTxt }]}>
+            {t.fuelCostLabel || 'البنزين'}
+          </Text>
+        </View>
+
+        <View
+          style={[
+            local.inlineInputWrap,
+            {
+              flexDirection: rowDir,
+              backgroundColor: colors.card,
+              borderColor: fuelCost.trim() ? '#f59e0b' : colors.inputBorder,
+            },
+          ]}
+        >
+          <TextInput
+            ref={fuelInputRef}
+            style={[local.inlineInput, { color: colors.textPrimary }]}
+            placeholder="0"
+            placeholderTextColor="#94a3b8"
+            value={fuelCost}
+            onChangeText={(raw) => setFuelCost(cleanNumeric(raw))}
+            keyboardType="numeric"
+            returnKeyType="done"
+          />
+          <Text style={[local.inlineUnit, { color: colors.textSecondary }]}>
+            {t.sar || 'ر.س'}
+          </Text>
+        </View>
+      </View>
     </View>
   );
 };
 
 const local = StyleSheet.create({
-  appTile: {
-    borderRadius: 16,
+  card: {
+    borderRadius: 22,
     borderWidth: 1,
-    padding: 12,
+    padding: 16,
+    gap: 12,
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  sectionHead: { alignItems: 'center', gap: 9 },
+  iconCircle: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  sectionTitle: { flex: 1, fontSize: 14.5, fontWeight: '800' },
+  compactRow: {
+    borderRadius: 15,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 10,
   },
-  accountRow: {
-    alignItems: 'center',
-    gap: 11,
-  },
-  avatarWrap: {
-    position: 'relative',
-    width: 40,
-    height: 40,
-  },
+  personSide: { flex: 1, minWidth: 0, alignItems: 'center', gap: 10 },
+  avatarWrap: { position: 'relative', width: 38, height: 38 },
   avatarCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  avatarImg: {
-    width: '100%',
-    height: '100%',
-  },
+  avatarImg: { width: '100%', height: '100%' },
   platformBadge: {
     position: 'absolute',
     bottom: -2,
-    width: 19,
-    height: 19,
+    width: 18,
+    height: 18,
     borderRadius: 6,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  platformLogo: {
-    width: 15,
-    height: 15,
-    borderRadius: 4,
+  platformLogo: { width: 14, height: 14, borderRadius: 4 },
+  identName: { flex: 1, fontSize: 13.5, fontWeight: '800' },
+  inlineInputWrap: {
+    width: 112,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1.2,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 4,
   },
-  identName: {
+  inlineInput: {
     flex: 1,
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '900',
+    textAlign: 'center',
+    height: '100%',
   },
+  inlineUnit: { fontSize: 11, fontWeight: '700' },
+  divider: { height: 1, opacity: 0.65, marginVertical: 2 },
 });

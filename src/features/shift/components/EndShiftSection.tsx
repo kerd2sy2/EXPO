@@ -2,7 +2,6 @@ import React, { useRef, useEffect, useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ActivityIndicator,
   Keyboard,
@@ -10,10 +9,9 @@ import {
   useWindowDimensions,
   StyleSheet,
 } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors, PreviewPhotoData, WorkSession, Language } from '../../../types/delegate';
 import { AssignedAppEntry } from '../../../utils/assignedAppsHelper';
-import { AAMS_BUTTON_GRADIENT } from '../../../constants/delegateTheme';
 import { endShiftStyles as styles } from './endShiftStyles';
 import { EndShiftOdometerStep } from './EndShiftOdometerStep';
 import { EndShiftOrdersCard } from './EndShiftOrdersCard';
@@ -55,60 +53,37 @@ interface EndShiftSectionProps {
 
 const STEP_COPY: Record<
   Language,
-  {
-    odometerTitle: string;
-    ordersTitle: string;
-    fuelTitle: string;
-    stepOf: (cur: number, total: number) => string;
-    nextBtn: string;
-    backBtn: string;
-    needOdoHint: string;
-    needOrdersHint: string;
-  }
+  { step1: string; step2: string; nextBtn: string; backBtn: string; needOdoHint: string }
 > = {
   ar: {
-    odometerTitle: 'العداد والصورة',
-    ordersTitle: 'عدد الطلبات',
-    fuelTitle: 'تكلفة البنزين',
-    stepOf: (cur, total) => `الخطوة ${cur} من ${total}`,
+    step1: 'العداد والصورة',
+    step2: 'الطلبات والبنزين',
     nextBtn: 'التالي',
-    backBtn: 'السابق',
+    backBtn: 'رجوع',
     needOdoHint: 'أدخل قراءة عداد النهاية والتقط الصورة للمتابعة',
-    needOrdersHint: 'أدخل عدد الطلبات للمتابعة إلى خطوة البنزين',
   },
   en: {
-    odometerTitle: 'Odometer & Photo',
-    ordersTitle: 'Completed Orders',
-    fuelTitle: 'Fuel Cost',
-    stepOf: (cur, total) => `Step ${cur} of ${total}`,
+    step1: 'Odometer',
+    step2: 'Orders & Fuel',
     nextBtn: 'Next',
     backBtn: 'Back',
     needOdoHint: 'Enter end odometer reading and capture photo to continue',
-    needOrdersHint: 'Enter orders count to continue to fuel',
   },
   ur: {
-    odometerTitle: 'میٹر اور تصویر',
-    ordersTitle: 'آرڈرز کی تعداد',
-    fuelTitle: 'ایندھن کا خرچ',
-    stepOf: (cur, total) => `مرحلہ ${cur} از ${total}`,
+    step1: 'میٹر اور تصویر',
+    step2: 'آرڈرز اور ایندھن',
     nextBtn: 'اگلا',
     backBtn: 'واپس',
     needOdoHint: 'آگے بڑھنے کے لیے میٹر کی ریڈنگ اور تصویر درج کریں',
-    needOrdersHint: 'ایندھن کے مرحلے کے لیے آرڈرز درج کریں',
   },
   bn: {
-    odometerTitle: 'মিটার ও ছবি',
-    ordersTitle: 'অর্ডার সংখ্যা',
-    fuelTitle: 'জ্বালানি খরচ',
-    stepOf: (cur, total) => `ধাপ ${cur} / ${total}`,
+    step1: 'মিটার ও ছবি',
+    step2: 'অর্ডার ও জ্বালানি',
     nextBtn: 'পরবর্তী',
     backBtn: 'পেছনে',
     needOdoHint: 'এগিয়ে যেতে মিটার রিডিং এবং ছবি দিন',
-    needOrdersHint: 'জ্বালানি ধাপে যেতে অর্ডার সংখ্যা দিন',
   },
 };
-
-type FlowStep = 'odometer' | 'orders' | 'fuel';
 
 export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
   isExemptOdometer,
@@ -139,18 +114,13 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
 }) => {
   const ordersInputRef = useRef<any>(null);
   const fuelInputRef = useRef<any>(null);
-  const ordersCardYRef = useRef<number>(0);
   const { height: windowHeight } = useWindowDimensions();
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
-
-  const steps: FlowStep[] = isExemptOdometer
-    ? ['orders', 'fuel']
-    : ['odometer', 'orders', 'fuel'];
-  const [stepIndex, setStepIndex] = useState(0);
+  const [step, setStep] = useState<1 | 2>(isExemptOdometer ? 2 : 1);
 
   useEffect(() => {
-    setStepIndex((prev) => Math.min(prev, steps.length - 1));
-  }, [steps.length]);
+    if (isExemptOdometer) setStep(2);
+  }, [isExemptOdometer]);
 
   useEffect(() => {
     const showEv = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -166,41 +136,21 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
     };
   }, [onScrollToInput]);
 
-  const currentStep: FlowStep = steps[Math.min(stepIndex, steps.length - 1)];
-
   const sc = STEP_COPY[lang] || STEP_COPY.ar;
   const rowDir = isRTL ? 'row-reverse' : 'row';
-  const iconInk = isDarkMode ? '#f5f5f5' : '#212121';
-  const amberIconBg = isDarkMode ? 'rgba(234, 179, 8, 0.16)' : '#fef3c7';
-
   const canLeaveOdometer = endKm.trim().length > 0 && Boolean(endKmImage);
-  const canLeaveOrders =
-    assignedApps.length > 1
-      ? assignedApps.some((a) => (appOrders[a.app_type] || '').trim().length > 0)
-      : ordersCount.trim().length > 0;
 
-  const stepTitle =
-    currentStep === 'odometer'
-      ? sc.odometerTitle
-      : currentStep === 'orders'
-        ? sc.ordersTitle
-        : sc.fuelTitle;
-
-  const goNext = () => {
+  const handleNext = () => {
     Keyboard.dismiss();
-    if (currentStep === 'odometer') {
-      if (!canLeaveOdometer) return;
-      onCheckHighDistance?.(endKm);
-    } else if (currentStep === 'orders') {
-      if (!canLeaveOrders) return;
-    }
-    setStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
+    if (!canLeaveOdometer) return;
+    onCheckHighDistance?.(endKm);
+    setStep(2);
     onScrollToInput?.(0);
   };
 
-  const goBack = () => {
+  const handleBack = () => {
     Keyboard.dismiss();
-    setStepIndex((prev) => Math.max(0, prev - 1));
+    setStep(1);
     onScrollToInput?.(0);
   };
 
@@ -208,278 +158,228 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
 
   return (
     <View style={{ minHeight: isKeyboardOpen ? undefined : centeredMinHeight }}>
-      {/* Minimal Modern Segmented Progress Header — Pinned at Top */}
-      <View style={local.progressWrap}>
-        <View style={[local.progressHeader, { flexDirection: rowDir }]}>
-          <Text style={[local.progressTitle, { color: colors.textPrimary }]}>{stepTitle}</Text>
-          <Text style={[local.progressCount, { color: colors.textSecondary }]}>
-            {sc.stepOf(stepIndex + 1, steps.length)}
-          </Text>
-        </View>
-        <View style={[local.segmentsRow, { flexDirection: rowDir }]}>
-          {steps.map((s, idx) => {
-            const isCompleted = idx < stepIndex;
-            const isActive = idx === stepIndex;
-            return (
-              <View
-                key={s}
-                style={[
-                  local.segment,
-                  {
-                    backgroundColor: isActive
-                      ? colors.primary
-                      : isCompleted
-                        ? '#16a34a'
-                        : isDarkMode
-                          ? 'rgba(255,255,255,0.1)'
-                          : '#e2e8f0',
-                  },
-                ]}
-              />
-            );
-          })}
-        </View>
-      </View>
+      {/* Clean Numbered Milestone Stepper — Pinned at Top (Hidden when odometer is broken) */}
+      {!isExemptOdometer ? (
+        <View
+          style={[
+            local.stepperCard,
+            {
+              flexDirection: rowDir,
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <TouchableOpacity
+            activeOpacity={0.78}
+            onPress={() => step === 2 && handleBack()}
+            style={[local.nodeGroup, { flexDirection: rowDir }]}
+          >
+            <View
+              style={[
+                local.nodeCircle,
+                {
+                  backgroundColor: step === 1 ? colors.primary : '#16a34a',
+                  borderColor: step === 1 ? `${colors.primary}38` : '#16a34a35',
+                },
+              ]}
+            >
+              {step === 2 ? (
+                <Ionicons name="checkmark" size={14} color="#ffffff" />
+              ) : (
+                <Text style={local.nodeNum}>1</Text>
+              )}
+            </View>
+            <Text
+              style={[
+                local.nodeLabel,
+                { color: step === 1 ? colors.textPrimary : '#16a34a' },
+              ]}
+              numberOfLines={1}
+            >
+              {sc.step1}
+            </Text>
+          </TouchableOpacity>
 
-      {/* Step Content Area — Centered Vertically When Keyboard Is Closed */}
+          <View
+            style={[
+              local.connector,
+              {
+                backgroundColor:
+                  step === 2 ? '#16a34a' : isDarkMode ? 'rgba(255,255,255,0.12)' : '#e2e8f0',
+              },
+            ]}
+          />
+
+          <TouchableOpacity
+            activeOpacity={0.78}
+            disabled={!canLeaveOdometer}
+            onPress={handleNext}
+            style={[local.nodeGroup, { flexDirection: rowDir, opacity: step === 2 || canLeaveOdometer ? 1 : 0.45 }]}
+          >
+            <View
+              style={[
+                local.nodeCircle,
+                {
+                  backgroundColor:
+                    step === 2 ? colors.primary : isDarkMode ? '#27272a' : '#e2e8f0',
+                  borderColor: step === 2 ? `${colors.primary}38` : 'transparent',
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  local.nodeNum,
+                  { color: step === 2 ? '#ffffff' : colors.textSecondary },
+                ]}
+              >
+                2
+              </Text>
+            </View>
+            <Text
+              style={[
+                local.nodeLabel,
+                { color: step === 2 ? colors.textPrimary : colors.textSecondary },
+              ]}
+              numberOfLines={1}
+            >
+              {sc.step2}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      {/* Centered Card Area */}
       <View
         style={{
           flex: isKeyboardOpen ? 0 : 1,
           justifyContent: isKeyboardOpen ? 'flex-start' : 'center',
         }}
       >
-
-      {currentStep === 'odometer' ? (
-        <EndShiftOdometerStep
-          startKmNum={startKmNum}
-          endKm={endKm}
-          setEndKm={setEndKm}
-          endKmImage={endKmImage}
-          calculatedDistance={calculatedDistance}
-          canGoNext={canLeaveOdometer}
-          nextBtnLabel={sc.nextBtn}
-          needOdoHint={sc.needOdoHint}
-          onTakeOdometerPhoto={onTakeOdometerPhoto}
-          onCheckHighDistance={onCheckHighDistance}
-          onPreviewPhoto={onPreviewPhoto}
-          onScrollToInput={onScrollToInput}
-          onNext={goNext}
-          colors={colors}
-          isDarkMode={isDarkMode}
-          isRTL={isRTL}
-          t={t}
-        />
-      ) : null}
-
-      {currentStep === 'orders' ? (
-        <>
-          <EndShiftOrdersCard
-            assignedApps={assignedApps}
-            ordersCount={ordersCount}
-            setOrdersCount={setOrdersCount}
-            appOrders={appOrders}
-            setAppOrders={setAppOrders}
-            ordersInputRef={ordersInputRef}
-            ordersCardYRef={ordersCardYRef}
+        {!isExemptOdometer && step === 1 ? (
+          <EndShiftOdometerStep
+            startKmNum={startKmNum}
+            endKm={endKm}
+            setEndKm={setEndKm}
+            endKmImage={endKmImage}
+            calculatedDistance={calculatedDistance}
+            canGoNext={canLeaveOdometer}
+            nextBtnLabel={sc.nextBtn}
+            needOdoHint={sc.needOdoHint}
+            onTakeOdometerPhoto={onTakeOdometerPhoto}
+            onCheckHighDistance={onCheckHighDistance}
+            onPreviewPhoto={onPreviewPhoto}
             onScrollToInput={onScrollToInput}
+            onNext={handleNext}
             colors={colors}
             isDarkMode={isDarkMode}
             isRTL={isRTL}
-            lang={lang}
             t={t}
           />
+        ) : (
+          <>
+            <EndShiftOrdersCard
+              assignedApps={assignedApps}
+              ordersCount={ordersCount}
+              setOrdersCount={setOrdersCount}
+              appOrders={appOrders}
+              setAppOrders={setAppOrders}
+              fuelCost={fuelCost}
+              setFuelCost={setFuelCost}
+              ordersInputRef={ordersInputRef}
+              fuelInputRef={fuelInputRef}
+              colors={colors}
+              isDarkMode={isDarkMode}
+              isRTL={isRTL}
+              lang={lang}
+              t={t}
+            />
 
-          <View style={[local.navRow, { flexDirection: rowDir }]}>
-            {stepIndex > 0 ? (
+            <View style={[local.navRow, { flexDirection: rowDir }]}>
+              {!isExemptOdometer ? (
+                <TouchableOpacity
+                  activeOpacity={0.78}
+                  onPress={handleBack}
+                  disabled={submitting}
+                  style={[
+                    local.backBtn,
+                    {
+                      flexDirection: rowDir,
+                      borderColor: colors.border,
+                      backgroundColor: colors.card,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={isRTL ? 'arrow-forward' : 'arrow-back'}
+                    size={17}
+                    color={colors.textPrimary}
+                  />
+                  <Text style={[local.backBtnText, { color: colors.textPrimary }]}>{sc.backBtn}</Text>
+                </TouchableOpacity>
+              ) : null}
+
               <TouchableOpacity
-                activeOpacity={0.78}
-                onPress={goBack}
                 style={[
-                  local.backChipBtn,
+                  styles.actionSubmitBtn,
+                  local.flexSubmitBtn,
                   {
-                    flexDirection: rowDir,
-                    borderColor: colors.border,
-                    backgroundColor: colors.card,
+                    backgroundColor: canEndShift ? '#ef4444' : isDarkMode ? '#27272a' : '#d6d3d1',
+                    opacity: canEndShift && !submitting ? 1 : 0.65,
                   },
                 ]}
+                onPress={onEndShift}
+                disabled={!canEndShift || submitting}
+                activeOpacity={0.85}
               >
-                <Ionicons
-                  name={isRTL ? 'arrow-forward' : 'arrow-back'}
-                  size={17}
-                  color={colors.textPrimary}
-                />
-                <Text style={[local.backBtnText, { color: colors.textPrimary }]}>{sc.backBtn}</Text>
+                {submitting ? (
+                  <View style={[styles.btnRow, { flexDirection: rowDir }]}>
+                    <ActivityIndicator color="#ffffff" size="small" />
+                    <Text style={[styles.btnText, { marginHorizontal: 8 }]}>
+                      {t.savingEndBtn || 'جاري الحفظ...'}
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={[styles.btnRow, { flexDirection: rowDir }]}>
+                    <Ionicons name="stop" size={18} color="#ffffff" />
+                    <Text style={styles.btnText}>{t.confirmEndBtn || 'إنهاء الدوام'}</Text>
+                  </View>
+                )}
               </TouchableOpacity>
-            ) : null}
-
-            <TouchableOpacity
-              style={[
-                styles.actionSubmitBtn,
-                local.flexActionBtn,
-                canLeaveOrders
-                  ? AAMS_BUTTON_GRADIENT
-                  : { backgroundColor: isDarkMode ? '#27272a' : '#d6d3d1', opacity: 0.65 },
-              ]}
-              onPress={goNext}
-              disabled={!canLeaveOrders}
-              activeOpacity={0.86}
-            >
-              <View style={[styles.btnRow, { flexDirection: rowDir }]}>
-                <Text style={styles.btnText}>{sc.nextBtn}</Text>
-                <Ionicons
-                  name={isRTL ? 'arrow-back' : 'arrow-forward'}
-                  size={19}
-                  color="#ffffff"
-                />
-              </View>
-            </TouchableOpacity>
-          </View>
-
-          {!canLeaveOrders ? (
-            <Text style={[local.hintText, { color: colors.textSecondary }]}>{sc.needOrdersHint}</Text>
-          ) : null}
-        </>
-      ) : null}
-
-      {currentStep === 'fuel' ? (
-        <>
-          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={[styles.cardHeaderRow, { flexDirection: rowDir }]}>
-              <View style={[styles.rowAligned, { flexDirection: rowDir }]}>
-                <View style={[styles.fieldIconBox, { backgroundColor: amberIconBg }]}>
-                  <MaterialCommunityIcons name="gas-station-outline" size={18} color={iconInk} />
-                </View>
-                <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-                  {t.fuelCostLabel || 'تكلفة الوقود (ر.س)'}
-                </Text>
-              </View>
             </View>
-
-            <View
-              style={[
-                styles.modernInputBox,
-                {
-                  backgroundColor: colors.inputBg,
-                  borderColor: colors.inputBorder,
-                  flexDirection: rowDir,
-                },
-              ]}
-            >
-              <TextInput
-                ref={fuelInputRef}
-                style={[
-                  styles.modernTextInput,
-                  { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-                ]}
-                placeholder={t.fuelCostPlaceholder || 'استهلاك البنزين'}
-                placeholderTextColor="#94a3b8"
-                value={fuelCost}
-                onChangeText={setFuelCost}
-                keyboardType="numeric"
-                returnKeyType="done"
-                onFocus={() => onScrollToInput?.(-1)}
-              />
-              <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
-                <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>
-                  {t.sar || 'ر.س'}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={[local.navRow, { flexDirection: rowDir }]}>
-            <TouchableOpacity
-              activeOpacity={0.78}
-              onPress={goBack}
-              disabled={submitting}
-              style={[
-                local.backChipBtn,
-                {
-                  flexDirection: rowDir,
-                  borderColor: colors.border,
-                  backgroundColor: colors.card,
-                },
-              ]}
-            >
-              <Ionicons
-                name={isRTL ? 'arrow-forward' : 'arrow-back'}
-                size={17}
-                color={colors.textPrimary}
-              />
-              <Text style={[local.backBtnText, { color: colors.textPrimary }]}>{sc.backBtn}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.actionSubmitBtn,
-                local.flexActionBtn,
-                {
-                  backgroundColor: canEndShift ? '#ef4444' : isDarkMode ? '#27272a' : '#d6d3d1',
-                  opacity: canEndShift && !submitting ? 1 : 0.65,
-                },
-              ]}
-              onPress={onEndShift}
-              disabled={!canEndShift || submitting}
-              activeOpacity={0.85}
-            >
-              {submitting ? (
-                <View style={[styles.btnRow, { flexDirection: rowDir }]}>
-                  <ActivityIndicator color="#ffffff" size="small" />
-                  <Text style={[styles.btnText, { marginHorizontal: 8 }]}>
-                    {t.savingEndBtn || 'جاري الحفظ...'}
-                  </Text>
-                </View>
-              ) : (
-                <View style={[styles.btnRow, { flexDirection: rowDir }]}>
-                  <Ionicons name="stop" size={19} color="#ffffff" />
-                  <Text style={styles.btnText}>{t.confirmEndBtn || 'إنهاء الدوام'}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          </View>
-        </>
-      ) : null}
+          </>
+        )}
       </View>
     </View>
   );
 };
 
 const local = StyleSheet.create({
-  progressWrap: {
+  stepperCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     marginBottom: 14,
-    gap: 8,
-  },
-  progressHeader: {
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 2,
-  },
-  progressTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  progressCount: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  segmentsRow: {
-    gap: 6,
-  },
-  segment: {
-    flex: 1,
-    height: 5,
-    borderRadius: 999,
-  },
-  navRow: {
-    alignItems: 'center',
     gap: 10,
-    marginTop: 2,
   },
-  flexActionBtn: {
-    flex: 1,
-    marginTop: 0,
+  nodeGroup: { alignItems: 'center', gap: 7 },
+  nodeCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  backChipBtn: {
+  nodeNum: { color: '#ffffff', fontSize: 12, fontWeight: '900' },
+  nodeLabel: { fontSize: 12.5, fontWeight: '800' },
+  connector: { flex: 1, height: 2.5, borderRadius: 999 },
+  navRow: { alignItems: 'center', gap: 10, marginTop: 14 },
+  flexSubmitBtn: { flex: 1, marginTop: 0, height: 52 },
+  backBtn: {
     height: 52,
     paddingHorizontal: 16,
     borderRadius: 16,
@@ -488,14 +388,5 @@ const local = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
-  backBtnText: {
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
-  hintText: {
-    marginTop: 8,
-    fontSize: 12,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
+  backBtnText: { fontSize: 13.5, fontWeight: '700' },
 });
