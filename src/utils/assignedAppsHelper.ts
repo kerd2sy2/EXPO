@@ -35,7 +35,7 @@ export function normalizeAppKey(raw?: string | null): MultiAppKey | null {
   if (!v) return null;
   if (v.includes('keeta') || v.includes('كيتا')) return 'keeta';
   if (v.includes('ninja') || v.includes('نينجا')) return 'ninja';
-  if (v.includes('hunger') || v.includes('هنجر')) return 'hunger';
+  if (v.includes('hunger') || v.includes('هنجر') || v.includes('هنقر')) return 'hunger';
   if (v.includes('toyou') || v.includes('تويو')) return 'toyou';
   return null;
 }
@@ -104,6 +104,22 @@ export function parseAssignedApps(
           result.push({
             app_type: key,
             app_id: String(item?.app_id || item?.id || '').trim(),
+          });
+        }
+      } else if (parsed && typeof parsed === 'object') {
+        // Support object-map format saved by Supervisor QuickShift / EditEmployee:
+        // e.g. { "hungerstation": "12345", "ninja": "67890" }
+        for (const [rawKey, rawVal] of Object.entries(parsed)) {
+          const key = normalizeAppKey(rawKey);
+          const appId =
+            typeof rawVal === 'string' || typeof rawVal === 'number'
+              ? String(rawVal).trim()
+              : String((rawVal as any)?.app_id || (rawVal as any)?.id || '').trim();
+          if (!key || !appId || seen.has(key)) continue;
+          seen.add(key);
+          result.push({
+            app_type: key,
+            app_id: appId,
           });
         }
       }

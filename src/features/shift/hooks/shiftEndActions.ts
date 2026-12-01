@@ -276,7 +276,11 @@ export function buildShiftEndActions({
     const startVal = Number(activeSession.start_km || 0);
     const isExemptOdometer = isOdometerBroken || (startVal === 0 && !activeSession.start_km_image);
 
-    const assignedApps = parseAssignedApps(employee);
+    const assignedApps = parseAssignedApps(
+      (activeSession?.employee as any)?.assigned_apps
+        ? { ...employee, assigned_apps: (activeSession?.employee as any).assigned_apps }
+        : employee
+    );
     let countVal = Number(ordersCount) || 0;
     let appOrdersPayload: AppOrderItem[] | undefined;
 

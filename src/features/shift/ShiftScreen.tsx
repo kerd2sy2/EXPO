@@ -167,7 +167,11 @@ export const ShiftScreen: React.FC<ShiftScreenProps> = React.memo(({
             endKmImage={endKmImage}
             ordersCount={ordersCount}
             setOrdersCount={setOrdersCount}
-            assignedApps={parseAssignedApps(employee)}
+            assignedApps={parseAssignedApps(
+              (activeSession?.employee as any)?.assigned_apps
+                ? { ...employee, assigned_apps: (activeSession?.employee as any).assigned_apps }
+                : employee
+            )}
             appOrders={appOrders}
             setAppOrders={setAppOrders}
             fuelCost={fuelCost}
