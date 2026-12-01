@@ -293,8 +293,8 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
         })}
       </ScrollView>
 
-      {/* Clean Minimal Pagination Dots */}
-      <View style={deckStyles.dotsRow}>
+      {/* Clean Minimal Pagination Dots (RTL: Ninja on right -> Keeta -> Hunger) */}
+      <View style={[deckStyles.dotsRow, { flexDirection: rowDir }]}>
         {apps.map((a, idx) => {
           const active = idx === safeIdx;
           const brand = getBrandAccent(a.appKey, isDarkMode);

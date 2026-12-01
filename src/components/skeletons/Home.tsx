@@ -175,7 +175,7 @@ export const HomeScreenSkeleton: React.FC<HomeScreenSkeletonProps> = ({
         </View>
 
         {isMultiApp ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginBottom: 20 }}>
+          <View style={{ flexDirection: rowDir, justifyContent: 'center', alignItems: 'center', gap: 6, marginBottom: 20 }}>
             <ShimmerBone style={{ width: 20, height: 6, borderRadius: 999 }} baseColor={bone} highlightColor={highlight} shimmerAnim={shimmerAnim} />
             <ShimmerBone style={{ width: 6, height: 6, borderRadius: 999 }} baseColor={softBone} highlightColor={highlight} shimmerAnim={shimmerAnim} />
           </View>
