@@ -138,15 +138,12 @@ const TOTAL_LABEL: Record<Language, string> = {
 
 export const ShiftMultiAppOrdersRow: React.FC<ShiftMultiAppOrdersRowProps> = ({
   apps,
-  totalOrders,
   colors,
   isDarkMode,
   isRTL,
-  lang,
 }) => {
   if (apps.length === 0) return null;
   const rowDir = isRTL ? 'row-reverse' : 'row';
-  const sumOrders = totalOrders > 0 ? totalOrders : apps.reduce((s, a) => s + a.orders, 0);
 
   return (
     <View style={[styles.breakdownWrap, { flexDirection: rowDir }]}>
@@ -171,24 +168,6 @@ export const ShiftMultiAppOrdersRow: React.FC<ShiftMultiAppOrdersRowProps> = ({
           </Text>
         </View>
       ))}
-
-      {apps.length >= 2 ? (
-        <View
-          style={[
-            styles.totalChip,
-            {
-              flexDirection: rowDir,
-              backgroundColor: isDarkMode ? 'rgba(225, 82, 0, 0.18)' : '#fff7ed',
-              borderColor: isDarkMode ? 'rgba(225, 82, 0, 0.45)' : '#fed7aa',
-            },
-          ]}
-        >
-          <Text style={[styles.totalLbl, { color: isDarkMode ? '#fdba74' : '#9a3412' }]}>
-            {TOTAL_LABEL[lang] || TOTAL_LABEL.ar}
-          </Text>
-          <Text style={[styles.totalCount, { color: '#ea580c' }]}>{sumOrders}</Text>
-        </View>
-      ) : null}
     </View>
   );
 };
@@ -230,18 +209,19 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   breakdownWrap: {
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 6,
+    alignItems: 'stretch',
+    gap: 7,
   },
   appChip: {
-    flexGrow: 1,
+    flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
+    borderRadius: 11,
     borderWidth: 1,
   },
   chipLogo: {
