@@ -301,17 +301,6 @@ export const custodyService = {
 export const hasCustodyPermission = (user: any): boolean => {
   if (!user) return false;
 
-  // Google Reviewer test account / demo accounts pass naturally
-  if (
-    user.national_id === '1234596' ||
-    user.employee_number === 'EMP-1234596' ||
-    user.phone === '0500000000' ||
-    user.phone === '500000000' ||
-    user.email === 'demo.driver@kerd2sy.com'
-  ) {
-    return true;
-  }
-
   const role = String(user.role || user.job_role || user.role_name || '').toUpperCase();
   if (role === 'SUPER_ADMIN' || role === 'SUPERADMIN' || role === 'OWNER' || role === 'GENERAL_MANAGER' || user.is_super_admin) {
     return true;
