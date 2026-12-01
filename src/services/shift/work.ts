@@ -421,25 +421,24 @@ export const workApi = {
   // Get last ending odometer (last_km)
   getLastKM: async (
     employeeId: string,
-    motorcycleNumber?: string
+    motorcycleNumber?: string,
+    forceRefresh = false
   ): Promise<LastKmResult | null> => {
     const normalizedBike = (motorcycleNumber || '').trim().toUpperCase();
     const cacheKey = `${employeeId}:${normalizedBike}`;
-    const cachedEntry = lastKmCache.get(cacheKey);
-    if (cachedEntry && Date.now() - cachedEntry.time < WORK_CACHE_TTL_MS) {
-      return cachedEntry.data;
-    }
-    const existingPromise = lastKmInFlight.get(cacheKey);
-    if (existingPromise) {
-      return existingPromise;
+    if (!forceRefresh) {
+      const cachedEntry = lastKmCache.get(cacheKey);
+      if (cachedEntry && Date.now() - cachedEntry.time < WORK_CACHE_TTL_MS) return cachedEntry.data;
+      const existingPromise = lastKmInFlight.get(cacheKey);
+      if (existingPromise) return existingPromise;
     }
 
     const reqPromise = (async (): Promise<LastKmResult | null> => {
       try {
-        const url = motorcycleNumber
+        const base = motorcycleNumber
           ? `/work/last-km?employee_id=${employeeId}&motorcycle_number=${encodeURIComponent(motorcycleNumber)}`
           : `/work/last-km?employee_id=${employeeId}`;
-        const data = await apiRequest<LastKmResult>(url);
+        const data = await apiRequest<LastKmResult>(forceRefresh ? `${base}&_t=${Date.now()}` : base);
         lastKmCache.set(cacheKey, { data, time: Date.now() });
         return data;
       } catch {

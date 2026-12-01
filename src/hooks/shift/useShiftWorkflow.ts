@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { DeviceEventEmitter } from 'react-native';
 import { workApi } from '../../services/shift/work';
 import { EmployeeProfile, WorkSession } from '../../types/delegate';
 
@@ -38,6 +39,17 @@ export function useShiftWorkflow(
   const isTakingPhotoRef = useRef(false);
   const lastFetchedBikeRef = useRef<string>('');
   const bikeFetchSeqRef = useRef(0);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const forceRefreshKmRef = useRef(false);
+
+  // Re-fetch fresh odometer & oil status whenever user pulls to refresh
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('AAMS_REFRESH_OIL_STATUS', () => {
+      forceRefreshKmRef.current = true;
+      setRefreshTick((t) => t + 1);
+    });
+    return () => sub.remove();
+  }, []);
 
   // Shift Inputs (End)
   const [endKm, setEndKm] = useState('');
@@ -76,11 +88,13 @@ export function useShiftWorkflow(
     }
 
     const currentSeq = ++bikeFetchSeqRef.current;
+    const shouldForceRefresh = forceRefreshKmRef.current || currentTab === 'shift';
+    forceRefreshKmRef.current = false;
     let cancelled = false;
 
     (async () => {
       try {
-        const res = await workApi.getLastKM(employee.id, bike);
+        const res = await workApi.getLastKM(employee.id, bike, shouldForceRefresh);
         if (cancelled || bikeFetchSeqRef.current !== currentSeq) return;
 
         lastFetchedBikeRef.current = bike;
@@ -119,7 +133,7 @@ export function useShiftWorkflow(
     return () => {
       cancelled = true;
     };
-  }, [enteredMotorcycle, activeSession, employee?.id, employee?.motorcycle_number, currentTab]);
+  }, [enteredMotorcycle, activeSession, employee?.id, employee?.motorcycle_number, currentTab, refreshTick]);
 
   // Check broken odometer and registration image for active session (End Shift)
   useEffect(() => {
