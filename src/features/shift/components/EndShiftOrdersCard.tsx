@@ -36,7 +36,6 @@ interface EndShiftOrdersCardProps {
   appOrders: Record<string, string>;
   setAppOrders?: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   ordersInputRef: React.RefObject<any>;
-  fuelInputRef: React.RefObject<any>;
   ordersCardYRef: React.MutableRefObject<number>;
   onScrollToInput?: (yOffset: number) => void;
   colors: ThemeColors;
@@ -53,7 +52,6 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
   appOrders,
   setAppOrders,
   ordersInputRef,
-  fuelInputRef,
   ordersCardYRef,
   onScrollToInput,
   colors,
@@ -93,62 +91,59 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
 
   const iconInk = isDarkMode ? '#f5f5f5' : '#212121';
   const purpleIconBg = isDarkMode ? 'rgba(139, 92, 246, 0.18)' : '#ede9fe';
+  const tileBg = isDarkMode ? 'rgba(255, 255, 255, 0.035)' : '#f8fafc';
   const rowDir = isRTL ? 'row-reverse' : 'row';
 
-  const renderAccountHeader = (app: AssignedAppEntry) => {
+  const renderAccountRow = (app: AssignedAppEntry) => {
     const meta = getAppDisplayMeta(app.app_type, lang);
     const ident = resolveIdentifier(app);
     const personPhoto = formatImageUrl(ident?.image_url);
-    const displayName = (ident?.name || '').trim() || meta.label;
+    const displayName = (ident?.name || '').trim() || (app.app_id ? `#${app.app_id}` : '');
 
     return (
       <View style={[local.accountRow, { flexDirection: rowDir }]}>
-        <View style={[local.accountMain, { flexDirection: rowDir }]}>
-          <View style={local.avatarWrap}>
-            <View
-              style={[
-                local.avatarCircle,
-                {
-                  backgroundColor: isDarkMode ? `${meta.color}26` : `${meta.color}18`,
-                  borderColor: `${meta.color}55`,
-                },
-              ]}
-            >
-              {personPhoto ? (
-                <Image source={{ uri: personPhoto }} style={local.avatarImg} resizeMode="cover" />
-              ) : (
-                <Ionicons name="person" size={20} color={meta.color} />
-              )}
-            </View>
-            <View
-              style={[
-                local.platformMiniBadge,
-                { backgroundColor: colors.card, borderColor: `${meta.color}65` },
-                isRTL ? { left: -3 } : { right: -3 },
-              ]}
-            >
-              <Image
-                source={getPlatformLogo(app.app_type)}
-                style={local.platformMiniLogo}
-                resizeMode="cover"
-              />
-            </View>
+        <View style={local.avatarWrap}>
+          <View
+            style={[
+              local.avatarCircle,
+              {
+                backgroundColor: isDarkMode ? 'rgba(255,255,255,0.07)' : '#e2e8f0',
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            {personPhoto ? (
+              <Image source={{ uri: personPhoto }} style={local.avatarImg} resizeMode="cover" />
+            ) : (
+              <Ionicons name="person" size={19} color={colors.textSecondary} />
+            )}
           </View>
-
-          <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
-            <Text
-              style={[local.identName, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
-              numberOfLines={1}
-            >
-              {displayName}
-            </Text>
-            <View style={[local.appSubRow, { flexDirection: rowDir }]}>
-              <View style={[local.appPill, { backgroundColor: `${meta.color}1c` }]}>
-                <Text style={[local.appPillText, { color: meta.color }]}>{meta.label}</Text>
-              </View>
-            </View>
+          <View
+            style={[
+              local.platformBadge,
+              { backgroundColor: colors.card, borderColor: colors.border },
+              isRTL ? { left: -3 } : { right: -3 },
+            ]}
+          >
+            <Image
+              source={getPlatformLogo(app.app_type)}
+              style={local.platformLogo}
+              resizeMode="cover"
+            />
           </View>
         </View>
+
+        {displayName ? (
+          <Text
+            style={[
+              local.identName,
+              { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
+            ]}
+            numberOfLines={1}
+          >
+            {displayName}
+          </Text>
+        ) : null}
       </View>
     );
   };
@@ -173,43 +168,57 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
       </View>
 
       {assignedApps.length > 1 ? (
-        <View style={{ gap: 14 }}>
+        <View style={{ gap: 12 }}>
           {assignedApps.map((app, idx) => {
-            const meta = getAppDisplayMeta(app.app_type, lang);
             const val = appOrders[app.app_type] || '';
             return (
-              <View key={app.app_type} style={{ gap: 8 }}>
-                {renderAccountHeader(app)}
+              <View
+                key={app.app_type}
+                style={[
+                  local.appTile,
+                  {
+                    backgroundColor: tileBg,
+                    borderColor: val ? colors.primary + '66' : colors.border,
+                  },
+                ]}
+              >
+                {renderAccountRow(app)}
                 <View
                   style={[
                     styles.modernInputBox,
                     {
-                      backgroundColor: colors.inputBg,
-                      borderColor: val ? meta.color : colors.inputBorder,
+                      backgroundColor: colors.card,
+                      borderColor: val ? colors.primary : colors.inputBorder,
                       flexDirection: rowDir,
                     },
                   ]}
                 >
                   <TextInput
                     ref={idx === 0 ? ordersInputRef : undefined}
-                    style={[styles.modernTextInput, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
-                    placeholder={lang === 'en' ? `Enter ${meta.label} orders...` : `أدخل طلبات ${meta.label}...`}
+                    style={[
+                      styles.modernTextInput,
+                      { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
+                    ]}
+                    placeholder={t.ordersCountPlaceholder || 'عدد الطلبات'}
                     placeholderTextColor="#94a3b8"
                     value={val}
                     onChangeText={(raw) => {
                       const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-                      const clean = raw.replace(/[٠-٩]/g, (w) => `${arabicDigits.indexOf(w)}`).replace(/[^0-9]/g, '');
+                      const clean = raw
+                        .replace(/[٠-٩]/g, (w) => `${arabicDigits.indexOf(w)}`)
+                        .replace(/[^0-9]/g, '');
                       setAppOrders?.((prev) => ({ ...prev, [app.app_type]: clean }));
                     }}
                     keyboardType="numeric"
-                    returnKeyType="next"
-                    onSubmitEditing={() => {
-                      if (idx === assignedApps.length - 1) fuelInputRef.current?.focus?.();
-                    }}
-                    onFocus={() => onScrollToInput?.(Math.max(0, ordersCardYRef.current + idx * 96 - 20))}
+                    returnKeyType={idx === assignedApps.length - 1 ? 'done' : 'next'}
+                    onFocus={() =>
+                      onScrollToInput?.(Math.max(0, ordersCardYRef.current + idx * 116 - 20))
+                    }
                   />
-                  <View style={[styles.unitBadge, { backgroundColor: `${meta.color}20` }]}>
-                    <Text style={[styles.unitBadgeText, { color: meta.color }]}>{t.ordersUnit || 'طلب'}</Text>
+                  <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
+                    <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>
+                      {t.ordersUnit || 'طلب'}
+                    </Text>
                   </View>
                 </View>
               </View>
@@ -218,22 +227,35 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
         </View>
       ) : (
         <View style={{ gap: 10 }}>
-          {assignedApps.length === 1 ? renderAccountHeader(assignedApps[0]) : null}
-          <View style={[styles.modernInputBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, flexDirection: rowDir }]}>
+          {assignedApps.length === 1 ? renderAccountRow(assignedApps[0]) : null}
+          <View
+            style={[
+              styles.modernInputBox,
+              {
+                backgroundColor: colors.inputBg,
+                borderColor: colors.inputBorder,
+                flexDirection: rowDir,
+              },
+            ]}
+          >
             <TextInput
               ref={ordersInputRef}
-              style={[styles.modernTextInput, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
+              style={[
+                styles.modernTextInput,
+                { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
+              ]}
               placeholder={t.ordersCountPlaceholder || 'عدد طلباتك'}
               placeholderTextColor="#94a3b8"
               value={ordersCount}
               onChangeText={setOrdersCount}
               keyboardType="numeric"
-              returnKeyType="next"
-              onSubmitEditing={() => fuelInputRef.current?.focus?.()}
+              returnKeyType="done"
               onFocus={() => onScrollToInput?.(-1)}
             />
             <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
-              <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>{t.ordersUnit || 'طلب'}</Text>
+              <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>
+                {t.ordersUnit || 'طلب'}
+              </Text>
             </View>
           </View>
         </View>
@@ -243,20 +265,35 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
 };
 
 const local = StyleSheet.create({
-  accountRow: { alignItems: 'center', justifyContent: 'space-between' },
-  accountMain: { flex: 1, alignItems: 'center', gap: 10 },
-  avatarWrap: { position: 'relative', width: 42, height: 42 },
+  appTile: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 12,
+    gap: 10,
+  },
+  accountRow: {
+    alignItems: 'center',
+    gap: 11,
+  },
+  avatarWrap: {
+    position: 'relative',
+    width: 40,
+    height: 40,
+  },
   avatarCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    borderWidth: 1.5,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  avatarImg: { width: '100%', height: '100%' },
-  platformMiniBadge: {
+  avatarImg: {
+    width: '100%',
+    height: '100%',
+  },
+  platformBadge: {
     position: 'absolute',
     bottom: -2,
     width: 19,
@@ -267,9 +304,14 @@ const local = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  platformMiniLogo: { width: 15, height: 15, borderRadius: 4 },
-  identName: { fontSize: 13.5, fontWeight: '800' },
-  appSubRow: { alignItems: 'center', marginTop: 2 },
-  appPill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  appPillText: { fontSize: 10.5, fontWeight: '800' },
+  platformLogo: {
+    width: 15,
+    height: 15,
+    borderRadius: 4,
+  },
+  identName: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '800',
+  },
 });
