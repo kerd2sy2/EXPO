@@ -144,7 +144,7 @@ export const ShiftMultiAppOrdersRow: React.FC<ShiftMultiAppOrdersRowProps> = ({
   isRTL,
   lang,
 }) => {
-  if (apps.length < 2) return null;
+  if (apps.length === 0) return null;
   const rowDir = isRTL ? 'row-reverse' : 'row';
   const sumOrders = totalOrders > 0 ? totalOrders : apps.reduce((s, a) => s + a.orders, 0);
 
@@ -172,21 +172,23 @@ export const ShiftMultiAppOrdersRow: React.FC<ShiftMultiAppOrdersRowProps> = ({
         </View>
       ))}
 
-      <View
-        style={[
-          styles.totalChip,
-          {
-            flexDirection: rowDir,
-            backgroundColor: isDarkMode ? 'rgba(225, 82, 0, 0.18)' : '#fff7ed',
-            borderColor: isDarkMode ? 'rgba(225, 82, 0, 0.45)' : '#fed7aa',
-          },
-        ]}
-      >
-        <Text style={[styles.totalLbl, { color: isDarkMode ? '#fdba74' : '#9a3412' }]}>
-          {TOTAL_LABEL[lang] || TOTAL_LABEL.ar}
-        </Text>
-        <Text style={[styles.totalCount, { color: '#ea580c' }]}>{sumOrders}</Text>
-      </View>
+      {apps.length >= 2 ? (
+        <View
+          style={[
+            styles.totalChip,
+            {
+              flexDirection: rowDir,
+              backgroundColor: isDarkMode ? 'rgba(225, 82, 0, 0.18)' : '#fff7ed',
+              borderColor: isDarkMode ? 'rgba(225, 82, 0, 0.45)' : '#fed7aa',
+            },
+          ]}
+        >
+          <Text style={[styles.totalLbl, { color: isDarkMode ? '#fdba74' : '#9a3412' }]}>
+            {TOTAL_LABEL[lang] || TOTAL_LABEL.ar}
+          </Text>
+          <Text style={[styles.totalCount, { color: '#ea580c' }]}>{sumOrders}</Text>
+        </View>
+      ) : null}
     </View>
   );
 };

@@ -15,7 +15,6 @@ import { MonthGroup } from './historyHelpers';
 import { historyStyles as styles } from './historyStyles';
 import {
   resolveShiftApps,
-  ShiftHeaderAppBadge,
   ShiftMultiAppOrdersRow,
 } from './ShiftAppBadges';
 
@@ -300,10 +299,7 @@ export const HistoryMonthShiftsView: React.FC<HistoryMonthShiftsViewProps> = ({
                       </View>
                     </View>
 
-                    <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 6 }}>
-                      <ShiftHeaderAppBadge apps={shiftApps} isDarkMode={isDarkMode} isRTL={isRTL} />
-                      <View style={[local.statusDot, { backgroundColor: dotColor }]} />
-                    </View>
+                    <View style={[local.statusDot, { backgroundColor: dotColor }]} />
                   </View>
 
                   <ShiftMultiAppOrdersRow
@@ -316,32 +312,6 @@ export const HistoryMonthShiftsView: React.FC<HistoryMonthShiftsViewProps> = ({
                   />
 
                   {renderMetricsStrip(session.orders_count || 0, distance, session.fuel_cost || 0)}
-
-                  {session.is_edited_by_supervisor && (
-                    <View
-                      style={[
-                        local.editNotice,
-                        {
-                          backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.12)' : '#fef3c7',
-                          flexDirection: rowDir,
-                        },
-                      ]}
-                    >
-                      <MaterialCommunityIcons name="shield-check-outline" size={14} color="#d97706" />
-                      <Text
-                        style={[
-                          local.editNoticeText,
-                          { color: isDarkMode ? '#fbbf24' : '#92400e', textAlign: alignTxt },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {(
-                          t.supervisorModifiedNotice ||
-                          'قام المشرف ({name}) بتعديل واعتماد البيانات'
-                        ).replace('{name}', session.edited_by_name || (lang === 'ar' ? 'المشرف' : 'Supervisor'))}
-                      </Text>
-                    </View>
-                  )}
                 </TouchableOpacity>
               </ModuleErrorBoundary>
             );

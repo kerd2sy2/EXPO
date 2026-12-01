@@ -96,37 +96,6 @@ export const ShiftDetailsBody: React.FC<ShiftDetailsBodyProps> = ({
         </View>
       </ModuleErrorBoundary>
 
-      {(session.is_edited_by_supervisor || session.review_notes) && (
-        <View
-          style={[
-            styles.supervisorBox,
-            {
-              backgroundColor: isDarkMode ? 'rgba(245, 158, 11, 0.12)' : '#fef3c7',
-              borderColor: isDarkMode ? 'rgba(245, 158, 11, 0.3)' : '#fcd34d',
-            },
-          ]}
-        >
-          <View style={[styles.supervisorHeader, { flexDirection: rowDir }]}>
-            <MaterialCommunityIcons name="shield-account" size={18} color="#d97706" />
-            <Text style={[styles.supervisorTitle, { color: isDarkMode ? '#fbbf24' : '#92400e' }]}>
-              {(t.supervisorModifiedNotice || 'تم التعديل بواسطة المشرف ({name})').replace('{name}', supervisorName)}
-            </Text>
-          </View>
-
-          {session.original_orders_count ? (
-            <Text style={[styles.supervisorSubText, { color: isDarkMode ? '#fde68a' : '#b45309', textAlign: isRTL ? 'right' : 'left' }]}>
-              {`${t.originalOrdersLabel || 'الطلبات المدخلة'}: ${session.original_orders_count}  ${isRTL ? '←' : '→'}  ${t.approvedOrders || 'المعتمدة'}: ${session.orders_count}`}
-            </Text>
-          ) : null}
-
-          {session.review_notes ? (
-            <Text style={[styles.supervisorNotes, { color: isDarkMode ? '#fef3c7' : '#78350f', textAlign: isRTL ? 'right' : 'left' }]}>
-              {session.review_notes}
-            </Text>
-          ) : null}
-        </View>
-      )}
-
       {(startKmPhotoUrl || endKmPhotoUrl) && (
         <ModuleErrorBoundary moduleName="ShiftDetailsPhotos" colors={colors}>
           <View style={styles.photosSection}>
