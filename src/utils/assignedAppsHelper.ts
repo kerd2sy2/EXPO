@@ -49,14 +49,14 @@ export function getAppDisplayMeta(appKey: string, lang: Language = 'ar'): {
   if (norm === 'keeta') {
     return {
       label: lang === 'en' ? 'Keeta' : lang === 'ur' ? 'کیٹا' : lang === 'bn' ? 'কিটা' : 'كيتا',
-      color: '#eab308',
+      color: '#00B884',
       icon: 'flash-outline',
     };
   }
   if (norm === 'ninja') {
     return {
       label: lang === 'en' ? 'Ninja' : lang === 'ur' ? 'ننجا' : lang === 'bn' ? 'নিনজা' : 'نينجا',
-      color: '#7c3aed',
+      color: '#00C2C7',
       icon: 'rocket-outline',
     };
   }
@@ -70,7 +70,7 @@ export function getAppDisplayMeta(appKey: string, lang: Language = 'ar'): {
             : lang === 'bn'
               ? 'হাঙ্গারস্টেশন'
               : 'هنجر',
-      color: '#f59e0b',
+      color: '#B45309',
       icon: 'fast-food-outline',
     };
   }

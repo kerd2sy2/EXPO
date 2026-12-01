@@ -66,7 +66,13 @@ export const HomeTargetAndCelebration: React.FC<HomeTargetAndCelebrationProps> =
           targetProgressPct > 0 ? Math.min(100, Math.max(2, targetProgressPct)) : 0;
 
         return (
-          <View style={styles.targetCardInner}>
+          <View
+            style={[
+              styles.unifiedSummaryCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <View style={styles.targetCardInner}>
             {/* Header: Tinted Icon + Title + Target Ratio */}
             <View style={[styles.targetCardHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
               <View style={[styles.targetTitleGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
@@ -156,6 +162,7 @@ export const HomeTargetAndCelebration: React.FC<HomeTargetAndCelebrationProps> =
               <Text style={[styles.targetEndPct, { color: progressColor }]} numberOfLines={1}>
                 {targetProgressPct}%
               </Text>
+            </View>
             </View>
           </View>
         );

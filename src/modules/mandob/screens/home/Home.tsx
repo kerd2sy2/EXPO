@@ -129,28 +129,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
 
   return (
     <View style={styles.tabContainer}>
-      {/* 1. Monthly Target */}
-      <View
-        style={[
-          styles.unifiedSummaryCard,
-          { backgroundColor: colors.card, borderColor: colors.border },
-        ]}
-      >
-        <HomeTargetAndCelebration
-          totalApprovedOrdersCount={totalApprovedOrdersCount}
-          monthlyTarget={monthlyTarget}
-          isTargetAchieved={isTargetAchieved}
-          targetProgressPct={targetProgressPct}
-          remainingOrdersToTarget={remainingOrdersToTarget}
-          perAppTargets={perAppTargets}
-          setParentScrollEnabled={setParentScrollEnabled}
-          colors={colors}
-          isDarkMode={isDarkMode}
-          isRTL={isRTL}
-          t={t}
-          onShowCelebration={onShowCelebration}
-        />
-      </View>
+      {/* 1. Monthly Target (Single-app renders inside unifiedSummaryCard; Multi-app renders standalone swipe deck) */}
+      <HomeTargetAndCelebration
+        totalApprovedOrdersCount={totalApprovedOrdersCount}
+        monthlyTarget={monthlyTarget}
+        isTargetAchieved={isTargetAchieved}
+        targetProgressPct={targetProgressPct}
+        remainingOrdersToTarget={remainingOrdersToTarget}
+        perAppTargets={perAppTargets}
+        setParentScrollEnabled={setParentScrollEnabled}
+        colors={colors}
+        isDarkMode={isDarkMode}
+        isRTL={isRTL}
+        t={t}
+        onShowCelebration={onShowCelebration}
+      />
 
       {/* 2. Working Days & Expected Salary */}
       <HomeKpiStatsGrid
