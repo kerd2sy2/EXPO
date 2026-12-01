@@ -2,7 +2,7 @@ import { useRef, useEffect } from 'react';
 import { AppState } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
-import { TabType } from '../../../types/delegate';
+import { TabType, WorkSession } from '../../../types/delegate';
 import { workApi } from '../../../services/shift/work';
 import { getCurrentMonthInfo } from '../../../screens/history/History';
 import { shiftSessionService } from '../services/shiftSessionService';
@@ -316,26 +316,44 @@ export function useShiftController(params: UseShiftControllerParams) {
     const notesSnapshot = startNotes;
     const localId = `local_${Date.now()}`;
 
-    // 1. Instant local optimistic session & UI transition (< 50ms) — zero server wait!
-    const optimisticSession = await shiftSessionService.confirmShiftStarted(
-      {
-        id: localId,
-        employee_id: employee.id,
-        motorcycle_number: savedMoto,
-        start_km: startVal,
-        start_time: new Date().toISOString(),
-        start_km_image: photoUri || undefined,
-        status: 'ACTIVE',
-      },
+    const optimisticSession: WorkSession = {
+      id: localId,
+      employee_id: employee.id,
+      motorcycle_number: savedMoto,
+      start_km: startVal,
+      end_km: 0,
+      distance: 0,
+      orders_count: 0,
+      fuel_cost: 0,
+      start_time: new Date().toISOString(),
+      end_time: null,
+      start_km_image: photoUri || undefined,
+      status: 'ACTIVE',
+    };
+
+    // 1. Batch tab navigation + state updates synchronously in ONE render frame
+    //    so ShiftScreen never flashes the End Shift screen before navigating to Home.
+    mainScrollRef.current?.scrollTo({ y: 0, animated: false });
+    setCurrentTab('home');
+    setActiveSession(optimisticSession);
+    setIsSessionSyncing(false);
+    setSubmitting(false);
+    setStartKm('');
+    startKmImageRef.current = null;
+    setStartKmImage(null);
+    startPlateImageRef.current = null;
+    setStartPlateImage(null);
+    setIsPlateConfirmed(false);
+    setStartNotes('');
+    setAutoKmFetched(false);
+
+    // 2. Persist optimistic session & START op to local FIFO queue in background
+    await shiftSessionService.confirmShiftStarted(
+      optimisticSession,
       employee.id,
       savedMoto,
       startVal
     );
-    setActiveSession(optimisticSession);
-    setIsSessionSyncing(false);
-    setSubmitting(false);
-
-    // 2. Persist START op to local FIFO queue & fire background sync
     await shiftSyncQueue.enqueueStart(
       {
         employee_id: employee.id,
@@ -347,18 +365,6 @@ export function useShiftController(params: UseShiftControllerParams) {
       },
       localId
     );
-
-    setStartKm('');
-    startKmImageRef.current = null;
-    setStartKmImage(null);
-    startPlateImageRef.current = null;
-    setStartPlateImage(null);
-    setIsPlateConfirmed(false);
-    setStartNotes('');
-    setAutoKmFetched(false);
-
-    mainScrollRef.current?.scrollTo({ y: 0, animated: false });
-    setCurrentTab('home');
   };
 
   const handleStartShift = async () => {

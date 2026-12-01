@@ -105,13 +105,27 @@ export function buildShiftEndActions({
     const empId = employee.id;
     const notesSnapshot = endNotes;
 
-    // 1. Instant local confirmation & UI transition (< 50ms) — zero server wait!
-    await shiftSessionService.confirmShiftEnded();
+    // 1. Batch tab navigation + state updates synchronously in ONE render frame
+    //    so ShiftScreen never flashes the Start Shift screen before navigating to History.
+    const currentMonth = getCurrentMonthInfo(lang);
+    setSelectedHistoryMonthKey(currentMonth.key);
+    setSelectedHistoryMonthLabel(currentMonth.label);
+    mainScrollRef.current?.scrollTo({ y: 0, animated: false });
+    setCurrentTab('history');
     setActiveSession(null);
     setIsSessionSyncing(false);
     setSubmitting(false);
+    setActiveBikeRegistrationImage(null);
+    setEndKm('');
+    endKmImageRef.current = null;
+    setEndKmImage(null);
+    setOrdersCount('');
+    setAppOrders({});
+    setFuelCost('');
+    setEndNotes('');
 
-    // 2. Persist END operation to local FIFO queue & trigger background sync
+    // 2. Persist session end & END op to local FIFO queue & trigger background sync
+    await shiftSessionService.confirmShiftEnded();
     await shiftSyncQueue.enqueueEnd({
       employee_id: empId,
       end_km: endVal,
@@ -121,21 +135,6 @@ export function buildShiftEndActions({
       end_km_image: savedPhoto,
       notes: notesSnapshot,
     });
-
-    const currentMonth = getCurrentMonthInfo(lang);
-    setSelectedHistoryMonthKey(currentMonth.key);
-    setSelectedHistoryMonthLabel(currentMonth.label);
-    mainScrollRef.current?.scrollTo({ y: 0, animated: false });
-    setCurrentTab('history');
-
-    setActiveBikeRegistrationImage(null);
-    setEndKm('');
-    endKmImageRef.current = null;
-    setEndKmImage(null);
-    setOrdersCount('');
-    setAppOrders({});
-    setFuelCost('');
-    setEndNotes('');
 
     // Background profile refresh (non-blocking)
     workApi
