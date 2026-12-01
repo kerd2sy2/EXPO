@@ -169,11 +169,11 @@ export const TargetDataListView: React.FC<TargetDataListViewProps> = ({
                             source={
                               platform === 'ninja'
                                 ? require('../../../../../assets/images/platforms/ninja.png')
-                                : platform === 'toyou'
-                                ? require('../../../../../assets/images/platforms/toyou.png')
+                                : platform === 'hunger' || platform === 'hungerstation'
+                                ? require('../../../../../assets/images/platforms/HungerStation.png')
                                 : require('../../../../../assets/images/platforms/keeta.png')
                             }
-                            style={platform === 'ninja' ? styles.identNinjaAvatarImg : platform === 'toyou' ? styles.identToyouAvatarImg : styles.identKeetaAvatarImg}
+                            style={platform === 'ninja' ? styles.identNinjaAvatarImg : styles.identKeetaAvatarImg}
                             resizeMode={platform === 'keeta' ? 'cover' : 'contain'}
                           />
                         </View>

@@ -5,7 +5,7 @@ export const ARABIC_WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثا�
 
 const NINJA_LOGO = require('../../../../../assets/images/platforms/ninja.png');
 const KEETA_LOGO = require('../../../../../assets/images/platforms/keeta.png');
-const TOYOU_LOGO = require('../../../../../assets/images/platforms/toyou.png');
+const HUNGER_LOGO = require('../../../../../assets/images/platforms/HungerStation.png');
 
 export function calculateDriverMetrics(
   driver: DriverPerformance | null,
@@ -121,11 +121,11 @@ export function getDriverAppMeta(text: string, isDarkMode: boolean, colors: any)
       avatarBg: '#fef08a', resizeMode: 'cover' as const,
     };
   }
-  if (lower.includes('تويو') || lower.includes('toyou')) {
+  if (lower.includes('هنجر') || lower.includes('hunger')) {
     return {
-      logo: TOYOU_LOGO, appName: 'تويو',
-      bg: isDarkMode ? '#0c1e33' : '#f0fdfa', border: isDarkMode ? '#ea580c' : '#bae6fd',
-      text: isDarkMode ? '#fb923c' : '#c2410c', tagBg: '#ea580c', tagText: '#ffffff',
+      logo: HUNGER_LOGO, appName: 'هنقرستيشن',
+      bg: isDarkMode ? '#2d1a04' : '#fffbeb', border: isDarkMode ? '#f59e0b' : '#fde68a',
+      text: isDarkMode ? '#fbbf24' : '#92400e', tagBg: '#f59e0b', tagText: '#ffffff',
       avatarBg: '#ffffff', resizeMode: 'contain' as const,
     };
   }

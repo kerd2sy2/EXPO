@@ -162,11 +162,11 @@ export const IdentifierDetailsModal: React.FC<IdentifierDetailsModalProps> = ({
                     source={
                       platform === 'ninja'
                         ? require('../../../../../assets/images/platforms/ninja.png')
-                        : platform === 'toyou'
-                        ? require('../../../../../assets/images/platforms/toyou.png')
+                        : String(platform).includes('hunger')
+                        ? require('../../../../../assets/images/platforms/HungerStation.png')
                         : require('../../../../../assets/images/platforms/keeta.png')
                     }
-                    style={platform === 'ninja' ? styles.ninjaAvatarImg : platform === 'toyou' ? styles.toyouAvatarImg : styles.keetaAvatarImg}
+                    style={platform === 'ninja' ? styles.ninjaAvatarImg : styles.keetaAvatarImg}
                     resizeMode={platform === 'keeta' ? 'cover' : 'contain'}
                   />
                 </View>

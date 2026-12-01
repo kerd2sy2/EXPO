@@ -12,7 +12,7 @@ export const APP_IMAGES = {
   platforms: {
     keeta: require('../../assets/images/platforms/keeta.png'),
     ninja: require('../../assets/images/platforms/ninja.png'),
-    toyou: require('../../assets/images/platforms/toyou.png'),
+    hunger: require('../../assets/images/platforms/HungerStation.png'),
   },
   symbols: {
     saudiRiyal: require('../../assets/images/symbols/saudi_riyal.webp'),
