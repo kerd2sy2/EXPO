@@ -47,12 +47,26 @@ export interface PickDocResult {
 }
 
 /**
+ * Normalizes any raw phone string into a local Saudi mobile format (05XXXXXXXX).
+ */
+function normalizeSaudiPhone(rawNumber: string): string {
+  let cleaned = toEnglishDigits(String(rawNumber)).replace(/[^\d+]/g, '');
+  if (cleaned.startsWith('+966')) cleaned = '0' + cleaned.slice(4);
+  else if (cleaned.startsWith('00966')) cleaned = '0' + cleaned.slice(5);
+  else if (cleaned.startsWith('966') && cleaned.length >= 12) cleaned = '0' + cleaned.slice(3);
+  else if (cleaned.startsWith('5') && cleaned.length === 9) cleaned = '0' + cleaned;
+  return cleaned.replace(/[^\d]/g, '');
+}
+
+/**
  * Opens the native contact picker and returns a normalized Saudi mobile number (or null).
+ * Uses the expo-contacts SDK 58 API (`Contact.presentPicker`) — the legacy root
+ * `presentContactPickerAsync` throws at runtime in SDK 58.
  */
 export async function pickContactPhoneNumber(): Promise<string | null> {
   try {
     const Contacts = require('expo-contacts');
-    if (!Contacts) throw new Error('UNAVAILABLE');
+    if (!Contacts?.Contact?.presentPicker) throw new Error('UNAVAILABLE');
 
     const perm = await Contacts.requestPermissionsAsync();
     if (perm.status !== 'granted') {
@@ -64,24 +78,25 @@ export async function pickContactPhoneNumber(): Promise<string | null> {
       return null;
     }
 
-    if (typeof Contacts.presentContactPickerAsync === 'function') {
-      const contact = await Contacts.presentContactPickerAsync();
-      const rawNumber = contact?.phoneNumbers?.[0]?.number;
-      if (!rawNumber) return null;
-      let cleaned = toEnglishDigits(String(rawNumber)).replace(/[^\d+]/g, '');
-      if (cleaned.startsWith('+966')) cleaned = '0' + cleaned.slice(4);
-      else if (cleaned.startsWith('00966')) cleaned = '0' + cleaned.slice(5);
-      else if (cleaned.startsWith('966') && cleaned.length >= 12) cleaned = '0' + cleaned.slice(3);
-      cleaned = cleaned.replace(/[^\d]/g, '');
-      return cleaned || null;
+    const contact = await Contacts.Contact.presentPicker();
+    if (!contact) return null; // user cancelled
+
+    const phones: Array<{ number?: string }> = (await contact.getPhones().catch(() => [])) || [];
+    const numbers = phones
+      .map((p) => normalizeSaudiPhone(p?.number || ''))
+      .filter((n) => n.length > 0);
+
+    if (numbers.length === 0) {
+      showBottomAlert({
+        type: 'warning',
+        title: 'لا يوجد رقم',
+        message: 'جهة الاتصال المختارة لا تحتوي على رقم جوال.',
+      });
+      return null;
     }
 
-    showBottomAlert({
-      type: 'warning',
-      title: 'غير مدعوم في هذا الإصدار',
-      message: 'يرجى تحديث التطبيق لاستخدام اختيار الرقم من جهات الاتصال.',
-    });
-    return null;
+    // Prefer a Saudi mobile number (05XXXXXXXX) when the contact has several numbers
+    return numbers.find((n) => /^05\d{8}$/.test(n)) || numbers[0];
   } catch {
     showBottomAlert({
       type: 'warning',
