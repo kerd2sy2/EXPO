@@ -394,7 +394,7 @@ export const AhdaProfileScreen: React.FC<AhdaProfileScreenProps> = ({
                     },
                   ]}
                 >
-                  <Text style={[styles.pillTagText, { color: colors.textSecondary }]}>v1.0.0</Text>
+                  <Text style={[styles.pillTagText, { color: colors.textSecondary }]}>v3.0.0</Text>
                 </View>
                 <Ionicons name="chevron-back" size={16} color={colors.textSecondary} />
               </View>

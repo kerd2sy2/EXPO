@@ -6,6 +6,13 @@ import { shiftSessionService } from './shiftSessionService';
 
 const QUEUE_STORAGE_KEY = '@aams_shift_sync_queue_v1';
 const RETRY_DELAYS_MS = [3000, 8000, 20000, 45000];
+// Android AsyncStorage uses SQLite CursorWindow (2MB hard row limit).
+// Keep persisted queue strictly under 350KB and keep full base64 photos in memory for immediate upload.
+const MAX_PERSISTED_QUEUE_BYTES = 350_000;
+const inMemoryOpImages = new Map<
+  string,
+  { start_km_image?: string; start_plate_image?: string; end_km_image?: string }
+>();
 
 export interface QueuedStartPayload {
   employee_id: string;
@@ -53,6 +60,31 @@ let isFlushing = false;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let callbacks: ShiftSyncCallbacks = {};
 
+function stripDataUri(val?: string): string | undefined {
+  if (!val || typeof val !== 'string') return undefined;
+  return val.startsWith('data:') ? undefined : val;
+}
+
+function compactOpForStorage(op: QueuedShiftOp): QueuedShiftOp {
+  if (op.type === 'START') {
+    return {
+      ...op,
+      payload: {
+        ...op.payload,
+        start_km_image: stripDataUri(op.payload.start_km_image),
+        start_plate_image: stripDataUri(op.payload.start_plate_image),
+      },
+    };
+  }
+  return {
+    ...op,
+    payload: {
+      ...op.payload,
+      end_km_image: stripDataUri(op.payload.end_km_image),
+    },
+  };
+}
+
 async function readQueue(): Promise<QueuedShiftOp[]> {
   try {
     const raw = await AsyncStorage.getItem(QUEUE_STORAGE_KEY);
@@ -60,6 +92,8 @@ async function readQueue(): Promise<QueuedShiftOp[]> {
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as QueuedShiftOp[]) : [];
   } catch {
+    // Self-heal corrupted or oversized Android SQLite CursorWindow row
+    AsyncStorage.removeItem(QUEUE_STORAGE_KEY).catch(() => {});
     return [];
   }
 }
@@ -68,11 +102,20 @@ async function writeQueue(queue: QueuedShiftOp[]): Promise<void> {
   try {
     if (queue.length === 0) {
       await AsyncStorage.removeItem(QUEUE_STORAGE_KEY);
-    } else {
-      await AsyncStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(queue));
+      return;
     }
+    let serialized = JSON.stringify(queue);
+    if (serialized.length > MAX_PERSISTED_QUEUE_BYTES) {
+      serialized = JSON.stringify(queue.map(compactOpForStorage));
+    }
+    await AsyncStorage.setItem(QUEUE_STORAGE_KEY, serialized);
   } catch {
-    // Non-blocking persistence
+    // Fallback: persist compact ops without large base64 payloads so shift never gets lost
+    try {
+      await AsyncStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(queue.map(compactOpForStorage)));
+    } catch {
+      // Non-blocking persistence
+    }
   }
 }
 
@@ -124,8 +167,13 @@ export const shiftSyncQueue = {
 
   async enqueueStart(payload: QueuedStartPayload, localSessionId: string): Promise<void> {
     const q = await readQueue();
+    const id = `op_start_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    inMemoryOpImages.set(id, {
+      start_km_image: payload.start_km_image,
+      start_plate_image: payload.start_plate_image,
+    });
     q.push({
-      id: `op_start_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      id,
       type: 'START',
       createdAt: Date.now(),
       attempts: 0,
@@ -141,8 +189,12 @@ export const shiftSyncQueue = {
 
   async enqueueEnd(payload: QueuedEndPayload): Promise<void> {
     const q = await readQueue();
+    const id = `op_end_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    inMemoryOpImages.set(id, {
+      end_km_image: payload.end_km_image,
+    });
     q.push({
-      id: `op_end_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      id,
       type: 'END',
       createdAt: Date.now(),
       attempts: 0,
@@ -165,30 +217,43 @@ export const shiftSyncQueue = {
         if (q.length === 0) break;
 
         const head = q[0];
+        const memImgs = inMemoryOpImages.get(head.id);
         try {
           if (head.type === 'START') {
-            const serverSession = await workApi.startShift(head.payload);
+            const startPayload: QueuedStartPayload = {
+              ...head.payload,
+              start_km_image: memImgs?.start_km_image ?? head.payload.start_km_image,
+              start_plate_image: memImgs?.start_plate_image ?? head.payload.start_plate_image,
+            };
+            const serverSession = await workApi.startShift(startPayload);
             const confirmed = await shiftSessionService.confirmShiftStarted(
               serverSession,
-              head.payload.employee_id,
-              head.payload.motorcycle_number,
-              head.payload.start_km
+              startPayload.employee_id,
+              startPayload.motorcycle_number,
+              startPayload.start_km
             );
             // Remove head from queue
+            inMemoryOpImages.delete(head.id);
             const latest = await readQueue();
             await writeQueue(latest.filter((op) => op.id !== head.id));
             callbacks.onStartSynced?.(confirmed);
           } else {
-            await workApi.endShift(head.payload);
+            const endPayload: QueuedEndPayload = {
+              ...head.payload,
+              end_km_image: memImgs?.end_km_image ?? head.payload.end_km_image,
+            };
+            await workApi.endShift(endPayload);
+            inMemoryOpImages.delete(head.id);
             const latest = await readQueue();
             await writeQueue(latest.filter((op) => op.id !== head.id));
-            callbacks.onEndSynced?.(head.payload.employee_id);
+            callbacks.onEndSynced?.(endPayload.employee_id);
           }
         } catch (err: any) {
           const { permanent, alreadyDone } = isPermanentBusinessError(err);
           const latest = await readQueue();
 
           if (permanent) {
+            inMemoryOpImages.delete(head.id);
             await writeQueue(latest.filter((op) => op.id !== head.id));
             if (!alreadyDone && head.type === 'START') {
               await shiftSessionService.confirmShiftEnded();

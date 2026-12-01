@@ -89,18 +89,35 @@ export const shiftSessionService = {
 
       return normalized;
     } catch {
+      // Self-heal corrupted or oversized Android SQLite CursorWindow entry
+      AsyncStorage.removeItem(ACTIVE_SESSION_CACHE_KEY).catch(() => {});
       return null;
     }
   },
 
   /**
-   * Explicitly saves an active session to local storage
+   * Explicitly saves an active session to local storage (never stores large base64 data URIs)
    */
   async saveCachedActiveSession(session: WorkSession): Promise<void> {
     try {
       const normalized = this.normalizeActiveSession(session, session.employee_id);
       if (normalized) {
-        await AsyncStorage.setItem(ACTIVE_SESSION_CACHE_KEY, JSON.stringify(normalized));
+        const compact: WorkSession = {
+          ...normalized,
+          start_km_image:
+            typeof normalized.start_km_image === 'string' && normalized.start_km_image.startsWith('data:')
+              ? undefined
+              : normalized.start_km_image,
+          start_plate_image:
+            typeof normalized.start_plate_image === 'string' && normalized.start_plate_image.startsWith('data:')
+              ? undefined
+              : normalized.start_plate_image,
+          end_km_image:
+            typeof normalized.end_km_image === 'string' && normalized.end_km_image.startsWith('data:')
+              ? undefined
+              : normalized.end_km_image,
+        };
+        await AsyncStorage.setItem(ACTIVE_SESSION_CACHE_KEY, JSON.stringify(compact));
       }
     } catch {
       // Ignore storage write errors

@@ -206,7 +206,7 @@ export const ProfileSettingsCard: React.FC<ProfileSettingsCardProps> = React.mem
       {/* App Version Footer */}
       <View style={localStyles.versionFooter}>
         <Text style={[localStyles.versionFooterText, { color: colors.textSecondary }]}>
-          {lang === 'ar' ? 'الإصدار 3.0.2' : 'v3.0.2'}
+          {lang === 'ar' ? 'الإصدار 3.0.0' : 'v3.0.0'}
         </Text>
       </View>
     </ModuleErrorBoundary>

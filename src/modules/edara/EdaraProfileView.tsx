@@ -134,7 +134,7 @@ export const EdaraProfileView: React.FC<EdaraProfileViewProps> = ({
 
         <View style={{ alignItems: 'center', paddingTop: 14, paddingBottom: 6 }}>
           <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textSecondary, opacity: 0.7 }}>
-            الإصدار 3.0.2
+            الإصدار 3.0.0
           </Text>
         </View>
       </ScrollView>
