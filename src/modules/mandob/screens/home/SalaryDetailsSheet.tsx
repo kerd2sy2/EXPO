@@ -29,6 +29,9 @@ interface SalaryDetailsSheetProps {
   perAppTargets?: PerAppTargetSummary[];
   violations?: DelegateViolation[];
   advances?: EmployeeAdvanceItem[];
+  targetYear?: number;
+  targetMonth?: number;
+  monthLabel?: string;
   colors: ThemeColors;
   isDarkMode: boolean;
   isRTL: boolean;
@@ -55,6 +58,9 @@ export const SalaryDetailsSheet: React.FC<SalaryDetailsSheetProps> = ({
   perAppTargets = [],
   violations = [],
   advances = [],
+  targetYear,
+  targetMonth,
+  monthLabel,
   colors,
   isDarkMode,
   isRTL,
@@ -85,8 +91,9 @@ export const SalaryDetailsSheet: React.FC<SalaryDetailsSheetProps> = ({
       : totalApprovedOrdersCount * (isTargetAchieved ? 6 : 5);
 
     const now = new Date();
-    const yr = now.getFullYear();
-    const mo = now.getMonth();
+    const yr = targetYear ?? now.getFullYear();
+    const mo = targetMonth ?? now.getMonth();
+    const isPastMonth = yr !== now.getFullYear() || mo !== now.getMonth();
     const items: Array<{ id: string; label: string; amount: number }> = [];
 
     (violations || []).forEach((v, idx) => {
@@ -109,6 +116,11 @@ export const SalaryDetailsSheet: React.FC<SalaryDetailsSheetProps> = ({
           items.push({ id: v.id || `ded_${idx}`, label: translatedLabel || c.violationFallback, amount: amt });
         }
       } else if (paid > 0) {
+        if (isPastMonth) {
+          if (!v.violation_date) return;
+          const d = new Date(v.violation_date);
+          if (isNaN(d.getTime()) || d.getFullYear() !== yr || d.getMonth() !== mo) return;
+        }
         items.push({ id: v.id || `part_${idx}`, label: translatedLabel || c.violationFallback, amount: Math.min(amt, paid) });
       }
     });
@@ -137,9 +149,29 @@ export const SalaryDetailsSheet: React.FC<SalaryDetailsSheetProps> = ({
       advanceItems: advList,
       totalPersonalAdvances: personalAdvTotal,
     };
-  }, [perAppTargets, totalApprovedOrdersCount, isTargetAchieved, violations, advances, lang, c.violationFallback, c.monthPrefix]);
+  }, [perAppTargets, totalApprovedOrdersCount, isTargetAchieved, violations, advances, targetYear, targetMonth, lang, c.violationFallback, c.monthPrefix]);
 
   if (!visible) return null;
+
+  const sheetTitle = monthLabel
+    ? lang === 'en'
+      ? `Salary Details — ${monthLabel}`
+      : lang === 'ur'
+        ? `تنخواہ کی تفصیلات — ${monthLabel}`
+        : lang === 'bn'
+          ? `বেতনের বিবরণ — ${monthLabel}`
+          : `تفاصيل راتب ${monthLabel}`
+    : c.title;
+
+  const heroNetLabel = monthLabel
+    ? lang === 'en'
+      ? `Net Salary — ${monthLabel}`
+      : lang === 'ur'
+        ? `خالص تنخواہ — ${monthLabel}`
+        : lang === 'bn'
+          ? `নিট বেতন — ${monthLabel}`
+          : `صافي راتب ${monthLabel}`
+    : c.netLabel;
 
   const singleRate = isTargetAchieved ? 6 : 5;
   const heroGradient = expectedSalary < 0
@@ -172,7 +204,7 @@ export const SalaryDetailsSheet: React.FC<SalaryDetailsSheetProps> = ({
               <View style={[styles.headerIconBox, { backgroundColor: isDarkMode ? 'rgba(16,185,129,0.18)' : '#dcfce7' }]}>
                 <Ionicons name="wallet-outline" size={19} color={iconInk} />
               </View>
-              <Text style={[styles.title, { color: colors.textPrimary }]}>{c.title}</Text>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>{sheetTitle}</Text>
             </View>
           </View>
 
@@ -183,7 +215,7 @@ export const SalaryDetailsSheet: React.FC<SalaryDetailsSheetProps> = ({
           >
             {/* Gradient Hero Payslip Card */}
             <View style={[styles.heroCard, heroGradient]}>
-              <Text style={styles.heroLabel}>{c.netLabel}</Text>
+              <Text style={styles.heroLabel}>{heroNetLabel}</Text>
               <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 7, marginTop: 4 }}>
                 <Text style={styles.heroAmount}>{expectedSalary.toLocaleString('en-US')}</Text>
                 <Image

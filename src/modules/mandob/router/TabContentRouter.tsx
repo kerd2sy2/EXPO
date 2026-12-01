@@ -19,7 +19,8 @@ import {
 import { DelegateViolation } from '../../../services/api';
 import { HomeScreen } from '../screens/home/Home';
 import { ShiftScreen } from '../../../features/shift';
-import { HistoryScreen } from '../../../screens/history/History';
+import { HistoryScreen, getCurrentMonthInfo } from '../../../screens/history/History';
+import { HistoryPastMonthSalaryBar } from '../../../screens/history/HistoryPastMonthSalaryBar';
 import { ViolationsScreen } from '../../../screens/violations/Violations';
 import { ComplaintsScreen } from '../screens/complaints/ComplaintsScreen';
 import { AdvancesScreen } from '../screens/advances/AdvancesScreen';
@@ -291,7 +292,14 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
             styles.mainScrollContent,
             {
               paddingTop: floatingTopOffset,
-              paddingBottom: keyboardOffset > 0 ? keyboardOffset + 15 : 15,
+              paddingBottom:
+                currentTab === 'history' &&
+                Boolean(selectedHistoryMonthKey) &&
+                selectedHistoryMonthKey !== getCurrentMonthInfo(lang).key
+                  ? 96
+                  : keyboardOffset > 0
+                    ? keyboardOffset + 15
+                    : 15,
             },
           ]}
           refreshControl={
@@ -408,32 +416,14 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
           )}
 
           {currentTab === 'history' && (
-            <ModuleErrorBoundary
-              moduleName="سجل الشفتات"
-              colors={colors}
-              onReset={() => {
-                if (employee?.id) fetchHistory(employee.id);
-              }}
-            >
+            <ModuleErrorBoundary moduleName="سجل الشفتات" colors={colors} onReset={() => { if (employee?.id) fetchHistory(employee.id); }}>
               <HistoryScreen
-                historySessions={historySessions}
-                loading={loadingHistory}
-                selectedSession={selectedHistorySession}
-                onSelectSession={setSelectedHistorySession}
+                historySessions={historySessions} loading={loadingHistory}
+                selectedSession={selectedHistorySession} onSelectSession={setSelectedHistorySession}
                 selectedMonthKey={selectedHistoryMonthKey}
-                onSelectMonthKey={(key, label) => {
-                  setSelectedHistoryMonthKey(key);
-                  setSelectedHistoryMonthLabel(label);
-                }}
-                onPreviewPhoto={setPreviewPhoto}
-                formatDateStr={formatDateStr}
-                formatTimeStr={formatTimeStr}
-                colors={colors}
-                isDarkMode={isDarkMode}
-                isRTL={isRTL}
-                t={t}
-                lang={lang}
-                monthlyTarget={monthlyTarget}
+                onSelectMonthKey={(key, label) => { setSelectedHistoryMonthKey(key); setSelectedHistoryMonthLabel(label); }}
+                onPreviewPhoto={setPreviewPhoto} formatDateStr={formatDateStr} formatTimeStr={formatTimeStr}
+                colors={colors} isDarkMode={isDarkMode} isRTL={isRTL} t={t} lang={lang} monthlyTarget={monthlyTarget}
               />
             </ModuleErrorBoundary>
           )}
@@ -441,26 +431,14 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
           {currentTab === 'profile' && (
             <ModuleErrorBoundary moduleName="الملف الشخصي" colors={colors} onReset={() => checkSession(false)}>
               <ProfileScreen
-                employee={employee}
-                activeSession={activeSession}
-                activeBikeRegistrationImage={activeBikeRegistrationImage}
-                empPhotoUrl={empPhotoUrl}
-                lang={lang}
-                onOpenQrModal={() => setShowQrModal(true)}
-                onOpenLangModal={() => setShowLangModal(true)}
-                onToggleTheme={toggleTheme}
-                onCheckForUpdates={() => handleCheckForUpdates(true)}
-                onOpenDiagnostics={() => setShowDiagnosticsModal(true)}
-                setParentScrollEnabled={setMainScrollEnabled}
-                onLogout={handleLogout}
-                onPreviewPhoto={setPreviewPhoto}
-                onUpdateEmployee={onUpdateEmployee}
-                activeModule={activeModule}
-                onSelectModule={onSelectModule}
-                colors={colors}
-                isDarkMode={isDarkMode}
-                isRTL={isRTL}
-                t={t}
+                employee={employee} activeSession={activeSession}
+                activeBikeRegistrationImage={activeBikeRegistrationImage} empPhotoUrl={empPhotoUrl} lang={lang}
+                onOpenQrModal={() => setShowQrModal(true)} onOpenLangModal={() => setShowLangModal(true)}
+                onToggleTheme={toggleTheme} onCheckForUpdates={() => handleCheckForUpdates(true)}
+                onOpenDiagnostics={() => setShowDiagnosticsModal(true)} setParentScrollEnabled={setMainScrollEnabled}
+                onLogout={handleLogout} onPreviewPhoto={setPreviewPhoto} onUpdateEmployee={onUpdateEmployee}
+                activeModule={activeModule} onSelectModule={onSelectModule}
+                colors={colors} isDarkMode={isDarkMode} isRTL={isRTL} t={t}
               />
             </ModuleErrorBoundary>
           )}
@@ -468,20 +446,21 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
           {currentTab === 'oil-change' && (
             <ModuleErrorBoundary moduleName="صفحة تغيير الزيت" colors={colors} onReset={handleRecheckOil}>
               <OilChangeScreen
-                motorcycleNumber={enteredMotorcycle}
-                distanceSinceOil={Number(startKm) || 0}
-                colors={colors}
-                isDarkMode={isDarkMode}
-                isRTL={isRTL}
-                lang={lang}
-                t={t}
-                onRecheck={handleRecheckOil}
-                onScanAnother={() => setShowPlateScannerModal(true)}
+                motorcycleNumber={enteredMotorcycle} distanceSinceOil={Number(startKm) || 0}
+                colors={colors} isDarkMode={isDarkMode} isRTL={isRTL} lang={lang} t={t}
+                onRecheck={handleRecheckOil} onScanAnother={() => setShowPlateScannerModal(true)}
                 onBackToHome={() => setCurrentTab('home')}
               />
             </ModuleErrorBoundary>
           )}
         </ScrollView>
+      )}
+      {currentTab === 'history' && Boolean(selectedHistoryMonthKey) && (
+        <HistoryPastMonthSalaryBar
+          selectedMonthKey={selectedHistoryMonthKey} historySessions={historySessions}
+          employee={employee} violations={violations} advances={advances}
+          colors={colors} isDarkMode={isDarkMode} isRTL={isRTL} lang={lang}
+        />
       )}
     </KeyboardAvoidingView>
   );
