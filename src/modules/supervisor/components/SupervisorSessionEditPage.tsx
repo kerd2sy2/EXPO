@@ -1,16 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  ActivityIndicator,
-  BackHandler,
-  Image,
-  Keyboard,
-  KeyboardEvent,
-  Platform,
+  View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator,
+  BackHandler, Image, Keyboard, KeyboardEvent, Platform,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { ThemeColors, WorkSession } from '../../../types/delegate';
@@ -20,22 +11,11 @@ import { formatImageUrl } from '../../../services/api';
 import { toEnglishDigits } from '@shared/utils/plateUtils';
 import { DatePickerBottomSheet } from '../../../components/modals/common/DatePicker';
 import { showBottomAlert } from '../../../components/modals/common/ActionAlert';
-import {
-  getAppDisplayMeta,
-  MultiAppKey,
-  normalizeAppKey,
-  parseAssignedApps,
-  parseSessionAppOrders,
-} from '../../../utils/assignedAppsHelper';
-import {
-  combineDateTimeIso,
-  toDateStr,
-  toTimeStr,
-} from '../screens/approvals/approvalsHelpers';
-import {
-  SessionEditIdentifierPicker,
-  SupervisorIdentOption,
-} from './SessionEditIdentifierPicker';
+import { getAppDisplayMeta, MultiAppKey, normalizeAppKey, parseAssignedApps, parseSessionAppOrders } from '../../../utils/assignedAppsHelper';
+import { combineDateTimeIso, toDateStr, toTimeStr } from '../screens/approvals/approvalsHelpers';
+import { SessionEditIdentifierPicker, SupervisorIdentOption } from './SessionEditIdentifierPicker';
+import { SessionEditVehiclePicker, SessionEditVehicleCard } from './SessionEditVehiclePicker';
+import { operationsApi, VehicleItem } from '../../../services/shift/operations';
 import { SupervisorSessionEditSkeleton } from './SupervisorSessionEditSkeleton';
 import { supervisorSessionEditStyles as styles } from './supervisorSessionEditStyles';
 
@@ -142,9 +122,13 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
   const [endTime, setEndTime] = useState(() => toTimeStr(session.end_time || session.start_time));
   const [endKm, setEndKm] = useState(() => String(session.end_km ?? 0));
   const [fuel, setFuel] = useState(() => String(session.fuel_cost ?? 0));
+  const [motorcycleNumber, setMotorcycleNumber] = useState(() => String(session.motorcycle_number || '').trim());
+  const [vehicleType, setVehicleType] = useState(() => String((session as any).vehicle_type || '').trim());
   const [datePickerTarget, setDatePickerTarget] = useState<'START' | 'END' | null>(null);
   const [pickerTarget, setPickerTarget] = useState<PickerTarget>(null);
+  const [vehiclePickerOpen, setVehiclePickerOpen] = useState(false);
   const [identifiers, setIdentifiers] = useState<SupervisorIdentOption[]>([]);
+  const [vehicles, setVehicles] = useState<VehicleItem[]>([]);
   const [loadingPage, setLoadingPage] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
@@ -167,10 +151,14 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
     let active = true;
     (async () => {
       try {
-        const res: any = await apiRequest('/target/identifiers');
+        const [res, vehicleList]: [any, VehicleItem[]] = await Promise.all([
+          apiRequest('/target/identifiers'),
+          operationsApi.getVehicles().catch(() => [] as VehicleItem[]),
+        ]);
         const list: SupervisorIdentOption[] = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
         if (!active) return;
         setIdentifiers(list);
+        setVehicles(vehicleList);
         const urls = initialRows
           .map((r) => {
             const clean = (r.appId || '').trim().toLowerCase();
@@ -191,15 +179,13 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (pickerTarget) {
-        setPickerTarget(null);
-        return true;
-      }
+      if (vehiclePickerOpen) { setVehiclePickerOpen(false); return true; }
+      if (pickerTarget) { setPickerTarget(null); return true; }
       onClose();
       return true;
     });
     return () => sub.remove();
-  }, [pickerTarget, onClose]);
+  }, [pickerTarget, vehiclePickerOpen, onClose]);
 
   const totalOrders = useMemo(
     () => appRows.reduce((sum, r) => sum + (Number(toEnglishDigits(r.orders)) || 0), 0),
@@ -252,10 +238,12 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
 
     try {
       setSubmitting(true);
+      const cleanPlate = motorcycleNumber.trim();
       await supervisorApi.reviewSession({
         sessionId: session.id, isReviewed: mode === 'review', ordersCount: totalOrders,
         appOrders: appOrdersPayload, fuelCost: fuelVal, startKm: startVal, endKm: endVal,
         startTime: startIso, endTime: endIso, applicationId: primaryAppId,
+        motorcycleNumber: cleanPlate || undefined, vehicleType: vehicleType || undefined,
         reviewNotes: session.review_notes || (mode === 'review' ? 'تمت المراجعة والاعتماد' : ''),
       });
 
@@ -264,6 +252,8 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
         orders_count: totalOrders, app_orders_json: JSON.stringify(appOrdersPayload),
         fuel_cost: fuelVal, start_km: startVal, end_km: endVal,
         distance: endVal >= startVal ? endVal - startVal : session.distance,
+        ...(cleanPlate ? { motorcycle_number: cleanPlate } : {}),
+        ...(vehicleType ? { vehicle_type: vehicleType } : {}),
         ...(startIso ? { start_time: startIso } : {}), ...(endIso ? { end_time: endIso } : {}),
         ...(primaryAppId ? { application_id: primaryAppId } : {}),
         ...(appOrdersPayload[0]?.app_type ? { application_type: appOrdersPayload[0].app_type } : {}),
@@ -274,6 +264,17 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
       setSubmitting(false);
     }
   };
+
+  if (vehiclePickerOpen) {
+    return (
+      <SessionEditVehiclePicker
+        currentPlate={motorcycleNumber} vehicles={vehicles}
+        colors={colors} isDarkMode={isDarkMode} isRTL={isRTL}
+        onSelect={(plate, vType) => { setMotorcycleNumber(plate); if (vType) setVehicleType(vType); setVehiclePickerOpen(false); }}
+        onClose={() => setVehiclePickerOpen(false)}
+      />
+    );
+  }
 
   if (pickerTarget) {
     const targetRow = pickerTarget.mode === 'replace' ? appRows.find((r) => r.rowId === pickerTarget.rowId) : null;
@@ -382,6 +383,15 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
           </TouchableOpacity>
         </View>
 
+        {/* 1b. Vehicle / Bike Card */}
+        <SessionEditVehicleCard
+          motorcycleNumber={motorcycleNumber}
+          colors={colors}
+          isDarkMode={isDarkMode}
+          isRTL={isRTL}
+          onPressChange={() => setVehiclePickerOpen(true)}
+        />
+
         {/* 2. Start & End Odometer / Time Card */}
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={[styles.cardHeadLeft, { flexDirection: rowDir }]}>
@@ -428,7 +438,7 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
           </View>
         </View>
 
-        {/* 3. Compact Fuel Card (No Notes!) */}
+        {/* 3. Compact Fuel Card */}
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={[styles.fuelRow, { flexDirection: rowDir }]}>
             <View style={[styles.cardHeadLeft, { flexDirection: rowDir }]}>
@@ -437,14 +447,10 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
               </View>
               <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>تكلفة البنزين</Text>
             </View>
-
             <View style={[styles.fuelInputWrap, { flexDirection: rowDir, backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
               <TextInput
                 style={[styles.fuelInput, { color: colors.textPrimary }]}
-                keyboardType="numeric"
-                placeholder="0"
-                placeholderTextColor="#94a3b8"
-                value={fuel}
+                keyboardType="numeric" placeholder="0" placeholderTextColor="#94a3b8" value={fuel}
                 onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120)}
                 onChangeText={(v) => setFuel(toEnglishDigits(v).replace(/[^0-9.]/g, ''))}
               />
@@ -454,35 +460,22 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
         </View>
 
         <TouchableOpacity
-          activeOpacity={0.85}
-          disabled={submitting}
-          onPress={handleSave}
+          activeOpacity={0.85} disabled={submitting} onPress={handleSave}
           style={[styles.saveBtn, { backgroundColor: '#10b981', opacity: submitting ? 0.7 : 1 }]}
         >
-          {submitting ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
+          {submitting ? <ActivityIndicator color="#ffffff" /> : (
             <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 8 }}>
               <Ionicons name="checkmark-done-circle" size={20} color="#ffffff" />
-              <Text style={styles.saveBtnText}>
-                {mode === 'review' ? 'حفظ واعتماد البيانات' : 'حفظ التعديلات'}
-              </Text>
+              <Text style={styles.saveBtnText}>{mode === 'review' ? 'حفظ واعتماد البيانات' : 'حفظ التعديلات'}</Text>
             </View>
           )}
         </TouchableOpacity>
       </ScrollView>
 
       <DatePickerBottomSheet
-        visible={Boolean(datePickerTarget)}
-        selectedDate={datePickerTarget === 'START' ? startDate : endDate}
-        colors={colors}
-        isDarkMode={isDarkMode}
-        isRTL={isRTL}
-        onSelectDate={(d) => {
-          if (datePickerTarget === 'START') setStartDate(d);
-          else if (datePickerTarget === 'END') setEndDate(d);
-          setDatePickerTarget(null);
-        }}
+        visible={Boolean(datePickerTarget)} selectedDate={datePickerTarget === 'START' ? startDate : endDate}
+        colors={colors} isDarkMode={isDarkMode} isRTL={isRTL}
+        onSelectDate={(d) => { if (datePickerTarget === 'START') setStartDate(d); else if (datePickerTarget === 'END') setEndDate(d); setDatePickerTarget(null); }}
         onClose={() => setDatePickerTarget(null)}
       />
     </View>

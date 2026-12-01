@@ -77,6 +77,8 @@ export interface ReviewSessionParams {
   startTime?: string;
   endTime?: string;
   applicationId?: string;
+  motorcycleNumber?: string;
+  vehicleType?: string;
 }
 
 export interface OperationVideo {

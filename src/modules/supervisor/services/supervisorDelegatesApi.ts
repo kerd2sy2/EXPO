@@ -188,6 +188,8 @@ export const supervisorDelegatesApi = {
       start_time: params.startTime,
       end_time: params.endTime,
       application_id: params.applicationId,
+      motorcycle_number: params.motorcycleNumber,
+      vehicle_type: params.vehicleType,
     };
 
     return apiRequest<WorkSession>(`/work/sessions/${params.sessionId}/review`, {
