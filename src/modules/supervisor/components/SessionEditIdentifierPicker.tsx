@@ -64,18 +64,7 @@ export const SessionEditIdentifierPicker: React.FC<SessionEditIdentifierPickerPr
   }, [identifiers, appKey, search]);
 
   return (
-    <View style={[styles.page, { backgroundColor: colors.bg }]}>
-      <View style={[styles.header, { flexDirection: rowDir, borderBottomColor: colors.border, backgroundColor: colors.card }]}>
-        <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.75}>
-          <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
-          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
-            اختيار معرف {appLabel}
-          </Text>
-        </View>
-      </View>
-
+    <View style={[styles.page, { backgroundColor: 'transparent' }]}>
       <View style={styles.searchWrap}>
         <View
           style={[
@@ -83,10 +72,13 @@ export const SessionEditIdentifierPicker: React.FC<SessionEditIdentifierPickerPr
             { flexDirection: rowDir, backgroundColor: colors.card, borderColor: colors.border },
           ]}
         >
+          <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.75}>
+            <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={19} color={colors.textPrimary} />
+          </TouchableOpacity>
           <Ionicons name="search-outline" size={18} color={colors.textSecondary} />
           <TextInput
             style={[styles.searchInput, { color: colors.textPrimary, textAlign: alignTxt }]}
-            placeholder="ابحث بالاسم أو الكود..."
+            placeholder={`ابحث عن معرف ${appLabel}...`}
             placeholderTextColor={colors.textSecondary}
             value={search}
             onChangeText={setSearch}

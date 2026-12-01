@@ -9,8 +9,7 @@ import {
   BackHandler,
   Image,
 } from 'react-native';
-import { supervisorSessionEditStyles as styles } from './supervisorSessionEditStyles';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { ThemeColors, WorkSession } from '../../../types/delegate';
 import { DelegateWithStatus, supervisorApi } from '../services/supervisorApi';
 import { apiRequest } from '../../../services/api/apiClientCore';
@@ -34,6 +33,7 @@ import {
   SessionEditIdentifierPicker,
   SupervisorIdentOption,
 } from './SessionEditIdentifierPicker';
+import { supervisorSessionEditStyles as styles } from './supervisorSessionEditStyles';
 
 const KEETA_LOGO = require('../../../../assets/images/platforms/keeta.png');
 const NINJA_LOGO = require('../../../../assets/images/platforms/ninja.png');
@@ -93,7 +93,6 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
     const parsed = parseSessionAppOrders(session, fallbackKey);
     const merged = new Map<MultiAppKey, { appId: string; orders: number }>();
 
-    // Seed from assigned apps first so ALL assigned apps (e.g. 2 apps) always appear for editing
     assigned.forEach((a) => {
       merged.set(a.app_type, { appId: a.app_id || '', orders: 0 });
     });
@@ -132,7 +131,6 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
   const [endTime, setEndTime] = useState(() => toTimeStr(session.end_time || session.start_time));
   const [endKm, setEndKm] = useState(() => String(session.end_km ?? 0));
   const [fuel, setFuel] = useState(() => String(session.fuel_cost ?? 0));
-  const [reviewNotes, setReviewNotes] = useState(() => session.review_notes || '');
   const [datePickerTarget, setDatePickerTarget] = useState<'START' | 'END' | null>(null);
   const [pickerAppKey, setPickerAppKey] = useState<MultiAppKey | null>(null);
   const [identifiers, setIdentifiers] = useState<SupervisorIdentOption[]>([]);
@@ -167,6 +165,12 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
     () => appRows.reduce((sum, r) => sum + (Number(toEnglishDigits(r.orders)) || 0), 0),
     [appRows]
   );
+
+  const liveDistance = useMemo(() => {
+    const s = Number(toEnglishDigits(startKm)) || 0;
+    const e = Number(toEnglishDigits(endKm)) || 0;
+    return e >= s && e > 0 ? e - s : 0;
+  }, [startKm, endKm]);
 
   const findIdent = (code: string) => {
     const clean = (code || '').trim().toLowerCase();
@@ -204,38 +208,22 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
     try {
       setSubmitting(true);
       await supervisorApi.reviewSession({
-        sessionId: session.id,
-        isReviewed: mode === 'review',
-        ordersCount: totalOrders,
-        appOrders: appOrdersPayload,
-        fuelCost: fuelVal,
-        startKm: startVal,
-        endKm: endVal,
-        startTime: startIso,
-        endTime: endIso,
-        applicationId: primaryAppId,
-        reviewNotes: reviewNotes.trim() || (mode === 'review' ? 'تمت المراجعة والاعتماد' : ''),
+        sessionId: session.id, isReviewed: mode === 'review', ordersCount: totalOrders,
+        appOrders: appOrdersPayload, fuelCost: fuelVal, startKm: startVal, endKm: endVal,
+        startTime: startIso, endTime: endIso, applicationId: primaryAppId,
+        reviewNotes: session.review_notes || (mode === 'review' ? 'تمت المراجعة والاعتماد' : ''),
       });
 
       onSaved({
         is_reviewed: mode === 'review' ? true : session.is_reviewed,
-        orders_count: totalOrders,
-        app_orders_json: JSON.stringify(appOrdersPayload),
-        fuel_cost: fuelVal,
-        start_km: startVal,
-        end_km: endVal,
+        orders_count: totalOrders, app_orders_json: JSON.stringify(appOrdersPayload),
+        fuel_cost: fuelVal, start_km: startVal, end_km: endVal,
         distance: endVal >= startVal ? endVal - startVal : session.distance,
-        ...(startIso ? { start_time: startIso } : {}),
-        ...(endIso ? { end_time: endIso } : {}),
+        ...(startIso ? { start_time: startIso } : {}), ...(endIso ? { end_time: endIso } : {}),
         ...(primaryAppId ? { application_id: primaryAppId } : {}),
-        review_notes: reviewNotes.trim(),
       } as Partial<WorkSession>);
     } catch (e: any) {
-      showBottomAlert({
-        type: 'error',
-        title: 'فشل حفظ التعديل',
-        message: e?.response?.data?.error || e?.message || 'تعذر حفظ تعديلات الشفت.',
-      });
+      showBottomAlert({ type: 'error', title: 'فشل حفظ التعديل', message: e?.response?.data?.error || e?.message || 'تعذر حفظ تعديلات الشفت.' });
     } finally {
       setSubmitting(false);
     }
@@ -246,17 +234,10 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
     const meta = getAppDisplayMeta(pickerAppKey, 'ar');
     return (
       <SessionEditIdentifierPicker
-        appKey={pickerAppKey}
-        appLabel={meta.label}
-        currentCode={targetRow?.appId || ''}
-        identifiers={identifiers}
-        colors={colors}
-        isDarkMode={isDarkMode}
-        isRTL={isRTL}
+        appKey={pickerAppKey} appLabel={meta.label} currentCode={targetRow?.appId || ''}
+        identifiers={identifiers} colors={colors} isDarkMode={isDarkMode} isRTL={isRTL}
         onSelect={(code) => {
-          setAppRows((prev) =>
-            prev.map((r) => (r.appKey === pickerAppKey ? { ...r, appId: code } : r))
-          );
+          setAppRows((prev) => prev.map((r) => (r.appKey === pickerAppKey ? { ...r, appId: code } : r)));
           setPickerAppKey(null);
         }}
         onClose={() => setPickerAppKey(null)}
@@ -265,34 +246,50 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
   }
 
   return (
-    <View style={[styles.page, { backgroundColor: colors.bg }]}>
-      {/* Full-Page Top Header */}
-      <View style={[styles.header, { flexDirection: rowDir, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.75}>
-          <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
-          <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-            تعديل بيانات الشفت
-          </Text>
-          <Text style={[styles.headerSub, { color: colors.textSecondary }]} numberOfLines={1}>
-            {empName} {session.motorcycle_number ? `• ${session.motorcycle_number}` : ''}
-          </Text>
-        </View>
-      </View>
-
+    <View style={[styles.page, { backgroundColor: 'transparent' }]}>
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={styles.scrollBody}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {/* Delegate Banner + Back Button (No duplicate top header!) */}
+        <View style={[styles.heroBanner, { flexDirection: rowDir, backgroundColor: colors.card, borderColor: colors.border }]}>
+          <TouchableOpacity
+            onPress={onClose}
+            activeOpacity={0.75}
+            style={[styles.backCircle, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.06)' : '#f8fafc', borderColor: colors.border }]}
+          >
+            <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={19} color={colors.textPrimary} />
+          </TouchableOpacity>
+
+          <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+            <Text style={[styles.heroName, { color: colors.textPrimary }]} numberOfLines={1}>
+              {empName}
+            </Text>
+            <Text style={[styles.heroMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+              تعديل بيانات الشفت {session.motorcycle_number ? `• ${session.motorcycle_number}` : ''}
+            </Text>
+          </View>
+
+          {liveDistance > 0 ? (
+            <View style={[styles.distBadge, { backgroundColor: isDarkMode ? 'rgba(234,88,12,0.18)' : '#fff7ed' }]}>
+              <Text style={styles.distBadgeText}>{liveDistance} كم</Text>
+            </View>
+          ) : null}
+        </View>
+
         {/* 1. Per-App Orders & Identifiers Card */}
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={[styles.cardHead, { flexDirection: rowDir }]}>
-            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>التطبيقات والطلبات</Text>
+            <View style={[styles.cardHeadLeft, { flexDirection: rowDir }]}>
+              <View style={[styles.iconBox, { backgroundColor: isDarkMode ? 'rgba(139,92,246,0.18)' : '#ede9fe' }]}>
+                <MaterialCommunityIcons name="package-variant-closed" size={17} color="#7c3aed" />
+              </View>
+              <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>التطبيقات والطلبات</Text>
+            </View>
             <View style={styles.totalPill}>
-              <Text style={styles.totalPillText}>الإجمالي: {totalOrders} طلب</Text>
+              <Text style={styles.totalPillText}>الإجمالي: {totalOrders}</Text>
             </View>
           </View>
 
@@ -337,8 +334,8 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
                     onPress={() => setPickerAppKey(row.appKey)}
                     style={[styles.changeIdBtn, { borderColor: colors.primary + '55', backgroundColor: colors.primary + '14' }]}
                   >
-                    <Ionicons name="swap-horizontal" size={14} color={colors.primary} />
-                    <Text style={[styles.changeIdText, { color: colors.primary }]}>تغيير المعرف</Text>
+                    <Ionicons name="swap-horizontal" size={13} color={colors.primary} />
+                    <Text style={[styles.changeIdText, { color: colors.primary }]}>تغيير</Text>
                   </TouchableOpacity>
                 </View>
 
@@ -363,9 +360,12 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
 
         {/* 2. Start & End Odometer / Time Card */}
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.cardTitle, { color: colors.textPrimary, textAlign: alignTxt }]}>
-            العداد والوقت
-          </Text>
+          <View style={[styles.cardHeadLeft, { flexDirection: rowDir }]}>
+            <View style={[styles.iconBox, { backgroundColor: isDarkMode ? 'rgba(234,88,12,0.18)' : '#fff7ed' }]}>
+              <Ionicons name="speedometer-outline" size={17} color="#ea580c" />
+            </View>
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>العداد والوقت</Text>
+          </View>
 
           <View style={[styles.tripleRow, { flexDirection: rowDir }]}>
             <View style={{ flex: 1.2 }}>
@@ -395,6 +395,8 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
               />
             </View>
           </View>
+
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
           <View style={[styles.tripleRow, { flexDirection: rowDir }]}>
             <View style={{ flex: 1.2 }}>
@@ -426,26 +428,26 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
           </View>
         </View>
 
-        {/* 3. Fuel & Notes Card */}
+        {/* 3. Compact Fuel Card (No Notes!) */}
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.lbl, { color: colors.textSecondary, textAlign: alignTxt }]}>البنزين (ر.س)</Text>
-          <TextInput
-            style={[styles.inputBox, styles.centerInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.textPrimary }]}
-            keyboardType="numeric"
-            value={fuel}
-            onChangeText={(v) => setFuel(toEnglishDigits(v).replace(/[^0-9.]/g, ''))}
-          />
+          <View style={[styles.fuelRow, { flexDirection: rowDir }]}>
+            <View style={[styles.cardHeadLeft, { flexDirection: rowDir }]}>
+              <View style={[styles.iconBox, { backgroundColor: isDarkMode ? 'rgba(245,158,11,0.18)' : '#fef3c7' }]}>
+                <MaterialCommunityIcons name="gas-station-outline" size={18} color="#d97706" />
+              </View>
+              <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>تكلفة البنزين</Text>
+            </View>
 
-          <Text style={[styles.lbl, { color: colors.textSecondary, textAlign: alignTxt, marginTop: 8 }]}>
-            ملاحظات المشرف
-          </Text>
-          <TextInput
-            style={[styles.inputBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.textPrimary, textAlign: alignTxt, paddingHorizontal: 12 }]}
-            placeholder="ملاحظات اختيارية..."
-            placeholderTextColor={colors.textSecondary}
-            value={reviewNotes}
-            onChangeText={setReviewNotes}
-          />
+            <View style={[styles.fuelInputWrap, { flexDirection: rowDir, backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
+              <TextInput
+                style={[styles.fuelInput, { color: colors.textPrimary }]}
+                keyboardType="numeric"
+                value={fuel}
+                onChangeText={(v) => setFuel(toEnglishDigits(v).replace(/[^0-9.]/g, ''))}
+              />
+              <Text style={[styles.fuelUnit, { color: colors.textSecondary }]}>ر.س</Text>
+            </View>
+          </View>
         </View>
 
         <TouchableOpacity
