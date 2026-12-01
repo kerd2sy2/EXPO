@@ -11,6 +11,7 @@ import { VehicleItem, isVehicleOilDue, operationsApi } from '../../../../service
 import { showBottomAlert } from '../../../../components/modals/common/ActionAlert';
 import { toEnglishDigits } from '@shared/utils/plateUtils';
 import * as Haptics from 'expo-haptics';
+import { FleetOilEditModal } from './FleetOilEditModal';
 
 export interface OilChangeScreenProps {
   vehicles: VehicleItem[];
@@ -40,6 +41,7 @@ export const OilChangeScreen: React.FC<OilChangeScreenProps> = ({
   onScroll,
 }) => {
   const [dispensingVehicleId, setDispensingVehicleId] = useState<string | null>(null);
+  const [editingVehicle, setEditingVehicle] = useState<VehicleItem | null>(null);
   // Optimistic tracking: Vehicle IDs dispensed in this session disappear immediately (0ms)
   const [dispensedVehicleIds, setDispensedVehicleIds] = useState<Set<string>>(new Set());
 
@@ -149,7 +151,13 @@ export const OilChangeScreen: React.FC<OilChangeScreenProps> = ({
     const isDispensing = dispensingVehicleId === v.id;
 
     return (
-      <View
+      <TouchableOpacity
+        activeOpacity={0.94}
+        delayLongPress={350}
+        onLongPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+          setEditingVehicle(v);
+        }}
         style={[
           styles.card,
           {
@@ -285,7 +293,7 @@ export const OilChangeScreen: React.FC<OilChangeScreenProps> = ({
             <Ionicons name="logo-whatsapp" size={22} color="#16a34a" />
           </TouchableOpacity>
         </View>
-      </View>
+      </TouchableOpacity>
     );
   };
 
@@ -323,6 +331,15 @@ export const OilChangeScreen: React.FC<OilChangeScreenProps> = ({
             colors={colors}
           />
         }
+      />
+      <FleetOilEditModal
+        visible={Boolean(editingVehicle)}
+        vehicle={editingVehicle}
+        colors={colors}
+        isDarkMode={isDarkMode}
+        isRTL={isRTL}
+        onClose={() => setEditingVehicle(null)}
+        onSaved={onRefresh}
       />
     </View>
   );
