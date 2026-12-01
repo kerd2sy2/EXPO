@@ -102,9 +102,8 @@ export const DashboardSkeleton: React.FC<DashboardSkeletonProps> = ({
     { tint: coralTint, isHero: true, titleW: '34%', subW: '70%' },
     { tint: coralTint, isHero: false, hasBadge: true, titleW: '38%', subW: '46%' },
     { tint: amberTint, isHero: false, titleW: '30%', subW: '48%' },
-    { tint: blueTint, isHero: false, titleW: '36%', subW: '54%' },
-    { tint: purpleTint, isHero: false, titleW: '36%', subW: '66%' },
     ...(hasCustody ? [{ tint: coralTint, isHero: false, titleW: '24%', subW: '48%' }] : []),
+    { tint: blueTint, isHero: false, titleW: '36%', subW: '54%' },
   ];
 
   return (
