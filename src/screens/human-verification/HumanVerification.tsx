@@ -44,11 +44,11 @@ export interface HumanVerificationScreenProps {
   externalError?: string;
 }
 
-const ERROR_SHEET_TITLE: Record<VerificationLanguage, { title: string; retry: string }> = {
-  ar: { title: 'تعذر تسجيل الدخول', retry: 'المحاولة مرة أخرى' },
-  en: { title: 'Sign In Failed', retry: 'Try Again' },
-  ur: { title: 'لاگ ان ناکام رہا', retry: 'دوبارہ کوشش کریں' },
-  bn: { title: 'সাইন ইন ব্যর্থ হয়েছে', retry: 'আবার চেষ্টা করুন' },
+const ERROR_SHEET_TITLE: Record<VerificationLanguage, { title: string }> = {
+  ar: { title: 'تعذر تسجيل الدخول' },
+  en: { title: 'Sign In Failed' },
+  ur: { title: 'لاگ ان ناکام رہا' },
+  bn: { title: 'সাইন ইন ব্যর্থ হয়েছে' },
 };
 
 export const HumanVerificationScreen: React.FC<HumanVerificationScreenProps> = ({
@@ -88,11 +88,8 @@ export const HumanVerificationScreen: React.FC<HumanVerificationScreenProps> = (
     }
   }, [propLang]);
 
-  useEffect(() => {
-    if (externalError && externalError.trim()) {
-      setErrorMessage(externalError.trim());
-    }
-  }, [externalError]);
+  // Keep externalError prop in interface for compatibility without re-opening stale errors on mount
+  void externalError;
 
   const isRTL = currentLang === 'ar' || currentLang === 'ur';
   const t = verificationTranslations[currentLang] || verificationTranslations.ar;
@@ -112,6 +109,7 @@ export const HumanVerificationScreen: React.FC<HumanVerificationScreenProps> = (
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (errorMessage) {
         setErrorMessage(null);
+        onBack();
         return true;
       }
       if (!isProcessingRef.current) {
@@ -382,9 +380,18 @@ export const HumanVerificationScreen: React.FC<HumanVerificationScreenProps> = (
         transparent
         animationType="slide"
         statusBarTranslucent
-        onRequestClose={() => setErrorMessage(null)}
+        onRequestClose={() => {
+          setErrorMessage(null);
+          onBack?.();
+        }}
       >
-        <Pressable style={styles.sheetBackdrop} onPress={() => setErrorMessage(null)}>
+        <Pressable
+          style={styles.sheetBackdrop}
+          onPress={() => {
+            setErrorMessage(null);
+            onBack?.();
+          }}
+        >
           <Pressable
             style={[
               styles.sheetContainer,
@@ -432,22 +439,6 @@ export const HumanVerificationScreen: React.FC<HumanVerificationScreenProps> = (
                 <Text style={styles.sheetPrimaryBtnText}>{t.backToLogin}</Text>
               </TouchableOpacity>
             ) : null}
-
-            <TouchableOpacity
-              activeOpacity={0.75}
-              onPress={() => setErrorMessage(null)}
-              style={[
-                styles.sheetSecondaryBtn,
-                {
-                  borderColor: colors.border,
-                  backgroundColor: isDarkMode ? 'rgba(255,255,255,0.04)' : '#f8fafc',
-                },
-              ]}
-            >
-              <Text style={[styles.sheetSecondaryBtnText, { color: colors.textPrimary }]}>
-                {errCopy.retry}
-              </Text>
-            </TouchableOpacity>
           </Pressable>
         </Pressable>
       </Modal>

@@ -8,14 +8,16 @@ import {
   I18nManager,
 } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
-import { ThemeColors } from '../../types/delegate';
+import { ThemeColors, Language } from '../../types/delegate';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { loginScreenStyles as styles } from './loginScreenStyles';
+import { formatLockoutCountdown } from './loginLockout';
 
 interface LoginFormCardProps {
   colors: ThemeColors;
   isDarkMode: boolean;
   isRTL: boolean;
+  lang?: Language;
   t: any;
   loginInput: string;
   passwordInput: string;
@@ -23,6 +25,7 @@ interface LoginFormCardProps {
   submitting: boolean;
   biometricLoading: boolean;
   isBiometricSupported: boolean;
+  lockoutRemainingSec?: number;
   normalizeDigits: (str: string) => string;
   onChangeLogin: (val: string) => void;
   onChangePassword: (val: string) => void;
@@ -35,6 +38,7 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = React.memo(({
   colors,
   isDarkMode,
   isRTL,
+  lang = 'ar',
   t,
   loginInput,
   passwordInput,
@@ -42,6 +46,7 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = React.memo(({
   submitting,
   biometricLoading,
   isBiometricSupported,
+  lockoutRemainingSec = 0,
   normalizeDigits,
   onChangeLogin,
   onChangePassword,
@@ -49,6 +54,23 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = React.memo(({
   onLoginPress,
   onBiometricAuth,
 }) => {
+  const isLocked = lockoutRemainingSec > 0;
+  const lockedBtnLabel =
+    lang === 'en'
+      ? `Locked (${formatLockoutCountdown(lockoutRemainingSec)})`
+      : lang === 'ur'
+        ? `مقفل (${formatLockoutCountdown(lockoutRemainingSec)})`
+        : lang === 'bn'
+          ? `লক (${formatLockoutCountdown(lockoutRemainingSec)})`
+          : `مقفل مؤقتاً (${formatLockoutCountdown(lockoutRemainingSec)})`;
+  const lockedHintText =
+    lang === 'en'
+      ? 'Too many failed attempts (3). Please wait 2 minutes before trying again.'
+      : lang === 'ur'
+        ? '3 غلط کوششوں کے بعد براہ کرم 2 منٹ انتظار کریں۔'
+        : lang === 'bn'
+          ? '৩টি ভুল চেষ্টার পর অনুগ্রহ করে ২ মিনিট অপেক্ষা করুন।'
+          : 'تم تجاوز 3 محاولات خاطئة، يرجى الانتظار دقيقتين قبل المحاولة مجدداً.';
   const alignText: 'left' | 'right' = I18nManager.isRTL
     ? isRTL
       ? 'left'
@@ -147,19 +169,42 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = React.memo(({
       </View>
 
       <TouchableOpacity
-        style={[styles.primaryButton, { backgroundColor: colors.primary, marginTop: 12 }]}
+        style={[
+          styles.primaryButton,
+          {
+            backgroundColor: isLocked ? (isDarkMode ? '#334155' : '#94a3b8') : colors.primary,
+            marginTop: 12,
+            opacity: isLocked ? 0.85 : 1,
+          },
+        ]}
         onPress={onLoginPress}
-        disabled={submitting || biometricLoading}
+        disabled={submitting || biometricLoading || isLocked}
       >
         {submitting ? (
           <ActivityIndicator color="#ffffff" size="small" />
         ) : (
           <View style={[styles.buttonContentRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <Ionicons name="log-in-outline" size={20} color="#ffffff" />
-            <Text style={styles.primaryButtonText}>{isRTL ? 'سجل الدخول' : t.loginBtn}</Text>
+            <Ionicons name={isLocked ? 'lock-closed' : 'log-in-outline'} size={20} color="#ffffff" />
+            <Text style={styles.primaryButtonText}>
+              {isLocked ? lockedBtnLabel : isRTL ? 'سجل الدخول' : t.loginBtn}
+            </Text>
           </View>
         )}
       </TouchableOpacity>
+
+      {isLocked ? (
+        <Text
+          style={{
+            marginTop: 8,
+            fontSize: 12,
+            fontWeight: '600',
+            color: '#ef4444',
+            textAlign: 'center',
+          }}
+        >
+          {lockedHintText}
+        </Text>
+      ) : null}
 
       {isBiometricSupported ? (
         <TouchableOpacity

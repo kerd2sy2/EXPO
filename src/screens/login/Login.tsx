@@ -27,6 +27,11 @@ import {
 } from '../../services/api';
 import { loginScreenStyles as styles } from './loginScreenStyles';
 import { LoginFormCard } from './LoginFormCard';
+import {
+  clearLoginLockout,
+  getLoginLockoutRemaining,
+  recordFailedLoginAttempt,
+} from './loginLockout';
 
 interface LoginScreenProps {
   colors: ThemeColors;
@@ -70,6 +75,31 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
   const [biometricLoading, setBiometricLoading] = useState(false);
   const [screenStep, setScreenStep] = useState<'form' | 'verify'>('form');
   const [pendingCredentials, setPendingCredentials] = useState<{ phone: string; pass: string } | null>(null);
+  const [lockoutRemainingSec, setLockoutRemainingSec] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const rawNormalizedPhone = normalizeDigits(loginInput.trim());
+    const cleanPhone = rawNormalizedPhone.replace(/[^0-9+]/g, '') || rawNormalizedPhone;
+    if (!cleanPhone) {
+      setLockoutRemainingSec(0);
+      return;
+    }
+    getLoginLockoutRemaining(cleanPhone).then((sec) => {
+      if (active) setLockoutRemainingSec(sec);
+    });
+    return () => {
+      active = false;
+    };
+  }, [loginInput, screenStep]);
+
+  useEffect(() => {
+    if (lockoutRemainingSec <= 0) return;
+    const timer = setInterval(() => {
+      setLockoutRemainingSec((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lockoutRemainingSec > 0]);
 
   useEffect(() => {
     const showEv = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -104,28 +134,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
     checkBiometrics();
   }, []);
 
-  useEffect(() => {
-    if (loginError) {
-      const isPermissionDenied =
-        loginError.includes('صلاحية') ||
-        loginError.includes('مخصص') ||
-        loginError.toLowerCase().includes('permission') ||
-        loginError.toLowerCase().includes('access');
-
-      const displayMessage = isPermissionDenied
-        ? isRTL
-          ? 'ليس لديك صلاحية الدخول إلى التطبيق، يرجى مراجعة الإدارة'
-          : 'You do not have permission to access the app. Please contact administration.'
-        : loginError;
-
-      setAlertConfig({
-        type: 'error',
-        title: isRTL ? 'تنبيه تسجيل الدخول' : t.loginAlertTitle || 'Login Notice',
-        message: displayMessage,
-        primaryButtonText: isRTL ? 'حسناً' : 'OK',
-      });
-    }
-  }, [loginError, isRTL, t.loginAlertTitle]);
+  // Login errors are presented cleanly inside HumanVerificationScreen's error sheet;
+  // avoid re-opening stale error alerts on the form screen after navigating back.
+  void loginError;
 
   const handleBiometricAuth = useCallback(async () => {
     try {
@@ -202,6 +213,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
     }
 
     const cleanPhone = rawNormalizedPhone.replace(/[^0-9+]/g, '') || rawNormalizedPhone;
+    const remaining = await getLoginLockoutRemaining(cleanPhone);
+    if (remaining > 0) {
+      setLockoutRemainingSec(remaining);
+      return;
+    }
+
     setPendingCredentials({ phone: cleanPhone, pass: rawNormalizedPass });
     setScreenStep('verify');
   }, [submitting, biometricLoading, loginInput, passwordInput, isRTL, t.loginAlertTitle, t.phoneRequired, t.passwordRequired]);
@@ -217,12 +234,31 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
             isRTL={isRTL}
             lang={lang}
             onSetLang={onSetLang}
-            onVerify={() => onLogin(pendingCredentials.phone, pendingCredentials.pass)}
+            onVerify={async () => {
+              try {
+                await onLogin(pendingCredentials.phone, pendingCredentials.pass);
+                await clearLoginLockout(pendingCredentials.phone);
+              } catch (err: any) {
+                const res = await recordFailedLoginAttempt(pendingCredentials.phone);
+                if (res.locked) {
+                  setLockoutRemainingSec(res.remainingSeconds);
+                  const lockMsg =
+                    lang === 'en'
+                      ? 'Too many wrong attempts (3). Sign in is locked for 2 minutes.'
+                      : lang === 'ur'
+                        ? '3 غلط کوششوں کے بعد لاگ ان 2 منٹ کے لیے مقفل کر دیا گیا ہے۔'
+                        : lang === 'bn'
+                          ? '৩টি ভুল চেষ্টার পর ২ মিনিটের জন্য লগইন লক করা হয়েছে।'
+                          : 'تم تجاوز 3 محاولات خاطئة، تم قفل تسجيل الدخول لمدة دقيقتين.';
+                  throw new Error(lockMsg);
+                }
+                throw err;
+              }
+            }}
             onBack={() => {
               setAlertConfig(null);
               setScreenStep('form');
             }}
-            externalError={loginError}
           />
         </ModuleErrorBoundary>
       </View>
@@ -277,6 +313,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
             colors={colors}
             isDarkMode={isDarkMode}
             isRTL={isRTL}
+            lang={lang}
             t={t}
             loginInput={loginInput}
             passwordInput={passwordInput}
@@ -284,6 +321,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
             submitting={submitting}
             biometricLoading={biometricLoading}
             isBiometricSupported={isBiometricSupported}
+            lockoutRemainingSec={lockoutRemainingSec}
             normalizeDigits={normalizeDigits}
             onChangeLogin={setLoginInput}
             onChangePassword={setPasswordInput}
