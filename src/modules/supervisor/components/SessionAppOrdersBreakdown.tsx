@@ -1,7 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors, WorkSession } from '../../../types/delegate';
 import { DelegateWithStatus } from '../services/supervisorApi';
+import { apiRequest } from '../../../services/api/apiClientCore';
+import { formatImageUrl } from '../../../services/api';
 import {
   getAppDisplayMeta,
   MultiAppKey,
@@ -18,6 +21,37 @@ function getPlatformLogo(key: MultiAppKey) {
   if (key === 'ninja') return NINJA_LOGO;
   if (key === 'keeta') return KEETA_LOGO;
   return HUNGER_LOGO;
+}
+
+interface CachedIdentifier {
+  code?: string;
+  name?: string;
+  app_name?: string;
+  image_url?: string;
+}
+
+let cachedIdentList: CachedIdentifier[] | null = null;
+let cachedAt = 0;
+let inflightFetch: Promise<CachedIdentifier[]> | null = null;
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
+function loadIdentifiersCached(): Promise<CachedIdentifier[]> {
+  if (cachedIdentList && Date.now() - cachedAt < CACHE_TTL_MS) {
+    return Promise.resolve(cachedIdentList);
+  }
+  if (inflightFetch) return inflightFetch;
+  inflightFetch = apiRequest('/target/identifiers')
+    .then((res: any) => {
+      const list = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
+      cachedIdentList = list;
+      cachedAt = Date.now();
+      return list;
+    })
+    .catch(() => cachedIdentList || [])
+    .finally(() => {
+      inflightFetch = null;
+    });
+  return inflightFetch;
 }
 
 interface SessionAppOrdersBreakdownProps {
@@ -44,6 +78,18 @@ export const SessionAppOrdersBreakdown: React.FC<SessionAppOrdersBreakdownProps>
   isDarkMode,
   isRTL,
 }) => {
+  const [identList, setIdentList] = useState<CachedIdentifier[]>(() => cachedIdentList || []);
+
+  useEffect(() => {
+    let active = true;
+    loadIdentifiersCached().then((list) => {
+      if (active && list.length > 0) setIdentList(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const rows = useMemo<AppBreakdownRow[]>(() => {
     const empSource = (session.employee as any) || (empRecord as any) || null;
     const assigned = parseAssignedApps(empSource);
@@ -101,37 +147,85 @@ export const SessionAppOrdersBreakdown: React.FC<SessionAppOrdersBreakdownProps>
 
   const rowDir = isRTL ? 'row-reverse' : 'row';
 
+  const findIdentifier = (item: AppBreakdownRow): CachedIdentifier | undefined => {
+    const cleanId = (item.appId || '').trim().toLowerCase();
+    if (!cleanId) return undefined;
+    return identList.find(
+      (it) =>
+        (it.code || '').trim().toLowerCase() === cleanId ||
+        (it.name || '').trim().toLowerCase() === cleanId
+    );
+  };
+
   return (
     <View style={styles.wrap}>
-      {rows.map((item) => (
-        <View
-          key={item.appKey}
-          style={[
-            styles.row,
-            {
-              flexDirection: rowDir,
-              backgroundColor: isDarkMode ? `${item.color}16` : `${item.color}12`,
-              borderColor: isDarkMode ? `${item.color}40` : `${item.color}35`,
-            },
-          ]}
-        >
-          <View style={[styles.leftGroup, { flexDirection: rowDir }]}>
-            <View style={[styles.logoBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Image source={item.logo} style={styles.logo} resizeMode="cover" />
-            </View>
-            <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
-              <Text style={[styles.appName, { color: colors.textPrimary }]} numberOfLines={1}>
-                {item.label}
-                {item.appId ? ` • #${item.appId}` : ''}
+      {rows.map((item) => {
+        const ident = findIdentifier(item);
+        const personPhoto = formatImageUrl(ident?.image_url);
+        const displayName = (ident?.name || '').trim() || item.label;
+
+        return (
+          <View
+            key={item.appKey}
+            style={[
+              styles.row,
+              {
+                flexDirection: rowDir,
+                backgroundColor: isDarkMode ? 'rgba(255,255,255,0.035)' : '#f8fafc',
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <View style={[styles.leftGroup, { flexDirection: rowDir }]}>
+              <View style={styles.avatarWrap}>
+                <View
+                  style={[
+                    styles.avatarCircle,
+                    {
+                      backgroundColor: isDarkMode ? 'rgba(255,255,255,0.08)' : '#e2e8f0',
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  {personPhoto ? (
+                    <Image source={{ uri: personPhoto }} style={styles.avatarImg} resizeMode="cover" />
+                  ) : (
+                    <Ionicons name="person" size={16} color={colors.textSecondary} />
+                  )}
+                </View>
+                <View
+                  style={[
+                    styles.logoBadge,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                    isRTL ? { left: -3 } : { right: -3 },
+                  ]}
+                >
+                  <Image source={item.logo} style={styles.logo} resizeMode="cover" />
+                </View>
+              </View>
+
+              <Text
+                style={[
+                  styles.appName,
+                  { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
+                ]}
+                numberOfLines={1}
+              >
+                {displayName}
               </Text>
             </View>
-          </View>
 
-          <View style={[styles.countPill, { backgroundColor: isDarkMode ? 'rgba(16,185,129,0.2)' : '#dcfce7' }]}>
-            <Text style={styles.countText}>{item.orders} طلب</Text>
+            <View
+              style={[
+                styles.countPill,
+                { backgroundColor: isDarkMode ? 'rgba(16,185,129,0.2)' : '#dcfce7' },
+              ]}
+            >
+              <Text style={styles.countText}>{item.orders} طلب</Text>
+            </View>
           </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 });
@@ -143,7 +237,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   row: {
-    borderRadius: 11,
+    borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -155,24 +249,45 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
-  logoBox: {
-    width: 24,
-    height: 24,
-    borderRadius: 7,
+  avatarWrap: {
+    position: 'relative',
+    width: 34,
+    height: 34,
+  },
+  avatarCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImg: {
+    width: '100%',
+    height: '100%',
+  },
+  logoBadge: {
+    position: 'absolute',
+    bottom: -2,
+    width: 17,
+    height: 17,
+    borderRadius: 5,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   logo: {
-    width: 19,
-    height: 19,
-    borderRadius: 5,
+    width: 13,
+    height: 13,
+    borderRadius: 3,
   },
   appName: {
-    fontSize: 12,
+    flex: 1,
+    fontSize: 12.5,
     fontWeight: '800',
   },
   countPill: {
