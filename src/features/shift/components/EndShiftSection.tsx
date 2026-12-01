@@ -204,16 +204,11 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
     onScrollToInput?.(0);
   };
 
-  const centeredMinHeight = Math.max(420, windowHeight - 175);
+  const centeredMinHeight = Math.max(460, windowHeight - 145);
 
   return (
-    <View
-      style={{
-        minHeight: isKeyboardOpen ? undefined : centeredMinHeight,
-        justifyContent: isKeyboardOpen ? 'flex-start' : 'center',
-      }}
-    >
-      {/* Minimal Modern Segmented Progress Header */}
+    <View style={{ minHeight: isKeyboardOpen ? undefined : centeredMinHeight }}>
+      {/* Minimal Modern Segmented Progress Header — Pinned at Top */}
       <View style={local.progressWrap}>
         <View style={[local.progressHeader, { flexDirection: rowDir }]}>
           <Text style={[local.progressTitle, { color: colors.textPrimary }]}>{stepTitle}</Text>
@@ -245,6 +240,14 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
           })}
         </View>
       </View>
+
+      {/* Step Content Area — Centered Vertically When Keyboard Is Closed */}
+      <View
+        style={{
+          flex: isKeyboardOpen ? 0 : 1,
+          justifyContent: isKeyboardOpen ? 'flex-start' : 'center',
+        }}
+      >
 
       {currentStep === 'odometer' ? (
         <EndShiftOdometerStep
@@ -436,6 +439,7 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
           </View>
         </>
       ) : null}
+      </View>
     </View>
   );
 };
