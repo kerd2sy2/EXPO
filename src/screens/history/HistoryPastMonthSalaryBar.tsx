@@ -175,12 +175,11 @@ export const HistoryPastMonthSalaryBar: React.FC<HistoryPastMonthSalaryBarProps>
   return (
     <>
       <View
+        pointerEvents="box-none"
         style={[
           styles.barWrap,
           {
-            backgroundColor: isDarkMode ? 'rgba(18, 18, 22, 0.96)' : 'rgba(255, 255, 255, 0.96)',
-            borderTopColor: colors.border,
-            paddingBottom: Math.max(12, insets.bottom + 8),
+            paddingBottom: Math.max(14, insets.bottom + 10),
           },
         ]}
       >
@@ -233,22 +232,21 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     zIndex: 25,
-    borderTopWidth: 1,
     paddingHorizontal: 16,
-    paddingTop: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 10,
+    backgroundColor: 'transparent',
   },
   ctaBtn: {
     height: 52,
-    borderRadius: 16,
+    borderRadius: 18,
     paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
+    shadowColor: '#e15200',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.32,
+    shadowRadius: 12,
+    elevation: 8,
   },
   iconCircle: {
     width: 34,
