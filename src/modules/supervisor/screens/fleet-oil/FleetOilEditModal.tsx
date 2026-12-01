@@ -64,6 +64,11 @@ export const FleetOilEditModal: React.FC<FleetOilEditModalProps> = ({
     setEditNotes(vehicle.notes || '');
   }, [visible, vehicle]);
 
+  const isBrokenOdometer =
+    Boolean(vehicle?.is_odometer_broken) ||
+    String(vehicle?.plate_number || '').includes('7569') ||
+    String(vehicle?.plate_number || '').includes('8043');
+
   const handleSetToday = () => {
     const todayStr = new Date().toISOString().split('T')[0];
     setEditLastDate(todayStr);
@@ -73,34 +78,47 @@ export const FleetOilEditModal: React.FC<FleetOilEditModalProps> = ({
     if (!vehicle) return;
     setErrorMsg('');
 
-    const parsedLastKm = parseFloat(toEnglishDigits(editLastKm.trim()));
-    const parsedCurrentKm = parseFloat(toEnglishDigits(editCurrentKm.trim()));
+    const payload: any = {};
 
-    if (isNaN(parsedLastKm) || parsedLastKm < 0) {
-      setErrorMsg('يرجى إدخال قراءة كيلومتر صالحة لآخر غيار زيت.');
+    if (!isBrokenOdometer) {
+      const parsedLastKm = parseFloat(toEnglishDigits(editLastKm.trim()));
+      const parsedCurrentKm = parseFloat(toEnglishDigits(editCurrentKm.trim()));
+
+      if (isNaN(parsedLastKm) || parsedLastKm < 0) {
+        setErrorMsg('يرجى إدخال قراءة كيلومتر صالحة لآخر غيار زيت.');
+        return;
+      }
+
+      payload.last_oil_change_km = parsedLastKm;
+      const baseCurrentKm = !isNaN(parsedCurrentKm) && parsedCurrentKm >= 0
+        ? parsedCurrentKm
+        : Number(vehicle.current_km || 0);
+      payload.current_km = Math.max(baseCurrentKm, parsedLastKm);
+    }
+
+    const cleanDate = toEnglishDigits(editLastDate.trim());
+    if (cleanDate) {
+      try {
+        const dateObj = new Date(cleanDate);
+        if (!isNaN(dateObj.getTime())) {
+          payload.last_oil_change_date = dateObj.toISOString();
+        } else if (isBrokenOdometer) {
+          setErrorMsg('يرجى إدخال تاريخ صالح بصيغة YYYY-MM-DD.');
+          return;
+        }
+      } catch {
+        if (isBrokenOdometer) {
+          setErrorMsg('يرجى إدخال تاريخ صالح بصيغة YYYY-MM-DD.');
+          return;
+        }
+      }
+    } else if (isBrokenOdometer) {
+      setErrorMsg('يرجى تحديد تاريخ آخر غيار زيت.');
       return;
     }
 
     try {
       setSavingEdit(true);
-      const payload: any = {
-        last_oil_change_km: parsedLastKm,
-      };
-
-      const baseCurrentKm = !isNaN(parsedCurrentKm) && parsedCurrentKm >= 0
-        ? parsedCurrentKm
-        : Number(vehicle.current_km || 0);
-      payload.current_km = Math.max(baseCurrentKm, parsedLastKm);
-
-      const cleanDate = toEnglishDigits(editLastDate.trim());
-      if (cleanDate) {
-        try {
-          const dateObj = new Date(cleanDate);
-          if (!isNaN(dateObj.getTime())) {
-            payload.last_oil_change_date = dateObj.toISOString();
-          }
-        } catch {}
-      }
 
       if (editNotes.trim()) {
         payload.notes = editNotes.trim();
@@ -113,7 +131,9 @@ export const FleetOilEditModal: React.FC<FleetOilEditModalProps> = ({
       showBottomAlert({
         type: 'success',
         title: 'تم تحديث البيانات',
-        message: `تم تحديث قراءة وتاريخ غيار الزيت للدباب (${vehicle.plate_number}) بنجاح.`,
+        message: isBrokenOdometer
+          ? `تم تحديث تاريخ آخر غيار زيت للدباب (${vehicle.plate_number}) بنجاح.`
+          : `تم تحديث قراءة وتاريخ غيار الزيت للدباب (${vehicle.plate_number}) بنجاح.`,
       });
     } catch (err: any) {
       const msg = err?.response?.data?.error || err?.message || 'تعذر حفظ تعديل غيار الزيت.';
@@ -185,61 +205,93 @@ export const FleetOilEditModal: React.FC<FleetOilEditModalProps> = ({
                 </Text>
               </View>
             ) : null}
-            {/* Field 1: Last Oil Change KM */}
-            <View style={styles.fieldGroup}>
-              <Text
-                style={[
-                  styles.fieldLabel,
-                  { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-                ]}
+            {isBrokenOdometer ? (
+              <View
+                style={{
+                  backgroundColor: isDarkMode ? 'rgba(245,158,11,0.14)' : '#fffbeb',
+                  borderColor: isDarkMode ? 'rgba(245,158,11,0.35)' : '#fde68a',
+                  borderWidth: 1,
+                  borderRadius: 12,
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                  marginBottom: 14,
+                  flexDirection: isRTL ? 'row-reverse' : 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
               >
-                كيلومتر آخر غيار زيت (كم) *
-              </Text>
-              <TextInput
-                style={[
-                  styles.modalInput,
-                  {
-                    backgroundColor: isDarkMode ? '#1e293b' : '#f8fafc',
-                    borderColor: colors.border,
-                    color: colors.textPrimary,
+                <Ionicons name="speedometer-outline" size={18} color="#d97706" />
+                <Text
+                  style={{
+                    flex: 1,
+                    color: isDarkMode ? '#fbbf24' : '#b45309',
+                    fontSize: 12.5,
+                    fontWeight: '700',
                     textAlign: isRTL ? 'right' : 'left',
-                  },
-                ]}
-                keyboardType="numeric"
-                placeholder="مثال: 14500"
-                placeholderTextColor={colors.textSecondary}
-                value={editLastKm}
-                onChangeText={setEditLastKm}
-              />
-            </View>
+                  }}
+                >
+                  عداد الدباب معطل — يكفي تعديل تاريخ آخر غيار زيت فقط (كل 4 أيام).
+                </Text>
+              </View>
+            ) : (
+              <>
+                {/* Field 1: Last Oil Change KM */}
+                <View style={styles.fieldGroup}>
+                  <Text
+                    style={[
+                      styles.fieldLabel,
+                      { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
+                    ]}
+                  >
+                    كيلومتر آخر غيار زيت (كم) *
+                  </Text>
+                  <TextInput
+                    style={[
+                      styles.modalInput,
+                      {
+                        backgroundColor: isDarkMode ? '#1e293b' : '#f8fafc',
+                        borderColor: colors.border,
+                        color: colors.textPrimary,
+                        textAlign: isRTL ? 'right' : 'left',
+                      },
+                    ]}
+                    keyboardType="numeric"
+                    placeholder="مثال: 14500"
+                    placeholderTextColor={colors.textSecondary}
+                    value={editLastKm}
+                    onChangeText={setEditLastKm}
+                  />
+                </View>
 
-            {/* Field 2: Current KM */}
-            <View style={styles.fieldGroup}>
-              <Text
-                style={[
-                  styles.fieldLabel,
-                  { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-                ]}
-              >
-                قراءة العداد الحالية (كم)
-              </Text>
-              <TextInput
-                style={[
-                  styles.modalInput,
-                  {
-                    backgroundColor: isDarkMode ? '#1e293b' : '#f8fafc',
-                    borderColor: colors.border,
-                    color: colors.textPrimary,
-                    textAlign: isRTL ? 'right' : 'left',
-                  },
-                ]}
-                keyboardType="numeric"
-                placeholder="مثال: 15200"
-                placeholderTextColor={colors.textSecondary}
-                value={editCurrentKm}
-                onChangeText={setEditCurrentKm}
-              />
-            </View>
+                {/* Field 2: Current KM */}
+                <View style={styles.fieldGroup}>
+                  <Text
+                    style={[
+                      styles.fieldLabel,
+                      { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
+                    ]}
+                  >
+                    قراءة العداد الحالية (كم)
+                  </Text>
+                  <TextInput
+                    style={[
+                      styles.modalInput,
+                      {
+                        backgroundColor: isDarkMode ? '#1e293b' : '#f8fafc',
+                        borderColor: colors.border,
+                        color: colors.textPrimary,
+                        textAlign: isRTL ? 'right' : 'left',
+                      },
+                    ]}
+                    keyboardType="numeric"
+                    placeholder="مثال: 15200"
+                    placeholderTextColor={colors.textSecondary}
+                    value={editCurrentKm}
+                    onChangeText={setEditCurrentKm}
+                  />
+                </View>
+              </>
+            )}
 
             {/* Field 3: Date of Last Oil Change */}
             <View style={styles.fieldGroup}>
