@@ -9,7 +9,9 @@ export function useKeyboardHeight(active = true): number {
   const [height, setHeight] = useState(0);
 
   useEffect(() => {
-    if (!active) {
+    // On Android, native <Modal> windows already resize (adjustResize) when the soft keyboard opens.
+    // Adding manual paddingBottom on Android causes a 2x keyboard offset that pushes inputs off-screen.
+    if (!active || Platform.OS === 'android') {
       setHeight(0);
       return;
     }
@@ -20,13 +22,11 @@ export function useKeyboardHeight(active = true): number {
     const onHide = () => setHeight(0);
 
     const subs = [
-      Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', onShow),
-      Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', onHide),
+      Keyboard.addListener('keyboardWillShow', onShow),
+      Keyboard.addListener('keyboardWillHide', onHide),
+      Keyboard.addListener('keyboardDidShow', onShow),
+      Keyboard.addListener('keyboardDidHide', onHide),
     ];
-    if (Platform.OS === 'ios') {
-      subs.push(Keyboard.addListener('keyboardDidShow', onShow));
-      subs.push(Keyboard.addListener('keyboardDidHide', onHide));
-    }
 
     return () => {
       subs.forEach((s) => s.remove());

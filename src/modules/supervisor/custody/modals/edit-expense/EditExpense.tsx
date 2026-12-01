@@ -118,14 +118,16 @@ export const AhdaEditExpenseModal: React.FC<AhdaEditExpenseModalProps> = ({
     let currentHeight = 0;
 
     const onShow = (e: any) => {
+      setIsKeyboardVisible(true);
+      // On Android, native <Modal> already resizes with adjustResize — adding paddingBottom causes 2x push off-screen
+      if (Platform.OS !== 'ios') return;
       const targetHeight = (e?.endCoordinates?.height || 280) + 20;
       if (currentHeight === targetHeight) return;
       currentHeight = targetHeight;
-      setIsKeyboardVisible(true);
 
       Animated.timing(keyboardOffsetAnim, {
         toValue: targetHeight,
-        duration: Platform.OS === 'ios' ? (e?.duration || 260) : 180,
+        duration: e?.duration || 260,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: false,
       }).start();
@@ -134,10 +136,11 @@ export const AhdaEditExpenseModal: React.FC<AhdaEditExpenseModalProps> = ({
     const onHide = (e: any) => {
       currentHeight = 0;
       setIsKeyboardVisible(false);
+      if (Platform.OS !== 'ios') return;
 
       Animated.timing(keyboardOffsetAnim, {
         toValue: 0,
-        duration: Platform.OS === 'ios' ? (e?.duration || 200) : 180,
+        duration: e?.duration || 200,
         easing: Easing.inOut(Easing.cubic),
         useNativeDriver: false,
       }).start();

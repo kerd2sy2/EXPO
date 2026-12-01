@@ -54,7 +54,7 @@ const AhdaDayExpensesSummaryCardComponent: React.FC<AhdaDayExpensesSummaryCardPr
             {loadingPdf ? (
               <ActivityIndicator size="small" color="#ffffff" />
             ) : (
-              <Ionicons name="receipt-outline" size={20} color="#ffffff" />
+              <Ionicons name="receipt-outline" size={23} color="#ffffff" />
             )}
           </View>
           <View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'center' }}>
@@ -69,13 +69,13 @@ const AhdaDayExpensesSummaryCardComponent: React.FC<AhdaDayExpensesSummaryCardPr
               </Text>
               <Image
                 source={require('../../../../../assets/images/symbols/saudi_riyal.webp')}
-                style={{ width: 11, height: 11, tintColor: 'rgba(255, 255, 255, 0.85)' }}
+                style={{ width: 12, height: 12, tintColor: 'rgba(255, 255, 255, 0.88)' }}
                 resizeMode="contain"
               />
             </View>
           </View>
         </View>
-        <Ionicons name="chevron-back" size={17} color="rgba(255, 255, 255, 0.85)" />
+        <Ionicons name="chevron-back" size={20} color="rgba(255, 255, 255, 0.9)" />
       </TouchableOpacity>
     </View>
   );
@@ -92,45 +92,45 @@ const styles = StyleSheet.create({
   },
   simpleInvoicesCard: {
     flex: 1,
-    height: 62,
+    minHeight: 76,
     backgroundColor: '#ea580c',
-    borderRadius: 16,
+    borderRadius: 20,
     flexDirection: 'row-reverse',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     shadowColor: '#ea580c',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.22,
-    shadowRadius: 6,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.24,
+    shadowRadius: 8,
+    elevation: 4,
   },
   simpleInvoicesRight: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     flex: 1,
   },
   simpleInvoicesIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     backgroundColor: 'rgba(255, 255, 255, 0.22)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   simpleInvoicesTitle: {
-    fontSize: 13.5,
+    fontSize: 15.5,
     fontWeight: '800',
     color: '#ffffff',
     textAlign: 'right',
     marginBottom: 2,
   },
   simpleInvoicesSub: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.88)',
+    color: 'rgba(255, 255, 255, 0.9)',
     textAlign: 'right',
   },
   pdfBtn: {
