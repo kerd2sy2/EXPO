@@ -2,7 +2,6 @@ import React from 'react';
 import { View, Text, TextInput, TouchableOpacity, Image, Keyboard, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors, PreviewPhotoData } from '../../../types/delegate';
-import { AAMS_BUTTON_GRADIENT } from '../../../constants/delegateTheme';
 import { endShiftStyles as styles } from './endShiftStyles';
 
 interface EndShiftOdometerStepProps {
@@ -11,14 +10,10 @@ interface EndShiftOdometerStepProps {
   setEndKm: (val: string) => void;
   endKmImage: string | null;
   calculatedDistance: number;
-  canGoNext: boolean;
-  nextBtnLabel: string;
-  needOdoHint: string;
   onTakeOdometerPhoto: (type: 'start' | 'end') => Promise<void>;
   onCheckHighDistance?: (val?: string) => void;
   onPreviewPhoto: (photo: PreviewPhotoData) => void;
   onScrollToInput?: (yOffset: number) => void;
-  onNext: () => void;
   colors: ThemeColors;
   isDarkMode: boolean;
   isRTL: boolean;
@@ -31,14 +26,10 @@ export const EndShiftOdometerStep: React.FC<EndShiftOdometerStepProps> = ({
   setEndKm,
   endKmImage,
   calculatedDistance,
-  canGoNext,
-  nextBtnLabel,
-  needOdoHint,
   onTakeOdometerPhoto,
   onCheckHighDistance,
   onPreviewPhoto,
   onScrollToInput,
-  onNext,
   colors,
   isDarkMode,
   isRTL,
@@ -201,27 +192,6 @@ export const EndShiftOdometerStep: React.FC<EndShiftOdometerStepProps> = ({
           </TouchableOpacity>
         )}
       </View>
-
-      <TouchableOpacity
-        style={[
-          local.primaryBtn,
-          canGoNext
-            ? AAMS_BUTTON_GRADIENT
-            : { backgroundColor: isDarkMode ? '#27272a' : '#d6d3d1', opacity: 0.65 },
-        ]}
-        onPress={onNext}
-        disabled={!canGoNext}
-        activeOpacity={0.86}
-      >
-        <View style={[styles.btnRow, { flexDirection: rowDir }]}>
-          <Text style={styles.btnText}>{nextBtnLabel}</Text>
-          <Ionicons name={isRTL ? 'arrow-back' : 'arrow-forward'} size={18} color="#ffffff" />
-        </View>
-      </TouchableOpacity>
-
-      {!canGoNext ? (
-        <Text style={[local.hintText, { color: colors.textSecondary }]}>{needOdoHint}</Text>
-      ) : null}
     </>
   );
 };
