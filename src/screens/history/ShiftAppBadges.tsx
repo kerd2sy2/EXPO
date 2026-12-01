@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 import { Language, ThemeColors, WorkSession } from '../../types/delegate';
-import { APP_IMAGES } from '../../constants/assets';
 import {
   getAppDisplayMeta,
   MultiAppKey,
@@ -9,6 +8,8 @@ import {
   parseSessionAppOrders,
 } from '../../utils/assignedAppsHelper';
 
+const KEETA_LOGO = require('../../../assets/images/platforms/keeta.png');
+const NINJA_LOGO = require('../../../assets/images/platforms/ninja.png');
 const HUNGER_LOGO = require('../../../assets/images/platforms/HungerStation.png');
 
 export interface ResolvedShiftApp {
@@ -20,9 +21,8 @@ export interface ResolvedShiftApp {
 }
 
 function getPlatformLogo(key: MultiAppKey): any {
-  if (key === 'ninja') return APP_IMAGES.platforms.ninja;
-  if (key === 'keeta') return APP_IMAGES.platforms.keeta;
-  if (key === 'toyou') return APP_IMAGES.platforms.toyou;
+  if (key === 'ninja') return NINJA_LOGO;
+  if (key === 'keeta') return KEETA_LOGO;
   return HUNGER_LOGO;
 }
 
