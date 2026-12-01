@@ -5,21 +5,14 @@ import {
   FlatList,
   TouchableOpacity,
   RefreshControl,
-  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { EmptyStateView } from '../../../../components/common/EmptyStateView';
 import { ThemeColors, WorkSession, PreviewPhotoData } from '../../../../types/delegate';
 import { DelegateWithStatus, supervisorApi } from '../../services/supervisorApi';
-import { toEnglishDigits } from '@shared/utils/plateUtils';
-import { showBottomAlert } from '../../../../components/modals/common/ActionAlert';
 import { ModuleErrorBoundary } from '../../../../components/error-boundaries/ModuleErrorBoundary';
 import { ordersReviewStyles as styles } from './ordersReviewStyles';
-import {
-  ReviewStatusFilter,
-  computeReviewSummaryStats,
-  filterCompletedReviewSessions,
-} from './ordersReviewHelpers';
+import { filterCompletedReviewSessions } from './ordersReviewHelpers';
 import { OrderSessionCard } from './OrderSessionCard';
 import { SupervisorSessionEditPage } from '../../components/SupervisorSessionEditPage';
 import {
@@ -57,17 +50,9 @@ export const OrdersReviewScreen: React.FC<OrdersReviewScreenProps> = ({
   const [sessions, setSessions] = useState<WorkSession[]>([]);
   const [extraScopedSessions, setExtraScopedSessions] = useState<WorkSession[]>([]);
   const [loading, setLoading] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<ReviewStatusFilter>('TODAY');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedEmployee, setSelectedEmployee] = useState<DelegateWithStatus | null>(null);
-
   const [selectedSession, setSelectedSession] = useState<WorkSession | null>(null);
-  const [editedOrders, setEditedOrders] = useState('');
-  const [editedFuel, setEditedFuel] = useState('');
-  const [editedStartKm, setEditedStartKm] = useState('');
-  const [editedEndKm, setEditedEndKm] = useState('');
-  const [reviewNotes, setReviewNotes] = useState('');
-  const [submitting, setSubmitting] = useState(false);
 
   const employeeMap = useMemo(() => {
     const map = new Map<string, DelegateWithStatus>();
@@ -142,73 +127,9 @@ export const OrdersReviewScreen: React.FC<OrdersReviewScreenProps> = ({
     [completedSessions]
   );
 
-  const summaryStats = useMemo(() => computeReviewSummaryStats(sessions), [sessions]);
-
   const openEditModal = useCallback((session: WorkSession) => {
     setSelectedSession(session);
-    setEditedOrders(String(session.orders_count ?? 0));
-    setEditedFuel(String(session.fuel_cost ?? 0));
-    setEditedStartKm(String(session.start_km ?? 0));
-    setEditedEndKm(String(session.end_km ?? 0));
-    setReviewNotes(session.review_notes || '');
   }, []);
-
-  const handleSaveReview = async () => {
-    if (!selectedSession) return;
-    const startVal = Number(toEnglishDigits(editedStartKm)) || 0;
-    const endVal = Number(toEnglishDigits(editedEndKm)) || 0;
-
-    if (endVal > 0 && endVal < startVal) {
-      showBottomAlert({
-        type: 'warning',
-        title: 'قراءة عداد غير صحيحة',
-        message: 'كيلو النهاية لا يمكن أن يكون أقل من كيلو البداية.',
-      });
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-      const ordersVal = Number(toEnglishDigits(editedOrders)) || 0;
-      const fuelVal = Number(toEnglishDigits(editedFuel)) || 0;
-
-      await supervisorApi.reviewSession({
-        sessionId: selectedSession.id,
-        isReviewed: true,
-        ordersCount: ordersVal,
-        fuelCost: fuelVal,
-        startKm: startVal,
-        endKm: endVal,
-        reviewNotes: reviewNotes.trim() || 'تمت المراجعة والاعتماد',
-      });
-
-      const applyPatch = (list: WorkSession[]) =>
-        list.map((s) =>
-          s.id === selectedSession.id
-            ? {
-                ...s,
-                is_reviewed: true,
-                orders_count: ordersVal,
-                fuel_cost: fuelVal,
-                start_km: startVal,
-                end_km: endVal,
-                review_notes: reviewNotes.trim(),
-              }
-            : s
-        );
-      setSessions(applyPatch);
-      setExtraScopedSessions(applyPatch);
-      setSelectedSession(null);
-    } catch (e: any) {
-      showBottomAlert({
-        type: 'error',
-        title: 'فشل التحديث',
-        message: e?.message || 'حدث خطأ أثناء حفظ المراجعة.',
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const renderSessionCard = useCallback(
     ({ item: session }: { item: WorkSession }) => (
@@ -254,116 +175,79 @@ export const OrdersReviewScreen: React.FC<OrdersReviewScreenProps> = ({
     );
   }
 
-  return (
-    <View style={[styles.container, { backgroundColor: 'transparent', paddingTop: 72 }]}>
-      <View style={styles.topControls}>
-        <View style={[styles.filterRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-          <TouchableOpacity
-            style={[
-              styles.filterChip,
-              {
-                backgroundColor: !selectedDate && !selectedEmployee ? colors.primary : colors.card,
-                borderColor: !selectedDate && !selectedEmployee ? colors.primary : colors.border,
-              },
-            ]}
-            onPress={() => {
-              setSelectedDate(null);
-              setSelectedEmployee(null);
-              setStatusFilter('TODAY');
-            }}
-          >
-            <Text
-              style={[
-                styles.filterNum,
-                {
-                  color: !selectedDate && !selectedEmployee ? '#fff' : colors.primary,
-                },
-              ]}
-            >
-              {summaryStats.todayOrdersCount}
-            </Text>
-            <Text
-              style={[
-                styles.filterLbl,
-                {
-                  color: !selectedDate && !selectedEmployee ? '#ffedd5' : colors.textSecondary,
-                },
-              ]}
-            >
-              اليوم الحالي ({summaryStats.todaySessionsCount} شفت)
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {(selectedEmployee || selectedDate) && (
+  const activeFiltersHeader =
+    selectedEmployee || selectedDate ? (
+      <View
+        style={{
+          flexDirection: isRTL ? 'row-reverse' : 'row',
+          flexWrap: 'wrap',
+          gap: 8,
+          marginBottom: 10,
+        }}
+      >
+        {selectedEmployee && (
           <View
             style={{
               flexDirection: isRTL ? 'row-reverse' : 'row',
-              flexWrap: 'wrap',
-              gap: 8,
-              marginBottom: 4,
+              alignItems: 'center',
+              gap: 6,
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              borderRadius: 10,
+              backgroundColor: colors.primary + '18',
+              borderWidth: 1,
+              borderColor: colors.primary + '45',
             }}
           >
-            {selectedEmployee && (
-              <View
-                style={{
-                  flexDirection: isRTL ? 'row-reverse' : 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                  paddingHorizontal: 10,
-                  paddingVertical: 6,
-                  borderRadius: 10,
-                  backgroundColor: colors.primary + '18',
-                  borderWidth: 1,
-                  borderColor: colors.primary + '45',
-                }}
-              >
-                <Ionicons name="person" size={14} color={colors.primary} />
-                <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
-                  {selectedEmployee.name} • {displayedOrdersTotal} طلب ({completedSessions.length} شفت)
-                </Text>
-                <TouchableOpacity onPress={() => setSelectedEmployee(null)}>
-                  <Ionicons name="close-circle" size={16} color={colors.primary} />
-                </TouchableOpacity>
-              </View>
-            )}
+            <Ionicons name="person" size={14} color={colors.primary} />
+            <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
+              {selectedEmployee.name} • {displayedOrdersTotal} طلب ({completedSessions.length} شفت)
+            </Text>
+            <TouchableOpacity onPress={() => setSelectedEmployee(null)}>
+              <Ionicons name="close-circle" size={16} color={colors.primary} />
+            </TouchableOpacity>
+          </View>
+        )}
 
-            {selectedDate && (
-              <View
-                style={{
-                  flexDirection: isRTL ? 'row-reverse' : 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                  paddingHorizontal: 10,
-                  paddingVertical: 6,
-                  borderRadius: 10,
-                  backgroundColor: '#f59e0b18',
-                  borderWidth: 1,
-                  borderColor: '#f59e0b45',
-                }}
-              >
-                <Ionicons name="calendar" size={14} color="#d97706" />
-                <Text style={{ fontSize: 12, fontWeight: '800', color: '#d97706' }}>
-                  {selectedDate}
-                </Text>
-                <TouchableOpacity onPress={() => setSelectedDate(null)}>
-                  <Ionicons name="close-circle" size={16} color="#d97706" />
-                </TouchableOpacity>
-              </View>
-            )}
+        {selectedDate && (
+          <View
+            style={{
+              flexDirection: isRTL ? 'row-reverse' : 'row',
+              alignItems: 'center',
+              gap: 6,
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              borderRadius: 10,
+              backgroundColor: '#f59e0b18',
+              borderWidth: 1,
+              borderColor: '#f59e0b45',
+            }}
+          >
+            <Ionicons name="calendar" size={14} color="#d97706" />
+            <Text style={{ fontSize: 12, fontWeight: '800', color: '#d97706' }}>
+              {selectedDate}
+            </Text>
+            <TouchableOpacity onPress={() => setSelectedDate(null)}>
+              <Ionicons name="close-circle" size={16} color="#d97706" />
+            </TouchableOpacity>
           </View>
         )}
       </View>
+    ) : null;
 
+  return (
+    <View style={[styles.container, { backgroundColor: 'transparent' }]}>
       <ModuleErrorBoundary moduleName="سجل مراجعة الطلبات والورديات" colors={colors} onReset={fetchSessions}>
         <FlatList
           data={completedSessions}
           keyExtractor={(item) => String(item.id)}
           renderItem={renderSessionCard}
+          ListHeaderComponent={activeFiltersHeader}
           onScroll={onScroll}
           scrollEventThrottle={16}
           contentContainerStyle={[
             styles.listContent,
+            { paddingTop: 76 },
             completedSessions.length === 0 && { flexGrow: 1, justifyContent: 'center' },
           ]}
           showsVerticalScrollIndicator={false}
