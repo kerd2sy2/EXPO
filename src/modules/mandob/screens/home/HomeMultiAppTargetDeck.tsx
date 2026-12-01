@@ -10,12 +10,15 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../types/delegate';
 import { MultiAppKey, PerAppTargetSummary } from '../../../../utils/assignedAppsHelper';
 import { homeScreenStyles as styles } from './homeScreenStyles';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const LAST_APP_STORAGE_KEY = '@aams_home_target_last_app_v1';
+let lastSelectedAppKeyMemory: MultiAppKey | null = null;
 
 const KEETA_LOGO = require('../../../../../assets/images/platforms/keeta.png');
 const NINJA_LOGO = require('../../../../../assets/images/platforms/ninja.png');
@@ -47,7 +50,13 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
   isRTL,
   t,
 }) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(() => {
+    if (lastSelectedAppKeyMemory) {
+      const found = apps.findIndex((a) => a.appKey === lastSelectedAppKeyMemory);
+      if (found >= 0) return found;
+    }
+    return 0;
+  });
   const [containerWidth, setContainerWidth] = useState(SCREEN_WIDTH - 32);
   const pagerRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
   const initializedWidthRef = useRef(0);
@@ -55,6 +64,47 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
   const total = apps.length;
   const safeIdx = total > 0 ? Math.min(currentIndex, total - 1) : 0;
   const rowDir = isRTL ? 'row-reverse' : 'row';
+
+  const persistSelectedIndex = (idx: number) => {
+    const key = apps[idx]?.appKey;
+    if (!key) return;
+    lastSelectedAppKeyMemory = key;
+    AsyncStorage.setItem(LAST_APP_STORAGE_KEY, key).catch(() => {});
+  };
+
+  // Hydrate persisted app card on cold start
+  useEffect(() => {
+    if (lastSelectedAppKeyMemory || total <= 1) return;
+    let active = true;
+    AsyncStorage.getItem(LAST_APP_STORAGE_KEY)
+      .then((stored) => {
+        if (!active || !stored) return;
+        const found = apps.findIndex((a) => a.appKey === stored);
+        if (found >= 0) {
+          lastSelectedAppKeyMemory = apps[found].appKey;
+          setCurrentIndex(found);
+          requestAnimationFrame(() => {
+            pagerRef.current?.scrollTo({ x: (found + 1) * containerWidth, animated: false });
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [apps, total, containerWidth]);
+
+  // Keep user on their same app card even if apps array refreshes/reorders
+  useEffect(() => {
+    if (!lastSelectedAppKeyMemory || total <= 1) return;
+    const found = apps.findIndex((a) => a.appKey === lastSelectedAppKeyMemory);
+    if (found >= 0 && found !== currentIndex) {
+      setCurrentIndex(found);
+      requestAnimationFrame(() => {
+        pagerRef.current?.scrollTo({ x: (found + 1) * containerWidth, animated: false });
+      });
+    }
+  }, [apps, total, containerWidth]);
 
   // Circular loop slides: [lastClone, ...realApps, firstClone]
   const loopedSlides = useMemo(() => {
@@ -66,7 +116,7 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
     ];
   }, [apps, total]);
 
-  // Position at real page 1 whenever width is measured
+  // Position at current real page whenever width is measured
   useEffect(() => {
     if (total <= 1 || containerWidth <= 0) return;
     if (initializedWidthRef.current === containerWidth) return;
@@ -80,6 +130,7 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
     if (total <= 1) return;
     const clamped = ((realIdx % total) + total) % total;
     setCurrentIndex(clamped);
+    persistSelectedIndex(clamped);
     pagerRef.current?.scrollTo({ x: (clamped + 1) * containerWidth, animated: true });
   };
 
@@ -87,17 +138,19 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
     if (total <= 1 || containerWidth <= 0) return;
     const rawPage = Math.round(e.nativeEvent.contentOffset.x / containerWidth);
     if (rawPage === 0) {
-      // Swiped past first card -> silently jump to real last card
-      setCurrentIndex(total - 1);
+      const next = total - 1;
+      setCurrentIndex(next);
+      persistSelectedIndex(next);
       pagerRef.current?.scrollTo({ x: total * containerWidth, animated: false });
     } else if (rawPage === total + 1) {
-      // Swiped past last card -> silently jump to real first card
       setCurrentIndex(0);
+      persistSelectedIndex(0);
       pagerRef.current?.scrollTo({ x: containerWidth, animated: false });
     } else {
       const nextReal = rawPage - 1;
       if (nextReal >= 0 && nextReal < total) {
         setCurrentIndex(nextReal);
+        persistSelectedIndex(nextReal);
       }
     }
   };

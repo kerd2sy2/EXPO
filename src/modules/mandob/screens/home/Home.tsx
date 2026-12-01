@@ -123,6 +123,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
         colors={colors}
         isDarkMode={isDarkMode}
         isRTL={isRTL}
+        isMultiApp={(perAppTargets?.length || 0) >= 2}
       />
     );
   }

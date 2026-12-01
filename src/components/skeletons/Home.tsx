@@ -9,6 +9,7 @@ interface HomeScreenSkeletonProps {
   isRTL: boolean;
   includeHeader?: boolean;
   topInset?: number;
+  isMultiApp?: boolean;
 }
 
 interface ShimmerBoneProps {
@@ -51,6 +52,7 @@ export const HomeScreenSkeleton: React.FC<HomeScreenSkeletonProps> = ({
   isRTL,
   includeHeader = false,
   topInset = 0,
+  isMultiApp = false,
 }) => {
   const shimmerAnim = useRef(new Animated.Value(0)).current;
 
@@ -162,6 +164,13 @@ export const HomeScreenSkeleton: React.FC<HomeScreenSkeletonProps> = ({
             <ShimmerBone style={styles.pctBone} baseColor={softBone} highlightColor={highlight} shimmerAnim={shimmerAnim} />
           </View>
         </View>
+
+        {isMultiApp ? (
+          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: -8, marginBottom: 14 }}>
+            <ShimmerBone style={{ width: 20, height: 6, borderRadius: 999 }} baseColor={bone} highlightColor={highlight} shimmerAnim={shimmerAnim} />
+            <ShimmerBone style={{ width: 6, height: 6, borderRadius: 999 }} baseColor={softBone} highlightColor={highlight} shimmerAnim={shimmerAnim} />
+          </View>
+        ) : null}
 
         {/* 2. Two Separate Horizontal KPI Cards Skeleton (Working Days & Salary) */}
         <View style={[styles.twoKpiRow, { flexDirection: rowDir }]}>
