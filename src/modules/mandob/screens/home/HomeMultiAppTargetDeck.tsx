@@ -17,7 +17,7 @@ import { MultiAppKey, PerAppTargetSummary } from '../../../../utils/assignedApps
 import { homeScreenStyles as styles } from './homeScreenStyles';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const LAST_APP_STORAGE_KEY = '@aams_home_target_last_app_v1';
+const LAST_APP_STORAGE_KEY = '@aams_home_target_last_app_v2';
 const APP_SORT_ORDER: Record<string, number> = { ninja: 0, keeta: 1, hunger: 2 };
 let lastSelectedAppKeyMemory: MultiAppKey | null = null;
 
@@ -188,7 +188,8 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
         bounces={false}
         scrollEventThrottle={16}
         onMomentumScrollEnd={handleMomentumEnd}
-        style={{ width: containerWidth }}
+        contentContainerStyle={{ flexDirection: 'row' }}
+        style={{ width: containerWidth, direction: 'ltr' }}
       >
         {loopedSlides.map(({ app, key }) => {
           const brand = getBrandAccent(app.appKey, isDarkMode);
