@@ -38,6 +38,7 @@ export interface ShiftScreenProps {
   isScanningPlate?: boolean;
   onStartShift: () => Promise<void>;
   onEndShift: () => Promise<void>;
+  onVehicleSwapped?: (updated: WorkSession) => void;
   onCheckHighDistance?: (val?: string) => void;
   activeBikeRegistrationImage?: string | null;
   needsOilChange?: boolean;

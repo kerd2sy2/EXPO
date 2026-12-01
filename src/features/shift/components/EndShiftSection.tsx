@@ -15,6 +15,7 @@ import { AAMS_BUTTON_GRADIENT } from '../../../constants/delegateTheme';
 import { endShiftStyles as styles } from './endShiftStyles';
 import { EndShiftOdometerStep } from './EndShiftOdometerStep';
 import { EndShiftOrdersCard } from './EndShiftOrdersCard';
+import { SwapVehicleWizardModal } from './SwapVehicleWizardModal';
 
 interface EndShiftSectionProps {
   activeSession: WorkSession;
@@ -41,6 +42,8 @@ interface EndShiftSectionProps {
   submitting: boolean;
   onTakeOdometerPhoto: (type: 'start' | 'end') => Promise<void>;
   onEndShift: () => Promise<void>;
+  onVehicleSwapped?: (updated: WorkSession) => void;
+  employeeId?: string;
   onCheckHighDistance?: (val?: string) => void;
   onPreviewPhoto: (photo: PreviewPhotoData) => void;
   onScrollToInput?: (yOffset: number) => void;
@@ -86,6 +89,7 @@ const STEP_COPY: Record<
 };
 
 export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
+  activeSession,
   isExemptOdometer,
   startKmNum,
   endKm,
@@ -103,6 +107,8 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
   submitting,
   onTakeOdometerPhoto,
   onEndShift,
+  onVehicleSwapped,
+  employeeId = '',
   onCheckHighDistance,
   onPreviewPhoto,
   onScrollToInput,
@@ -114,6 +120,7 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
 }) => {
   const ordersInputRef = useRef<any>(null);
   const [step, setStep] = useState<1 | 2>(isExemptOdometer ? 2 : 1);
+  const [swapModalOpen, setSwapModalOpen] = useState(false);
 
   useEffect(() => {
     if (isExemptOdometer) setStep(2);
@@ -304,6 +311,27 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
           {!canLeaveOdometer ? (
             <Text style={[local.hintText, { color: colors.textSecondary }]}>{sc.needOdoHint}</Text>
           ) : null}
+
+          {/* Mid-shift Bike Swap Button (keeps shift timer running) */}
+          <TouchableOpacity
+            activeOpacity={0.82}
+            onPress={() => setSwapModalOpen(true)}
+            style={[
+              local.swapBtn,
+              {
+                flexDirection: rowDir,
+                backgroundColor: isDarkMode ? 'rgba(234,88,12,0.12)' : '#fff7ed',
+                borderColor: colors.primary + '55',
+              },
+            ]}
+          >
+            <MaterialCommunityIcons name="motorbike" size={20} color={colors.primary} />
+            <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+              <Text style={[local.swapTitle, { color: colors.primary }]}>تغيير الدباب (بدون إنهاء الوردية)</Text>
+              <Text style={[local.swapSub, { color: colors.textSecondary }]}>استبدل الدباب مع استمرار نفس وقت الوردية</Text>
+            </View>
+            <Ionicons name="swap-horizontal" size={18} color={colors.primary} />
+          </TouchableOpacity>
         </>
       ) : (
         /* STEP 2 (or direct screen if odometer is broken): Orders Card (+ Fuel Card if odometer broken) */
@@ -374,6 +402,22 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
           </View>
         </>
       )}
+
+      <SwapVehicleWizardModal
+        visible={swapModalOpen}
+        activeSession={activeSession}
+        employeeId={employeeId || String(activeSession?.employee_id || '')}
+        colors={colors}
+        isDarkMode={isDarkMode}
+        isRTL={isRTL}
+        lang={lang}
+        t={t}
+        onSwapped={(updated) => {
+          setEndKm('');
+          onVehicleSwapped?.(updated);
+        }}
+        onClose={() => setSwapModalOpen(false)}
+      />
     </View>
   );
 };
@@ -411,4 +455,14 @@ const local = StyleSheet.create({
     gap: 6,
   },
   backBtnText: { fontSize: 13.5, fontWeight: '700' },
+  swapBtn: {
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    alignItems: 'center',
+    gap: 10,
+  },
+  swapTitle: { fontSize: 13.5, fontWeight: '800' },
+  swapSub: { fontSize: 11.5, fontWeight: '600', marginTop: 2 },
 });

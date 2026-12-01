@@ -42,6 +42,7 @@ export const ShiftScreen: React.FC<ShiftScreenProps> = React.memo(({
   onScanPlate,
   onStartShift,
   onEndShift,
+  onVehicleSwapped,
   onCheckHighDistance,
   activeBikeRegistrationImage,
   needsOilChange,
@@ -185,6 +186,8 @@ export const ShiftScreen: React.FC<ShiftScreenProps> = React.memo(({
             submitting={submitting}
             onTakeOdometerPhoto={onTakeOdometerPhoto}
             onEndShift={onEndShift}
+            onVehicleSwapped={onVehicleSwapped}
+            employeeId={employee?.id || ''}
             onCheckHighDistance={onCheckHighDistance}
             onPreviewPhoto={onPreviewPhoto}
             onScrollToInput={onScrollToInput}

@@ -395,6 +395,9 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
                 isScanningPlate={isScanningPlate}
                 onStartShift={handleStartShift}
                 onEndShift={handleEndShift}
+                onVehicleSwapped={() => {
+                  void checkSession(false);
+                }}
                 onCheckHighDistance={handleCheckEndKmDistance}
                 activeBikeRegistrationImage={activeBikeRegistrationImage}
                 needsOilChange={needsOilChange}

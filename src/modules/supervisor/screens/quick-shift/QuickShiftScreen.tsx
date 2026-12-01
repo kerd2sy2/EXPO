@@ -1,13 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../types/delegate';
 import { DelegateWithStatus, supervisorApi } from '../../services/supervisorApi';
@@ -19,18 +11,12 @@ import { toEnglishDigits } from '@shared/utils/plateUtils';
 import { matchesArabicSearch } from '../../../../utils/arabicSearch';
 import { extractKeySortValue } from '../employees/Employees';
 import { showBottomAlert } from '../../../../components/modals/common/ActionAlert';
-import {
-  AssignedAppsMap,
-  DeliveryPlatformKey,
-  NormalizedIdentifier,
-  normalizeAndFilterIdentifiers,
-  parseAssignedAppsMap,
-  toBackendAppName,
-} from '../../modals/edit-employee/helpers';
+import { AssignedAppsMap, DeliveryPlatformKey, NormalizedIdentifier, normalizeAndFilterIdentifiers, parseAssignedAppsMap, toBackendAppName } from '../../modals/edit-employee/helpers';
 import { EmployeeIdentifierPickerOverlay } from '../../modals/edit-employee/IdentifierPickerOverlay';
 import { QuickShiftEmployeeList } from './QuickShiftEmployeeList';
 import { QuickShiftBikeAndAppsCard, SelectedPlatformItem } from './QuickShiftBikeAndAppsCard';
 import { QuickShiftMetricsCards } from './QuickShiftMetricsCards';
+import { QuickShiftSwapCard } from './QuickShiftSwapCard';
 import { quickShiftStyles as s } from './quickShiftStyles';
 
 interface QuickShiftScreenProps {
@@ -56,6 +42,7 @@ export const QuickShiftScreen: React.FC<QuickShiftScreenProps> = ({
 }) => {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<DelegateWithStatus | null>(null);
+  const [workingAction, setWorkingAction] = useState<'end' | 'swap'>('end');
   const [bikeNum, setBikeNum] = useState('');
   const [bikePickerOpen, setBikePickerOpen] = useState(false);
   const [bikeSearch, setBikeSearch] = useState('');
@@ -159,6 +146,7 @@ export const QuickShiftScreen: React.FC<QuickShiftScreenProps> = ({
         ),
       };
       setSelected(merged);
+      setWorkingAction('end');
       const initialPlate = merged.active_motorcycle || merged.motorcycle_number || '';
       setBikeNum(initialPlate);
       setBikePickerOpen(false);
@@ -413,34 +401,69 @@ export const QuickShiftScreen: React.FC<QuickShiftScreenProps> = ({
             />
           )}
 
-          <QuickShiftMetricsCards
-            isEndMode={isEndMode}
-            kmValue={kmValue}
-            onChangeKm={setKmValue}
-            loadingKm={loadingKm}
-            lastKnownKm={lastKnownKm}
-            startKm={selected.start_km}
-            ordersValue={ordersValue}
-            onChangeOrders={setOrdersValue}
-            fuelValue={fuelValue}
-            onChangeFuel={setFuelValue}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-          />
+          {isEndMode && (
+            <View style={{ flexDirection: rowDir, gap: 8 }}>
+              <TouchableOpacity
+                activeOpacity={0.82}
+                onPress={() => setWorkingAction('end')}
+                style={[s.actionChip, { flex: 1, justifyContent: 'center', paddingVertical: 10, borderWidth: 1, borderColor: workingAction === 'end' ? '#ef4444' : colors.border, backgroundColor: workingAction === 'end' ? 'rgba(239,68,68,0.12)' : colors.card }]}
+              >
+                <Text style={[s.actionChipText, { color: workingAction === 'end' ? '#ef4444' : colors.textSecondary }]}>إنهاء الشفت</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.82}
+                onPress={() => setWorkingAction('swap')}
+                style={[s.actionChip, { flex: 1, justifyContent: 'center', paddingVertical: 10, borderWidth: 1, borderColor: workingAction === 'swap' ? colors.primary : colors.border, backgroundColor: workingAction === 'swap' ? colors.primary + '16' : colors.card }]}
+              >
+                <Text style={[s.actionChipText, { color: workingAction === 'swap' ? colors.primary : colors.textSecondary }]}>تغيير الدباب</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
-          <TouchableOpacity
-            style={[s.submitBtn, { backgroundColor: isEndMode ? '#ef4444' : '#10b981' }]}
-            onPress={handleSubmit}
-            disabled={submitting}
-            activeOpacity={0.85}
-          >
-            {submitting ? (
-              <ActivityIndicator color="#ffffff" />
-            ) : (
-              <Text style={s.submitText}>{isEndMode ? 'تأكيد إنهاء الشفت' : 'تأكيد بدء الشفت'}</Text>
-            )}
-          </TouchableOpacity>
+          {isEndMode && workingAction === 'swap' ? (
+            <QuickShiftSwapCard
+              delegate={selected}
+              vehicles={vehicles}
+              colors={colors}
+              isDarkMode={isDarkMode}
+              isRTL={isRTL}
+              onSwapped={() => {
+                setSelected(null);
+                onCompleted();
+              }}
+            />
+          ) : (
+            <>
+              <QuickShiftMetricsCards
+                isEndMode={isEndMode}
+                kmValue={kmValue}
+                onChangeKm={setKmValue}
+                loadingKm={loadingKm}
+                lastKnownKm={lastKnownKm}
+                startKm={selected.start_km}
+                ordersValue={ordersValue}
+                onChangeOrders={setOrdersValue}
+                fuelValue={fuelValue}
+                onChangeFuel={setFuelValue}
+                colors={colors}
+                isDarkMode={isDarkMode}
+                isRTL={isRTL}
+              />
+
+              <TouchableOpacity
+                style={[s.submitBtn, { backgroundColor: isEndMode ? '#ef4444' : '#10b981' }]}
+                onPress={handleSubmit}
+                disabled={submitting}
+                activeOpacity={0.85}
+              >
+                {submitting ? (
+                  <ActivityIndicator color="#ffffff" />
+                ) : (
+                  <Text style={s.submitText}>{isEndMode ? 'تأكيد إنهاء الشفت' : 'تأكيد بدء الشفت'}</Text>
+                )}
+              </TouchableOpacity>
+            </>
+          )}
         </ScrollView>
       )}
 
