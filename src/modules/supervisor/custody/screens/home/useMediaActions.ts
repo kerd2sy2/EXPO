@@ -4,11 +4,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { custodyService, CustodyDayData, CustodyExpenseItem } from '../../services/custodyApi';
-import {
-  exportCustodyDayToPdf,
-  invalidateCustodyPdfCache,
-  evictImageCache,
-} from '../../services/pdfExport';
 import { compressPickedImage, getDaysCacheKey } from './helpers';
 
 async function pickCompressedReceiptImage(useCamera: boolean): Promise<string | null> {
@@ -107,6 +102,11 @@ export function useAhdaCustodyMediaActions({
       setExportingExcel(true);
       const storedLedger = (await custodyService.getLedgerImage(selectedDate)) || activeStoredLedger;
       const activeLedgerUrl = storedLedger || currentDay.ledger_image_url || undefined;
+      const {
+        exportCustodyDayToPdf,
+        invalidateCustodyPdfCache,
+        evictImageCache,
+      } = await import('../../services/pdfExport');
       await invalidateCustodyPdfCache(selectedDate);
       if (activeLedgerUrl) evictImageCache(activeLedgerUrl);
       await exportCustodyDayToPdf(
@@ -140,6 +140,7 @@ export function useAhdaCustodyMediaActions({
 
       const targetDate = selectedDate;
       const uploadedUrl = await custodyService.setLedgerImage(targetDate, cleanUri);
+      const { invalidateCustodyPdfCache, evictImageCache } = await import('../../services/pdfExport');
       await invalidateCustodyPdfCache(targetDate);
       evictImageCache(uploadedUrl);
       evictImageCache(cleanUri);

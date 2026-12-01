@@ -45,28 +45,20 @@ export const SupervisorPortal: React.FC<SupervisorPortalProps> = ({
 }) => {
   const [showCustody, setShowCustody] = useState(false);
   const [initialSupervisorTab, setInitialSupervisorTab] = useState<TabType>('home');
-  const [switchingTo, setSwitchingTo] = useState<'custody' | 'supervisor' | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const canOpenCustody = hasCustodyPermission(employee);
 
-  const switchView = useCallback((target: 'custody' | 'supervisor') => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    setInitialSupervisorTab('home');
-    setSwitchingTo(target);
-    setShowCustody(target === 'custody');
-    timerRef.current = setTimeout(() => {
-      setSwitchingTo(null);
-      timerRef.current = null;
-    }, 350);
-  }, []);
-
+  // Pre-warm Custody chunk in background so tapping "العهدة" opens instantaneously
   useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
+    if (!canOpenCustody) return;
+    const t = setTimeout(() => {
+      import('./custody/screens/Home').catch(() => {});
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [canOpenCustody]);
+
+  const switchView = useCallback((target: 'custody' | 'supervisor') => {
+    setInitialSupervisorTab('home');
+    setShowCustody(target === 'custody');
   }, []);
 
   useEffect(() => {
@@ -77,23 +69,6 @@ export const SupervisorPortal: React.FC<SupervisorPortalProps> = ({
     });
     return () => sub.remove();
   }, [showCustody, switchView]);
-
-  if (switchingTo === 'custody') {
-    return <AhdaHomeSkeleton colors={colors} isDarkMode={isDarkMode} includeHeader topInset={topInset} />;
-  }
-
-  if (switchingTo === 'supervisor') {
-    return (
-      <DashboardSkeleton
-        colors={colors}
-        isDarkMode={isDarkMode}
-        isRTL={isRTL}
-        includeHeader
-        topInset={topInset}
-        hasCustody={canOpenCustody}
-      />
-    );
-  }
 
   if (showCustody && canOpenCustody) {
     return (

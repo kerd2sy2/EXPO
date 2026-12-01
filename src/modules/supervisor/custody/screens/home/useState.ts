@@ -35,6 +35,10 @@ const useShareIntentContext = () => ({
 });
 const syncCustodyWidget = (_data?: any) => {};
 
+// Module-level in-memory cache for 0ms instant re-entry into Custody
+const memoryDaysCache = new Map<string, CustodyDayData[]>();
+const memoryLogsCache = new Map<string, CustodyLogItem[]>();
+
 interface UseAhdaCustodyStateParams {
   currentUser: any;
   onUpdateUser?: (updated: any) => void;
@@ -64,25 +68,19 @@ export function useAhdaCustodyState({
   branchAndDate,
 }: UseAhdaCustodyStateParams) {
   const {
-    selectedDate,
-    dateInitialized,
-    searchReturnDateRef,
-    updateSelectedDate,
-    showDatePickerModal,
-    setShowDatePickerModal,
-    branches,
-    activeBranch,
-    setActiveBranchState,
-    canSwitchBranch,
-    showBranchModal,
-    setShowBranchModal,
-    mustSelectBranch,
-    setMustSelectBranch,
+    selectedDate, dateInitialized, searchReturnDateRef, updateSelectedDate,
+    showDatePickerModal, setShowDatePickerModal, branches, activeBranch,
+    setActiveBranchState, canSwitchBranch, showBranchModal, setShowBranchModal,
+    mustSelectBranch, setMustSelectBranch,
   } = branchAndDate;
 
-  const [days, setDays] = useState<CustodyDayData[]>([]);
-  const [dayLogs, setDayLogs] = useState<CustodyLogItem[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const initialCacheKey = getDaysCacheKey(activeBranch.id || getActiveBranchId());
+  const cachedMemDays = memoryDaysCache.get(initialCacheKey);
+  const [days, setDays] = useState<CustodyDayData[]>(() => cachedMemDays || []);
+  const [dayLogs, setDayLogs] = useState<CustodyLogItem[]>(
+    () => memoryLogsCache.get(getLogsCacheKey(activeBranch.id || getActiveBranchId(), selectedDate)) || []
+  );
+  const [loading, setLoading] = useState<boolean>(() => !(cachedMemDays && cachedMemDays.length > 0));
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [showProfile, setShowProfile] = useState<boolean>(false);
 
@@ -210,12 +208,17 @@ export function useAhdaCustodyState({
         if (cachedDaysStr) {
           const parsed = JSON.parse(cachedDaysStr);
           if (Array.isArray(parsed) && parsed.length > 0) {
+            memoryDaysCache.set(getDaysCacheKey(bId), parsed);
             setDays(parsed);
+            setLoading(false);
           }
         }
         if (cachedLogsStr) {
           const parsedLogs = JSON.parse(cachedLogsStr);
-          if (Array.isArray(parsedLogs)) setDayLogs(parsedLogs);
+          if (Array.isArray(parsedLogs)) {
+            memoryLogsCache.set(getLogsCacheKey(bId, selectedDate), parsedLogs);
+            setDayLogs(parsedLogs);
+          }
         }
         const cachedLedger = await custodyService.getLedgerImage(selectedDate);
         if (isMounted) {
@@ -249,14 +252,15 @@ export function useAhdaCustodyState({
 
       const bId = targetBranchId || activeBranch.id || getActiveBranchId() || undefined;
       try {
-        const [daysData, logsData] = await Promise.all([
+        const [daysData, logsData, savedOrderStr, fetchedLedgerImg] = await Promise.all([
           custodyService.getDays(bId),
           custodyService.getLogs(selectedDate, bId),
+          AsyncStorage.getItem(`@custody_expenses_order_${selectedDate}`).catch(() => null),
+          custodyService.getLedgerImage(selectedDate).catch(() => null),
         ]);
         let finalDaysData = daysData;
         if (Array.isArray(daysData)) {
           try {
-            const savedOrderStr = await AsyncStorage.getItem(`@custody_expenses_order_${selectedDate}`);
             if (savedOrderStr) {
               const ids: string[] = JSON.parse(savedOrderStr);
               if (Array.isArray(ids) && ids.length > 0) {
@@ -275,17 +279,19 @@ export function useAhdaCustodyState({
               }
             }
           } catch (_) {}
-          const currentLedgerImg = (await custodyService.getLedgerImage(selectedDate)) || activeStoredLedger;
+          const currentLedgerImg = fetchedLedgerImg || activeStoredLedger;
           if (currentLedgerImg) {
             finalDaysData = finalDaysData.map((d) =>
               d.date === selectedDate ? { ...d, ledger_image_url: currentLedgerImg } : d
             );
             setActiveStoredLedger(currentLedgerImg);
           }
+          memoryDaysCache.set(getDaysCacheKey(bId || null), finalDaysData);
           setDays(finalDaysData);
           AsyncStorage.setItem(getDaysCacheKey(bId || null), JSON.stringify(finalDaysData)).catch(() => {});
         }
         const freshLogs = logsData?.data || [];
+        memoryLogsCache.set(getLogsCacheKey(bId || null, selectedDate), freshLogs);
         setDayLogs(freshLogs);
         AsyncStorage.setItem(getLogsCacheKey(bId || null, selectedDate), JSON.stringify(freshLogs)).catch(() => {});
       } catch (err: any) {
@@ -324,11 +330,7 @@ export function useAhdaCustodyState({
   const handleOpenAddCustodyFast = useCallback(() => {
     syncUserProfileBackground();
     if (!canAddCustody) {
-      setAlertConfig({
-        type: 'warning',
-        title: 'غير مصرح',
-        message: 'ليس لديك صلاحية لإضافة أو تعديل مبلغ العهدة.',
-      });
+      setAlertConfig({ type: 'warning', title: 'غير مصرح', message: 'ليس لديك صلاحية لإضافة أو تعديل مبلغ العهدة.' });
       return;
     }
     setShowAddCustodyModal(true);
@@ -338,11 +340,7 @@ export function useAhdaCustodyState({
     (categoryKey?: string | null) => {
       syncUserProfileBackground();
       if (!canAddExpense) {
-        setAlertConfig({
-          type: 'warning',
-          title: 'غير مصرح',
-          message: 'ليس لديك صلاحية لتسجيل المصروفات (الصرف).',
-        });
+        setAlertConfig({ type: 'warning', title: 'غير مصرح', message: 'ليس لديك صلاحية لتسجيل المصروفات (الصرف).' });
         return;
       }
       if (categoryKey) setSelectedCategory(categoryKey);
