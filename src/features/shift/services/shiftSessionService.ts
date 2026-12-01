@@ -3,6 +3,19 @@ import { apiRequest } from '../../../services/api';
 import { WorkSession } from '../../../types/delegate';
 
 const ACTIVE_SESSION_CACHE_KEY = '@aams_cached_active_session';
+const SHIFT_SYNC_QUEUE_KEY = '@aams_shift_sync_queue_v1';
+
+async function hasPendingQueuedShiftOp(employeeId: string): Promise<boolean> {
+  try {
+    const raw = await AsyncStorage.getItem(SHIFT_SYNC_QUEUE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return false;
+    return parsed.some((op: any) => String(op?.payload?.employee_id || '') === String(employeeId));
+  } catch {
+    return false;
+  }
+}
 
 export type ActiveSessionSyncResult =
   | { status: 'ACTIVE'; session: WorkSession; seq: number }
@@ -149,6 +162,16 @@ export const shiftSessionService = {
    */
   async syncWithServer(employeeId: string): Promise<ActiveSessionSyncResult> {
     const requestSeq = sessionMutationSeq;
+
+    // While a local START or END shift op is queued for background sync,
+    // trust the optimistic local cache so background polls never revert UI state.
+    if (await hasPendingQueuedShiftOp(employeeId)) {
+      const cached = await this.getCachedActiveSession(employeeId);
+      if (cached) {
+        return { status: 'ACTIVE', session: cached, seq: requestSeq };
+      }
+      return { status: 'INACTIVE', session: null, seq: requestSeq };
+    }
 
     try {
       const data = await apiRequest<WorkSession>(`/work/active?employee_id=${employeeId}`, {

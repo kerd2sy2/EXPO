@@ -11,6 +11,7 @@ import { saveCachedUser } from '../../../services/api';
 import { AlertModalConfig } from '../../../components/modals/common/ActionAlert';
 import { getCurrentMonthInfo } from '../../../screens/history/History';
 import { shiftSessionService } from '../services/shiftSessionService';
+import { shiftSyncQueue } from '../services/shiftSyncQueue';
 import {
   getDistanceAlertMsg,
   getDistanceAlertTitle,
@@ -100,64 +101,55 @@ export function buildShiftEndActions({
   ) => {
     if (!employee || !activeSession) return;
 
-    setSubmitting(true);
-    try {
-      const savedPhoto = isExemptOdometer ? undefined : photoUri || undefined;
-      await workApi.endShift({
-        employee_id: employee.id,
-        end_km: endVal,
-        orders_count: countVal,
-        app_orders: appOrdersPayload && appOrdersPayload.length > 0 ? appOrdersPayload : undefined,
-        fuel_cost: fuelVal,
-        end_km_image: savedPhoto,
-        notes: endNotes,
-      });
+    const savedPhoto = isExemptOdometer ? undefined : photoUri || undefined;
+    const empId = employee.id;
+    const notesSnapshot = endNotes;
 
-      await shiftSessionService.confirmShiftEnded();
-      setActiveSession(null);
-      setIsSessionSyncing(false);
+    // 1. Instant local confirmation & UI transition (< 50ms) — zero server wait!
+    await shiftSessionService.confirmShiftEnded();
+    setActiveSession(null);
+    setIsSessionSyncing(false);
+    setSubmitting(false);
 
-      const currentMonth = getCurrentMonthInfo(lang);
-      setSelectedHistoryMonthKey(currentMonth.key);
-      setSelectedHistoryMonthLabel(currentMonth.label);
-      mainScrollRef.current?.scrollTo({ y: 0, animated: false });
-      setCurrentTab('history');
+    // 2. Persist END operation to local FIFO queue & trigger background sync
+    await shiftSyncQueue.enqueueEnd({
+      employee_id: empId,
+      end_km: endVal,
+      orders_count: countVal,
+      app_orders: appOrdersPayload && appOrdersPayload.length > 0 ? appOrdersPayload : undefined,
+      fuel_cost: fuelVal,
+      end_km_image: savedPhoto,
+      notes: notesSnapshot,
+    });
 
-      setActiveBikeRegistrationImage(null);
-      setEndKm('');
-      endKmImageRef.current = null;
-      setEndKmImage(null);
-      setOrdersCount('');
-      setAppOrders({});
-      setFuelCost('');
-      setEndNotes('');
+    const currentMonth = getCurrentMonthInfo(lang);
+    setSelectedHistoryMonthKey(currentMonth.key);
+    setSelectedHistoryMonthLabel(currentMonth.label);
+    mainScrollRef.current?.scrollTo({ y: 0, animated: false });
+    setCurrentTab('history');
 
-      workApi
-        .getMe(true)
-        .then(async (fresh) => {
-          if (fresh && fresh.id) {
-            setEmployee(fresh);
-            if (fresh.motorcycle_number) {
-              setEnteredMotorcycle(fresh.motorcycle_number);
-            }
-            await saveCachedUser(fresh);
+    setActiveBikeRegistrationImage(null);
+    setEndKm('');
+    endKmImageRef.current = null;
+    setEndKmImage(null);
+    setOrdersCount('');
+    setAppOrders({});
+    setFuelCost('');
+    setEndNotes('');
+
+    // Background profile refresh (non-blocking)
+    workApi
+      .getMe(true)
+      .then(async (fresh) => {
+        if (fresh && fresh.id) {
+          setEmployee(fresh);
+          if (fresh.motorcycle_number) {
+            setEnteredMotorcycle(fresh.motorcycle_number);
           }
-        })
-        .catch((e) => console.log('Notice refreshing profile on End Shift:', e));
-
-      fetchHistory(employee.id);
-    } catch (err: any) {
-      console.error('End shift error:', err);
-      setAlertConfig({
-        type: 'error',
-        title: lang === 'ar' ? 'خطأ' : 'Error',
-        message:
-          err?.message ||
-          (lang === 'ar' ? 'تعذر إنهاء الشفت، يرجى المحاولة ثانية' : 'Failed to end shift'),
-      });
-    } finally {
-      setSubmitting(false);
-    }
+          await saveCachedUser(fresh);
+        }
+      })
+      .catch(() => {});
   };
 
   const confirmOrProceedOrders = (
