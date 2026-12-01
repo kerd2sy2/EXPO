@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Dimensions,
   Image,
@@ -21,44 +21,14 @@ const KEETA_LOGO = require('../../../../../assets/images/platforms/keeta.png');
 const NINJA_LOGO = require('../../../../../assets/images/platforms/ninja.png');
 const HUNGER_LOGO = require('../../../../../assets/images/platforms/HungerStation.png');
 
-interface BrandPalette {
-  logo: any;
-  accent: string;
-  surface: string;
-  surfaceBorder: string;
-  track: string;
-  cardBorder: string;
-}
-
-function getBrandPalette(appKey: MultiAppKey, isDarkMode: boolean): BrandPalette {
+function getBrandAccent(appKey: MultiAppKey, isDarkMode: boolean): { logo: any; accent: string } {
   if (appKey === 'ninja') {
-    return {
-      logo: NINJA_LOGO,
-      accent: '#00C2C7',
-      surface: isDarkMode ? 'rgba(0, 194, 199, 0.10)' : '#f0fdfa',
-      surfaceBorder: isDarkMode ? 'rgba(0, 194, 199, 0.24)' : '#ccfbf1',
-      track: isDarkMode ? 'rgba(0, 194, 199, 0.18)' : '#cffafe',
-      cardBorder: isDarkMode ? 'rgba(0, 194, 199, 0.38)' : '#99f6e4',
-    };
+    return { logo: NINJA_LOGO, accent: isDarkMode ? '#22d3ee' : '#0891b2' };
   }
   if (appKey === 'keeta') {
-    return {
-      logo: KEETA_LOGO,
-      accent: '#00B884',
-      surface: isDarkMode ? 'rgba(0, 184, 132, 0.10)' : '#f0fdf4',
-      surfaceBorder: isDarkMode ? 'rgba(0, 184, 132, 0.24)' : '#bbf7d0',
-      track: isDarkMode ? 'rgba(0, 184, 132, 0.18)' : '#dcfce7',
-      cardBorder: isDarkMode ? 'rgba(0, 184, 132, 0.38)' : '#86efac',
-    };
+    return { logo: KEETA_LOGO, accent: isDarkMode ? '#34d399' : '#059669' };
   }
-  return {
-    logo: HUNGER_LOGO,
-    accent: isDarkMode ? '#FACC15' : '#6B3410',
-    surface: isDarkMode ? 'rgba(250, 204, 21, 0.08)' : '#fefce8',
-    surfaceBorder: isDarkMode ? 'rgba(250, 204, 21, 0.22)' : '#fef08a',
-    track: isDarkMode ? 'rgba(250, 204, 21, 0.18)' : '#fef9c3',
-    cardBorder: isDarkMode ? 'rgba(250, 204, 21, 0.36)' : '#fde047',
-  };
+  return { logo: HUNGER_LOGO, accent: isDarkMode ? '#fbbf24' : '#b45309' };
 }
 
 interface HomeMultiAppTargetDeckProps {
@@ -80,25 +50,61 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
   const [currentIndex, setCurrentIndex] = useState(0);
   const [containerWidth, setContainerWidth] = useState(SCREEN_WIDTH - 32);
   const pagerRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+  const initializedWidthRef = useRef(0);
 
   const total = apps.length;
   const safeIdx = total > 0 ? Math.min(currentIndex, total - 1) : 0;
   const rowDir = isRTL ? 'row-reverse' : 'row';
 
-  const scrollToPage = (idx: number) => {
-    const clamped = Math.max(0, Math.min(total - 1, idx));
+  // Circular loop slides: [lastClone, ...realApps, firstClone]
+  const loopedSlides = useMemo(() => {
+    if (total <= 1) return apps.map((app, i) => ({ app, key: `real-${app.appKey}-${i}` }));
+    return [
+      { app: apps[total - 1], key: `clone-head-${apps[total - 1].appKey}` },
+      ...apps.map((app) => ({ app, key: `real-${app.appKey}` })),
+      { app: apps[0], key: `clone-tail-${apps[0].appKey}` },
+    ];
+  }, [apps, total]);
+
+  // Position at real page 1 whenever width is measured
+  useEffect(() => {
+    if (total <= 1 || containerWidth <= 0) return;
+    if (initializedWidthRef.current === containerWidth) return;
+    initializedWidthRef.current = containerWidth;
+    requestAnimationFrame(() => {
+      pagerRef.current?.scrollTo({ x: (safeIdx + 1) * containerWidth, animated: false });
+    });
+  }, [containerWidth, total, safeIdx]);
+
+  const scrollToRealIndex = (realIdx: number) => {
+    if (total <= 1) return;
+    const clamped = ((realIdx % total) + total) % total;
     setCurrentIndex(clamped);
-    pagerRef.current?.scrollTo({ x: clamped * containerWidth, animated: true });
+    pagerRef.current?.scrollTo({ x: (clamped + 1) * containerWidth, animated: true });
   };
 
-  const handleScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const offsetX = e.nativeEvent.contentOffset.x;
-    if (containerWidth <= 0) return;
-    const page = Math.round(offsetX / containerWidth);
-    if (page >= 0 && page < total && page !== currentIndex) {
-      setCurrentIndex(page);
+  const handleMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (total <= 1 || containerWidth <= 0) return;
+    const rawPage = Math.round(e.nativeEvent.contentOffset.x / containerWidth);
+    if (rawPage === 0) {
+      // Swiped past first card -> silently jump to real last card
+      setCurrentIndex(total - 1);
+      pagerRef.current?.scrollTo({ x: total * containerWidth, animated: false });
+    } else if (rawPage === total + 1) {
+      // Swiped past last card -> silently jump to real first card
+      setCurrentIndex(0);
+      pagerRef.current?.scrollTo({ x: containerWidth, animated: false });
+    } else {
+      const nextReal = rawPage - 1;
+      if (nextReal >= 0 && nextReal < total) {
+        setCurrentIndex(nextReal);
+      }
     }
   };
+
+  const surfaceBg = isDarkMode ? 'rgba(255, 255, 255, 0.04)' : '#f8f9fa';
+  const surfaceBorder = isDarkMode ? 'rgba(255, 255, 255, 0.08)' : '#e5e7eb';
+  const trackBg = isDarkMode ? 'rgba(255, 255, 255, 0.08)' : '#eceef2';
 
   return (
     <View
@@ -119,28 +125,27 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
         decelerationRate="fast"
         bounces={false}
         scrollEventThrottle={16}
-        onMomentumScrollEnd={handleScrollEnd}
-        onScrollEndDrag={handleScrollEnd}
+        onMomentumScrollEnd={handleMomentumEnd}
         style={{ width: containerWidth }}
       >
-        {apps.map((app, idx) => {
-          const brand = getBrandPalette(app.appKey, isDarkMode);
+        {loopedSlides.map(({ app, key }) => {
+          const brand = getBrandAccent(app.appKey, isDarkMode);
           const progressColor = app.achieved ? '#16a34a' : brand.accent;
           const widthPct = app.pct > 0 ? Math.min(100, Math.max(2, app.pct)) : 0;
 
           return (
-            <View key={app.appKey} style={{ width: containerWidth, paddingHorizontal: 1 }}>
+            <View key={key} style={{ width: containerWidth, paddingHorizontal: 1 }}>
               <View
                 style={[
                   deckStyles.card,
-                  { backgroundColor: colors.card, borderColor: brand.cardBorder },
+                  { backgroundColor: colors.card, borderColor: colors.border },
                 ]}
               >
                 <View style={styles.targetCardInner}>
-                  {/* Header: Platform Logo + Monthly Target Title + Target Goal Pill */}
+                  {/* Header: Platform Logo + Monthly Target Title + Subtle Goal Tag */}
                   <View style={[styles.targetCardHeader, { flexDirection: rowDir }]}>
                     <View style={[styles.targetTitleGroup, { flexDirection: rowDir }]}>
-                      <View style={[deckStyles.logoFrame, { borderColor: brand.surfaceBorder }]}>
+                      <View style={[deckStyles.logoFrame, { borderColor: colors.border }]}>
                         <Image source={brand.logo} style={deckStyles.logoImg} resizeMode="cover" />
                       </View>
                       <Text style={[styles.targetCardTitle, { color: colors.textPrimary }]}>
@@ -148,29 +153,16 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
                       </Text>
                     </View>
 
-                    <TouchableOpacity
-                      onPress={() => scrollToPage((idx + 1) % total)}
-                      activeOpacity={0.75}
-                      style={[
-                        deckStyles.goalPill,
-                        { backgroundColor: brand.surface, borderColor: brand.surfaceBorder },
-                      ]}
-                    >
-                      <Text style={[deckStyles.goalText, { color: progressColor }]}>
-                        {app.target} {t.ordersUnit || 'طلب'}
-                      </Text>
-                    </TouchableOpacity>
+                    <Text style={[styles.targetGoalTag, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {app.target} {t.ordersUnit || 'طلب'}
+                    </Text>
                   </View>
 
-                  {/* Balanced Two-Column Metrics Surface */}
+                  {/* Calm Neutral Two-Column Metrics Surface */}
                   <View
                     style={[
                       styles.targetMetricsSurface,
-                      {
-                        backgroundColor: brand.surface,
-                        borderColor: brand.surfaceBorder,
-                        flexDirection: rowDir,
-                      },
+                      { backgroundColor: surfaceBg, borderColor: surfaceBorder, flexDirection: rowDir },
                     ]}
                   >
                     <View style={styles.targetMetricBox}>
@@ -187,7 +179,7 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
                       </View>
                     </View>
 
-                    <View style={[styles.targetMetricDivider, { backgroundColor: brand.surfaceBorder }]} />
+                    <View style={[styles.targetMetricDivider, { backgroundColor: surfaceBorder }]} />
 
                     <View style={styles.targetMetricBox}>
                       <Text style={[styles.targetMetricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
@@ -202,7 +194,7 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
                         </View>
                       ) : (
                         <View style={[styles.targetMetricValRow, { flexDirection: rowDir }]}>
-                          <Text style={[styles.targetHeroCount, { color: progressColor }]}>
+                          <Text style={[styles.targetHeroCount, { color: colors.textPrimary }]}>
                             {app.remaining}
                           </Text>
                           <Text style={[styles.targetHeroOf, { color: colors.textSecondary }]}>
@@ -213,9 +205,9 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
                     </View>
                   </View>
 
-                  {/* Progress Bar */}
+                  {/* Progress Bar — Subtle Brand Accent Only Here */}
                   <View style={[styles.targetProgressRow, { flexDirection: rowDir }]}>
-                    <View style={[styles.progressBarTrack, { backgroundColor: brand.track }]}>
+                    <View style={[styles.progressBarTrack, { backgroundColor: trackBg }]}>
                       <View
                         style={[
                           styles.progressBarFill,
@@ -242,17 +234,17 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
       <View style={deckStyles.dotsRow}>
         {apps.map((a, idx) => {
           const active = idx === safeIdx;
-          const brand = getBrandPalette(a.appKey, isDarkMode);
+          const brand = getBrandAccent(a.appKey, isDarkMode);
           return (
             <TouchableOpacity
               key={a.appKey}
-              onPress={() => scrollToPage(idx)}
+              onPress={() => scrollToRealIndex(idx)}
               activeOpacity={0.75}
               hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
               style={[
                 deckStyles.dot,
                 {
-                  width: active ? 22 : 7,
+                  width: active ? 20 : 6,
                   backgroundColor: active
                     ? brand.accent
                     : isDarkMode
@@ -274,11 +266,11 @@ const deckStyles = StyleSheet.create({
   },
   card: {
     borderRadius: 20,
-    borderWidth: 1.2,
+    borderWidth: 1,
     padding: 16,
     shadowColor: '#0f172a',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.04,
     shadowRadius: 8,
     elevation: 2,
   },
@@ -293,25 +285,15 @@ const deckStyles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  goalPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  goalText: {
-    fontSize: 11.5,
-    fontWeight: '800',
-  },
   dotsRow: {
     flexDirection: 'row',
-    marginTop: 10,
+    marginTop: 9,
     justifyContent: 'center',
     alignItems: 'center',
     gap: 6,
   },
   dot: {
-    height: 7,
+    height: 6,
     borderRadius: 999,
   },
 });
