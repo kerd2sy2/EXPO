@@ -381,8 +381,8 @@ export const OrdersReviewScreen: React.FC<OrdersReviewScreenProps> = ({
           }
           ListEmptyComponent={
             <EmptyStateView
-              title="لا توجد ورديات للمراجعة"
-              subtitle="لا توجد شفتات منتهية مطابقة للتاريخ المحدد"
+              variant="empty"
+              title="لا توجد طلبات مسجلة"
               colors={colors}
             />
           }

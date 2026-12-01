@@ -10,6 +10,7 @@ import {
 } from '../../utils/attendanceCalendarHelper';
 import { apiRequest } from '../../services/api/apiClientCore';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
+import { EmptyStateView } from '../../components/common/EmptyStateView';
 import { MonthGroup } from './historyHelpers';
 import { historyStyles as styles } from './historyStyles';
 import {
@@ -190,20 +191,11 @@ export const HistoryMonthShiftsView: React.FC<HistoryMonthShiftsViewProps> = ({
   return (
     <View style={styles.monthPageContainer}>
       {timeline.length === 0 ? (
-        <View
-          style={[
-            styles.emptyStateCard,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}
-        >
-          <View style={[styles.emptyIconCircle, { backgroundColor: metricBg }]}>
-            <Ionicons name="calendar-clear-outline" size={32} color={colors.textSecondary} />
-          </View>
-          <Text style={[styles.emptyStateText, { color: colors.textSecondary }]}>
-            {t.noHistoryInMonth ||
-              (isRTL ? 'لا توجد شفتات مسجلة في هذا الشهر' : 'No shifts recorded in this month')}
-          </Text>
-        </View>
+        <EmptyStateView
+          variant="empty"
+          title={isRTL ? 'لا توجد طلبات مسجلة' : 'No recorded orders'}
+          colors={colors}
+        />
       ) : (
         <View style={local.listWrap}>
           {timeline.map((entry) => {
