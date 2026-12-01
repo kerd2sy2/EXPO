@@ -81,6 +81,8 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
     AsyncStorage.setItem(LAST_APP_STORAGE_KEY, key).catch(() => {});
   };
 
+  const toScrollPage = (realIdx: number) => (isRTL ? total - realIdx : realIdx + 1);
+
   // Hydrate persisted app card on cold start
   useEffect(() => {
     if (lastSelectedAppKeyMemory || total <= 1) return;
@@ -93,7 +95,7 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
           lastSelectedAppKeyMemory = apps[found].appKey;
           setCurrentIndex(found);
           requestAnimationFrame(() => {
-            pagerRef.current?.scrollTo({ x: (found + 1) * containerWidth, animated: false });
+            pagerRef.current?.scrollTo({ x: toScrollPage(found) * containerWidth, animated: false });
           });
         }
       })
@@ -101,7 +103,7 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
     return () => {
       active = false;
     };
-  }, [apps, total, containerWidth]);
+  }, [apps, total, containerWidth, isRTL]);
 
   // Keep user on their same app card even if apps array refreshes/reorders
   useEffect(() => {
@@ -110,20 +112,21 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
     if (found >= 0 && found !== currentIndex) {
       setCurrentIndex(found);
       requestAnimationFrame(() => {
-        pagerRef.current?.scrollTo({ x: (found + 1) * containerWidth, animated: false });
+        pagerRef.current?.scrollTo({ x: toScrollPage(found) * containerWidth, animated: false });
       });
     }
-  }, [apps, total, containerWidth]);
+  }, [apps, total, containerWidth, isRTL]);
 
-  // Circular loop slides: [lastClone, ...realApps, firstClone]
+  // Circular loop slides ordered physically to match RTL (Right->Left) or LTR (Left->Right)
   const loopedSlides = useMemo(() => {
-    if (total <= 1) return apps.map((app, i) => ({ app, key: `real-${app.appKey}-${i}` }));
+    const visualApps = isRTL ? [...apps].reverse() : apps;
+    if (total <= 1) return visualApps.map((app, i) => ({ app, key: `real-${app.appKey}-${i}` }));
     return [
-      { app: apps[total - 1], key: `clone-head-${apps[total - 1].appKey}` },
-      ...apps.map((app) => ({ app, key: `real-${app.appKey}` })),
-      { app: apps[0], key: `clone-tail-${apps[0].appKey}` },
+      { app: visualApps[total - 1], key: `clone-head-${visualApps[total - 1].appKey}` },
+      ...visualApps.map((app) => ({ app, key: `real-${app.appKey}` })),
+      { app: visualApps[0], key: `clone-tail-${visualApps[0].appKey}` },
     ];
-  }, [apps, total]);
+  }, [apps, total, isRTL]);
 
   // Position at current real page whenever width is measured
   useEffect(() => {
@@ -131,32 +134,35 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
     if (initializedWidthRef.current === containerWidth) return;
     initializedWidthRef.current = containerWidth;
     requestAnimationFrame(() => {
-      pagerRef.current?.scrollTo({ x: (safeIdx + 1) * containerWidth, animated: false });
+      pagerRef.current?.scrollTo({ x: toScrollPage(safeIdx) * containerWidth, animated: false });
     });
-  }, [containerWidth, total, safeIdx]);
+  }, [containerWidth, total, safeIdx, isRTL]);
 
   const scrollToRealIndex = (realIdx: number) => {
     if (total <= 1) return;
     const clamped = ((realIdx % total) + total) % total;
     setCurrentIndex(clamped);
     persistSelectedIndex(clamped);
-    pagerRef.current?.scrollTo({ x: (clamped + 1) * containerWidth, animated: true });
+    pagerRef.current?.scrollTo({ x: toScrollPage(clamped) * containerWidth, animated: true });
   };
 
   const handleMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (total <= 1 || containerWidth <= 0) return;
     const rawPage = Math.round(e.nativeEvent.contentOffset.x / containerWidth);
     if (rawPage === 0) {
-      const next = total - 1;
-      setCurrentIndex(next);
-      persistSelectedIndex(next);
+      // Wrapped past leftmost visual slide -> jump to rightmost real slide
+      const nextReal = isRTL ? 0 : total - 1;
+      setCurrentIndex(nextReal);
+      persistSelectedIndex(nextReal);
       pagerRef.current?.scrollTo({ x: total * containerWidth, animated: false });
     } else if (rawPage === total + 1) {
-      setCurrentIndex(0);
-      persistSelectedIndex(0);
+      // Wrapped past rightmost visual slide -> jump to leftmost real slide
+      const nextReal = isRTL ? total - 1 : 0;
+      setCurrentIndex(nextReal);
+      persistSelectedIndex(nextReal);
       pagerRef.current?.scrollTo({ x: containerWidth, animated: false });
     } else {
-      const nextReal = rawPage - 1;
+      const nextReal = isRTL ? total - rawPage : rawPage - 1;
       if (nextReal >= 0 && nextReal < total) {
         setCurrentIndex(nextReal);
         persistSelectedIndex(nextReal);
