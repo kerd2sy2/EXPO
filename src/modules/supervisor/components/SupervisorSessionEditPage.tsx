@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,9 @@ import {
   ActivityIndicator,
   BackHandler,
   Image,
+  Keyboard,
+  KeyboardEvent,
+  Platform,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { ThemeColors, WorkSession } from '../../../types/delegate';
@@ -135,6 +138,21 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
   const [pickerAppKey, setPickerAppKey] = useState<MultiAppKey | null>(null);
   const [identifiers, setIdentifiers] = useState<SupervisorIdentOption[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    const showEv = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEv = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const s1 = Keyboard.addListener(showEv, (e: KeyboardEvent) => {
+      setKeyboardHeight(e?.endCoordinates?.height || 260);
+    });
+    const s2 = Keyboard.addListener(hideEv, () => setKeyboardHeight(0));
+    return () => {
+      s1.remove();
+      s2.remove();
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -248,45 +266,32 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
   return (
     <View style={[styles.page, { backgroundColor: 'transparent' }]}>
       <ScrollView
+        ref={scrollRef}
         style={{ flex: 1 }}
-        contentContainerStyle={styles.scrollBody}
+        contentContainerStyle={[
+          styles.scrollBody,
+          { paddingBottom: keyboardHeight > 0 ? keyboardHeight + 48 : 36 },
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Delegate Banner + Back Button (No duplicate top header!) */}
-        <View style={[styles.heroBanner, { flexDirection: rowDir, backgroundColor: colors.card, borderColor: colors.border }]}>
-          <TouchableOpacity
-            onPress={onClose}
-            activeOpacity={0.75}
-            style={[styles.backCircle, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.06)' : '#f8fafc', borderColor: colors.border }]}
-          >
-            <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={19} color={colors.textPrimary} />
-          </TouchableOpacity>
-
-          <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
-            <Text style={[styles.heroName, { color: colors.textPrimary }]} numberOfLines={1}>
-              {empName}
-            </Text>
-            <Text style={[styles.heroMeta, { color: colors.textSecondary }]} numberOfLines={1}>
-              تعديل بيانات الشفت {session.motorcycle_number ? `• ${session.motorcycle_number}` : ''}
-            </Text>
-          </View>
-
-          {liveDistance > 0 ? (
-            <View style={[styles.distBadge, { backgroundColor: isDarkMode ? 'rgba(234,88,12,0.18)' : '#fff7ed' }]}>
-              <Text style={styles.distBadgeText}>{liveDistance} كم</Text>
-            </View>
-          ) : null}
-        </View>
-
-        {/* 1. Per-App Orders & Identifiers Card */}
+        {/* 1. Per-App Orders & Identifiers Card (Clean top — no extra banner card!) */}
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={[styles.cardHead, { flexDirection: rowDir }]}>
             <View style={[styles.cardHeadLeft, { flexDirection: rowDir }]}>
-              <View style={[styles.iconBox, { backgroundColor: isDarkMode ? 'rgba(139,92,246,0.18)' : '#ede9fe' }]}>
-                <MaterialCommunityIcons name="package-variant-closed" size={17} color="#7c3aed" />
+              <TouchableOpacity
+                onPress={onClose}
+                activeOpacity={0.75}
+                style={[styles.iconBox, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.08)' : '#f1f5f9' }]}
+              >
+                <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={17} color={colors.textPrimary} />
+              </TouchableOpacity>
+              <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+                <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>التطبيقات والطلبات</Text>
+                <Text style={[styles.heroMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {empName}{liveDistance > 0 ? ` • ${liveDistance} كم` : ''}
+                </Text>
               </View>
-              <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>التطبيقات والطلبات</Text>
             </View>
             <View style={styles.totalPill}>
               <Text style={styles.totalPillText}>الإجمالي: {totalOrders}</Text>
@@ -342,8 +347,16 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
                 <View style={[styles.ordersInputRow, { flexDirection: rowDir, backgroundColor: colors.card, borderColor: colors.inputBorder }]}>
                   <Text style={[styles.ordersInputLbl, { color: colors.textSecondary }]}>عدد الطلبات</Text>
                   <TextInput
-                    style={[styles.ordersInput, { color: colors.textPrimary }]}
+                    style={[
+                      styles.ordersInput,
+                      {
+                        color: colors.textPrimary,
+                        backgroundColor: isDarkMode ? 'rgba(255,255,255,0.06)' : '#f1f5f9',
+                      },
+                    ]}
                     keyboardType="numeric"
+                    placeholder="0"
+                    placeholderTextColor="#94a3b8"
                     value={row.orders}
                     onChangeText={(v) => {
                       const clean = toEnglishDigits(v).replace(/[^0-9]/g, '');
@@ -370,29 +383,17 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
           <View style={[styles.tripleRow, { flexDirection: rowDir }]}>
             <View style={{ flex: 1.2 }}>
               <Text style={[styles.lbl, { color: colors.textSecondary, textAlign: alignTxt }]}>تاريخ البدء</Text>
-              <TouchableOpacity
-                onPress={() => setDatePickerTarget('START')}
-                style={[styles.inputBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}
-              >
+              <TouchableOpacity onPress={() => setDatePickerTarget('START')} style={[styles.inputBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
                 <Text style={[styles.dateText, { color: colors.textPrimary }]}>{startDate || '---'}</Text>
               </TouchableOpacity>
             </View>
             <View style={{ flex: 0.9 }}>
               <Text style={[styles.lbl, { color: colors.textSecondary, textAlign: alignTxt }]}>وقت البدء</Text>
-              <TextInput
-                style={[styles.inputBox, styles.centerInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.textPrimary }]}
-                value={startTime}
-                onChangeText={(v) => setStartTime(toEnglishDigits(v))}
-              />
+              <TextInput style={[styles.inputBox, styles.centerInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.textPrimary }]} value={startTime} onFocus={() => setTimeout(() => scrollRef.current?.scrollTo({ y: 200, animated: true }), 120)} onChangeText={(v) => setStartTime(toEnglishDigits(v))} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.lbl, { color: colors.textSecondary, textAlign: alignTxt }]}>كيلو البدء</Text>
-              <TextInput
-                style={[styles.inputBox, styles.centerInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.textPrimary }]}
-                keyboardType="numeric"
-                value={startKm}
-                onChangeText={(v) => setStartKm(toEnglishDigits(v))}
-              />
+              <TextInput style={[styles.inputBox, styles.centerInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.textPrimary }]} keyboardType="numeric" value={startKm} onFocus={() => setTimeout(() => scrollRef.current?.scrollTo({ y: 200, animated: true }), 120)} onChangeText={(v) => setStartKm(toEnglishDigits(v))} />
             </View>
           </View>
 
@@ -401,29 +402,17 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
           <View style={[styles.tripleRow, { flexDirection: rowDir }]}>
             <View style={{ flex: 1.2 }}>
               <Text style={[styles.lbl, { color: colors.textSecondary, textAlign: alignTxt }]}>تاريخ النهاية</Text>
-              <TouchableOpacity
-                onPress={() => setDatePickerTarget('END')}
-                style={[styles.inputBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}
-              >
+              <TouchableOpacity onPress={() => setDatePickerTarget('END')} style={[styles.inputBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder }]}>
                 <Text style={[styles.dateText, { color: colors.textPrimary }]}>{endDate || '---'}</Text>
               </TouchableOpacity>
             </View>
             <View style={{ flex: 0.9 }}>
               <Text style={[styles.lbl, { color: colors.textSecondary, textAlign: alignTxt }]}>وقت النهاية</Text>
-              <TextInput
-                style={[styles.inputBox, styles.centerInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.textPrimary }]}
-                value={endTime}
-                onChangeText={(v) => setEndTime(toEnglishDigits(v))}
-              />
+              <TextInput style={[styles.inputBox, styles.centerInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.textPrimary }]} value={endTime} onFocus={() => setTimeout(() => scrollRef.current?.scrollTo({ y: 260, animated: true }), 120)} onChangeText={(v) => setEndTime(toEnglishDigits(v))} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.lbl, { color: colors.textSecondary, textAlign: alignTxt }]}>كيلو النهاية</Text>
-              <TextInput
-                style={[styles.inputBox, styles.centerInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.textPrimary }]}
-                keyboardType="numeric"
-                value={endKm}
-                onChangeText={(v) => setEndKm(toEnglishDigits(v))}
-              />
+              <TextInput style={[styles.inputBox, styles.centerInput, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, color: colors.textPrimary }]} keyboardType="numeric" value={endKm} onFocus={() => setTimeout(() => scrollRef.current?.scrollTo({ y: 260, animated: true }), 120)} onChangeText={(v) => setEndKm(toEnglishDigits(v))} />
             </View>
           </View>
         </View>
@@ -442,7 +431,10 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
               <TextInput
                 style={[styles.fuelInput, { color: colors.textPrimary }]}
                 keyboardType="numeric"
+                placeholder="0"
+                placeholderTextColor="#94a3b8"
                 value={fuel}
+                onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120)}
                 onChangeText={(v) => setFuel(toEnglishDigits(v).replace(/[^0-9.]/g, ''))}
               />
               <Text style={[styles.fuelUnit, { color: colors.textSecondary }]}>ر.س</Text>
