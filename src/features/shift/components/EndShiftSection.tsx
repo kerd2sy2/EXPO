@@ -9,7 +9,17 @@ import {
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { ThemeColors, PreviewPhotoData, WorkSession, Language } from '../../../types/delegate';
-import { AssignedAppEntry, getAppDisplayMeta } from '../../../utils/assignedAppsHelper';
+import { AssignedAppEntry, getAppDisplayMeta, MultiAppKey } from '../../../utils/assignedAppsHelper';
+
+const KEETA_LOGO = require('../../../../assets/images/platforms/keeta.png');
+const NINJA_LOGO = require('../../../../assets/images/platforms/ninja.png');
+const HUNGER_LOGO = require('../../../../assets/images/platforms/HungerStation.png');
+
+const getPlatformLogo = (key: MultiAppKey) => {
+  if (key === 'ninja') return NINJA_LOGO;
+  if (key === 'keeta') return KEETA_LOGO;
+  return HUNGER_LOGO;
+};
 import { endShiftStyles as styles } from './endShiftStyles';
 
 interface EndShiftSectionProps {
@@ -256,14 +266,30 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
               return (
                 <View key={app.app_type} style={{ gap: 6 }}>
                   <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
-                      <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: meta.color }} />
-                      <Text style={{ fontSize: 13, fontWeight: '800', color: colors.textPrimary }}>
+                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
+                      <View
+                        style={{
+                          width: 26,
+                          height: 26,
+                          borderRadius: 8,
+                          backgroundColor: isDarkMode ? `${meta.color}26` : `${meta.color}18`,
+                          borderWidth: 1,
+                          borderColor: `${meta.color}45`,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <Image source={getPlatformLogo(app.app_type)} style={{ width: 20, height: 20, borderRadius: 5 }} resizeMode="cover" />
+                      </View>
+                      <Text style={{ fontSize: 13.5, fontWeight: '800', color: colors.textPrimary }}>
                         {lang === 'en' ? `${meta.label} Orders` : `طلبات ${meta.label}`}
                       </Text>
                     </View>
                     {app.app_id ? (
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: meta.color }}>#{app.app_id}</Text>
+                      <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: `${meta.color}1a` }}>
+                        <Text style={{ fontSize: 11.5, fontWeight: '800', color: meta.color }}>#{app.app_id}</Text>
+                      </View>
                     ) : null}
                   </View>
                   <View
@@ -305,27 +331,54 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
             })}
           </View>
         ) : (
-          <View style={[styles.modernInputBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <TextInput
-              ref={ordersInputRef}
-              style={[styles.modernTextInput, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
-              placeholder={t.ordersCountPlaceholder || 'عدد طلباتك'}
-              placeholderTextColor="#94a3b8"
-              value={ordersCount}
-              onChangeText={setOrdersCount}
-              keyboardType="numeric"
-              returnKeyType="next"
-              onSubmitEditing={() => fuelInputRef.current?.focus?.()}
-              onFocus={() =>
-              onScrollToInput?.(
-                assignedApps.length > 1
-                  ? Math.max(0, ordersCardYRef.current + assignedApps.length * 70)
-                  : -1
-              )
-            }
-            />
-            <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
-              <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>{t.ordersUnit || 'طلب'}</Text>
+          <View style={{ gap: 8 }}>
+            {assignedApps.length === 1 ? (() => {
+              const singleApp = assignedApps[0];
+              const meta = getAppDisplayMeta(singleApp.app_type, lang);
+              return (
+                <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
+                    <View
+                      style={{
+                        width: 24,
+                        height: 24,
+                        borderRadius: 7,
+                        backgroundColor: isDarkMode ? `${meta.color}26` : `${meta.color}18`,
+                        borderWidth: 1,
+                        borderColor: `${meta.color}45`,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <Image source={getPlatformLogo(singleApp.app_type)} style={{ width: 18, height: 18, borderRadius: 4 }} resizeMode="cover" />
+                    </View>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: colors.textPrimary }}>{meta.label}</Text>
+                  </View>
+                  {singleApp.app_id ? (
+                    <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: `${meta.color}1a` }}>
+                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: meta.color }}>#{singleApp.app_id}</Text>
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })() : null}
+            <View style={[styles.modernInputBox, { backgroundColor: colors.inputBg, borderColor: colors.inputBorder, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+              <TextInput
+                ref={ordersInputRef}
+                style={[styles.modernTextInput, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
+                placeholder={t.ordersCountPlaceholder || 'عدد طلباتك'}
+                placeholderTextColor="#94a3b8"
+                value={ordersCount}
+                onChangeText={setOrdersCount}
+                keyboardType="numeric"
+                returnKeyType="next"
+                onSubmitEditing={() => fuelInputRef.current?.focus?.()}
+                onFocus={() => onScrollToInput?.(-1)}
+              />
+              <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
+                <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>{t.ordersUnit || 'طلب'}</Text>
+              </View>
             </View>
           </View>
         )}
