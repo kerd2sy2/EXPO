@@ -50,10 +50,16 @@ function getPlatformLogo(key: MultiAppKey) {
 }
 
 interface EditableAppRow {
+  rowId: string;
   appKey: MultiAppKey;
   appId: string;
   orders: string;
 }
+
+type PickerTarget =
+  | { mode: 'replace'; rowId: string; appKey: MultiAppKey }
+  | { mode: 'add' }
+  | null;
 
 interface SupervisorSessionEditPageProps {
   mode: 'approval' | 'review';
@@ -95,36 +101,37 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
       'keeta';
 
     const parsed = parseSessionAppOrders(session, fallbackKey);
-    const merged = new Map<MultiAppKey, { appId: string; orders: number }>();
+    const hasExplicitJson = Boolean(String((session as any).app_orders_json || '').trim());
 
-    assigned.forEach((a) => {
-      merged.set(a.app_type, { appId: a.app_id || '', orders: 0 });
-    });
-    parsed.forEach((it) => {
-      const k = normalizeAppKey(it.app_type);
-      if (!k) return;
-      const prev = merged.get(k);
-      merged.set(k, {
-        appId: String(it.app_id || '').trim() || prev?.appId || idByApp.get(k) || '',
-        orders: (prev?.orders || 0) + Math.max(0, Number(it.orders_count) || 0),
+    if (hasExplicitJson && parsed.length > 0) {
+      return parsed.map((it, idx) => {
+        const k = normalizeAppKey(it.app_type) || fallbackKey;
+        return {
+          rowId: `row_${idx}_${k}`,
+          appKey: k,
+          appId: String(it.app_id || '').trim() || idByApp.get(k) || '',
+          orders: String(Math.max(0, Number(it.orders_count) || 0)),
+        };
       });
-    });
-
-    if (merged.size === 0) {
-      const fallbackId = String(
-        (session as any).application_id ||
-          (session.employee as any)?.application_id ||
-          empRecord?.application_id ||
-          ''
-      ).trim();
-      merged.set(fallbackKey, { appId: fallbackId, orders: Number(session.orders_count ?? 0) });
     }
 
-    return Array.from(merged.entries()).map(([appKey, v]) => ({
-      appKey,
-      appId: v.appId,
-      orders: String(v.orders),
-    }));
+    if (assigned.length > 0) {
+      const total = Number(session.orders_count ?? 0);
+      return assigned.map((a, idx) => ({
+        rowId: `row_${idx}_${a.app_type}`,
+        appKey: a.app_type,
+        appId: a.app_id || '',
+        orders: String(idx === 0 ? total : 0),
+      }));
+    }
+
+    const fallbackId = String(
+      (session as any).application_id ||
+        (session.employee as any)?.application_id ||
+        empRecord?.application_id ||
+        ''
+    ).trim();
+    return [{ rowId: `row_0_${fallbackKey}`, appKey: fallbackKey, appId: fallbackId, orders: String(Number(session.orders_count ?? 0)) }];
   }, [session, empRecord]);
 
   const [appRows, setAppRows] = useState<EditableAppRow[]>(initialRows);
@@ -136,7 +143,7 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
   const [endKm, setEndKm] = useState(() => String(session.end_km ?? 0));
   const [fuel, setFuel] = useState(() => String(session.fuel_cost ?? 0));
   const [datePickerTarget, setDatePickerTarget] = useState<'START' | 'END' | null>(null);
-  const [pickerAppKey, setPickerAppKey] = useState<MultiAppKey | null>(null);
+  const [pickerTarget, setPickerTarget] = useState<PickerTarget>(null);
   const [identifiers, setIdentifiers] = useState<SupervisorIdentOption[]>([]);
   const [loadingPage, setLoadingPage] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -184,15 +191,15 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (pickerAppKey) {
-        setPickerAppKey(null);
+      if (pickerTarget) {
+        setPickerTarget(null);
         return true;
       }
       onClose();
       return true;
     });
     return () => sub.remove();
-  }, [pickerAppKey, onClose]);
+  }, [pickerTarget, onClose]);
 
   const totalOrders = useMemo(
     () => appRows.reduce((sum, r) => sum + (Number(toEnglishDigits(r.orders)) || 0), 0),
@@ -228,6 +235,11 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
       return;
     }
 
+    if (appRows.length === 0) {
+      showBottomAlert({ type: 'warning', title: 'تنبيه التطبيقات', message: 'أضف تطبيقاً أو معرفاً واحداً على الأقل قبل الحفظ.' });
+      return;
+    }
+
     const appOrdersPayload = appRows.map((r) => ({
       app_type: r.appKey,
       app_id: r.appId.trim() || undefined,
@@ -254,6 +266,7 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
         distance: endVal >= startVal ? endVal - startVal : session.distance,
         ...(startIso ? { start_time: startIso } : {}), ...(endIso ? { end_time: endIso } : {}),
         ...(primaryAppId ? { application_id: primaryAppId } : {}),
+        ...(appOrdersPayload[0]?.app_type ? { application_type: appOrdersPayload[0].app_type } : {}),
       } as Partial<WorkSession>);
     } catch (e: any) {
       showBottomAlert({ type: 'error', title: 'فشل حفظ التعديل', message: e?.response?.data?.error || e?.message || 'تعذر حفظ تعديلات الشفت.' });
@@ -262,18 +275,21 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
     }
   };
 
-  if (pickerAppKey) {
-    const targetRow = appRows.find((r) => r.appKey === pickerAppKey);
-    const meta = getAppDisplayMeta(pickerAppKey, 'ar');
+  if (pickerTarget) {
+    const targetRow = pickerTarget.mode === 'replace' ? appRows.find((r) => r.rowId === pickerTarget.rowId) : null;
     return (
       <SessionEditIdentifierPicker
-        appKey={pickerAppKey} appLabel={meta.label} currentCode={targetRow?.appId || ''}
+        initialAppKey="all" currentCode={targetRow?.appId || ''}
         identifiers={identifiers} colors={colors} isDarkMode={isDarkMode} isRTL={isRTL}
-        onSelect={(code) => {
-          setAppRows((prev) => prev.map((r) => (r.appKey === pickerAppKey ? { ...r, appId: code } : r)));
-          setPickerAppKey(null);
+        onSelect={(code, resolvedAppKey) => {
+          if (pickerTarget.mode === 'replace') {
+            setAppRows((prev) => prev.map((r) => (r.rowId === pickerTarget.rowId ? { ...r, appKey: resolvedAppKey, appId: code } : r)));
+          } else {
+            setAppRows((prev) => [...prev, { rowId: `row_${Date.now()}_${resolvedAppKey}`, appKey: resolvedAppKey, appId: code, orders: '0' }]);
+          }
+          setPickerTarget(null);
         }}
-        onClose={() => setPickerAppKey(null)}
+        onClose={() => setPickerTarget(null)}
       />
     );
   }
@@ -322,47 +338,30 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
             const ident = findIdent(row.appId);
             const photo = formatImageUrl(ident?.image_url);
             const displayName = (ident?.name || '').trim() || (row.appId ? `#${row.appId}` : meta.label);
-
             return (
-              <View
-                key={row.appKey}
-                style={[
-                  styles.appEditRow,
-                  {
-                    backgroundColor: isDarkMode ? 'rgba(255,255,255,0.035)' : '#f8fafc',
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
+              <View key={row.rowId} style={[styles.appEditRow, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.035)' : '#f8fafc', borderColor: colors.border }]}>
                 <View style={[styles.appTopLine, { flexDirection: rowDir }]}>
                   <View style={[styles.personGroup, { flexDirection: rowDir }]}>
                     <View style={styles.avatarWrap}>
                       <View style={[styles.avatarCircle, { backgroundColor: isDarkMode ? '#1e293b' : '#e2e8f0', borderColor: colors.border }]}>
-                        {photo ? (
-                          <Image source={{ uri: photo }} style={styles.avatarImg} resizeMode="cover" />
-                        ) : (
-                          <Ionicons name="person" size={17} color={colors.textSecondary} />
-                        )}
+                        {photo ? <Image source={{ uri: photo }} style={styles.avatarImg} resizeMode="cover" /> : <Ionicons name="person" size={17} color={colors.textSecondary} />}
                       </View>
                       <View style={[styles.logoBadge, { backgroundColor: colors.card, borderColor: colors.border }, isRTL ? { left: -3 } : { right: -3 }]}>
                         <Image source={getPlatformLogo(row.appKey)} style={styles.logo} resizeMode="cover" />
                       </View>
                     </View>
-                    <Text style={[styles.identName, { color: colors.textPrimary, textAlign: alignTxt }]} numberOfLines={1}>
-                      {displayName}
-                    </Text>
+                    <Text style={[styles.identName, { color: colors.textPrimary, textAlign: alignTxt }]} numberOfLines={1}>{displayName}</Text>
                   </View>
-
-                  <TouchableOpacity
-                    activeOpacity={0.78}
-                    onPress={() => setPickerAppKey(row.appKey)}
-                    style={[styles.changeIdBtn, { borderColor: colors.primary + '55', backgroundColor: colors.primary + '14' }]}
-                  >
-                    <Ionicons name="swap-horizontal" size={13} color={colors.primary} />
-                    <Text style={[styles.changeIdText, { color: colors.primary }]}>تغيير</Text>
-                  </TouchableOpacity>
+                  <View style={[styles.rowActionBtns, { flexDirection: rowDir }]}>
+                    <TouchableOpacity activeOpacity={0.78} onPress={() => setPickerTarget({ mode: 'replace', rowId: row.rowId, appKey: row.appKey })} style={[styles.changeIdBtn, { borderColor: colors.primary + '55', backgroundColor: colors.primary + '14' }]}>
+                      <Ionicons name="swap-horizontal" size={13} color={colors.primary} />
+                      <Text style={[styles.changeIdText, { color: colors.primary }]}>تغيير</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity activeOpacity={0.78} onPress={() => setAppRows((prev) => prev.filter((r) => r.rowId !== row.rowId))} style={[styles.deleteRowBtn, { borderColor: '#ef444444', backgroundColor: isDarkMode ? 'rgba(239,68,68,0.14)' : '#fef2f2' }]}>
+                      <Ionicons name="trash-outline" size={14} color="#ef4444" />
+                    </TouchableOpacity>
+                  </View>
                 </View>
-
                 <View style={[styles.ordersInputRow, { flexDirection: rowDir, backgroundColor: colors.card, borderColor: colors.inputBorder }]}>
                   <Text style={[styles.ordersInputLbl, { color: colors.textSecondary }]}>عدد الطلبات</Text>
                   <TextInput
@@ -370,13 +369,17 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
                     keyboardType="numeric" placeholder="0" placeholderTextColor="#94a3b8" value={row.orders}
                     onChangeText={(v) => {
                       const clean = toEnglishDigits(v).replace(/[^0-9]/g, '');
-                      setAppRows((prev) => prev.map((r) => (r.appKey === row.appKey ? { ...r, orders: clean } : r)));
+                      setAppRows((prev) => prev.map((r) => (r.rowId === row.rowId ? { ...r, orders: clean } : r)));
                     }}
                   />
                 </View>
               </View>
             );
           })}
+          <TouchableOpacity activeOpacity={0.8} onPress={() => setPickerTarget({ mode: 'add' })} style={[styles.addAppBtn, { flexDirection: rowDir, borderColor: colors.primary + '66', backgroundColor: isDarkMode ? 'rgba(234,88,12,0.08)' : '#fff7ed' }]}>
+            <Ionicons name="add-circle-outline" size={17} color={colors.primary} />
+            <Text style={[styles.addAppBtnText, { color: colors.primary }]}>إضافة تطبيق / معرف</Text>
+          </TouchableOpacity>
         </View>
 
         {/* 2. Start & End Odometer / Time Card */}
