@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Image, Keyboard, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors, PreviewPhotoData } from '../../../types/delegate';
 import { AAMS_BUTTON_GRADIENT } from '../../../constants/delegateTheme';
@@ -83,8 +83,10 @@ export const EndShiftOdometerStep: React.FC<EndShiftOdometerStepProps> = ({
             keyboardType="numeric"
             returnKeyType="done"
             onBlur={() => onCheckHighDistance?.(endKm)}
-            onSubmitEditing={() => onCheckHighDistance?.(endKm)}
-            onFocus={() => onScrollToInput?.(40)}
+            onSubmitEditing={() => {
+              Keyboard.dismiss();
+              onCheckHighDistance?.(endKm);
+            }}
           />
           <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
             <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>{t.km || 'كم'}</Text>
@@ -147,7 +149,11 @@ export const EndShiftOdometerStep: React.FC<EndShiftOdometerStepProps> = ({
                   isRTL ? { right: 10 } : { left: 10 },
                   { backgroundColor: isDarkMode ? 'rgba(20, 20, 22, 0.92)' : 'rgba(255, 255, 255, 0.96)' },
                 ]}
-                onPress={() => onTakeOdometerPhoto('end')}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  onScrollToInput?.(0);
+                  onTakeOdometerPhoto('end');
+                }}
                 activeOpacity={0.8}
               >
                 <Ionicons name="camera-reverse-outline" size={16} color={iconInk} />
@@ -159,7 +165,11 @@ export const EndShiftOdometerStep: React.FC<EndShiftOdometerStepProps> = ({
           ) : (
             <TouchableOpacity
               style={[styles.cameraCard, { backgroundColor: colors.inputBg, borderColor: colors.border }]}
-              onPress={() => onTakeOdometerPhoto('end')}
+              onPress={() => {
+                Keyboard.dismiss();
+                onScrollToInput?.(0);
+                onTakeOdometerPhoto('end');
+              }}
               activeOpacity={0.8}
             >
               <View style={[styles.cameraIconWrap, { backgroundColor: orangeIconBg }]}>

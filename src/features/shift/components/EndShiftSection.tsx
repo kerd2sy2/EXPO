@@ -5,6 +5,9 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
+  Keyboard,
+  Platform,
+  useWindowDimensions,
   StyleSheet,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -137,6 +140,8 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
   const ordersInputRef = useRef<any>(null);
   const fuelInputRef = useRef<any>(null);
   const ordersCardYRef = useRef<number>(0);
+  const { height: windowHeight } = useWindowDimensions();
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 
   const steps: FlowStep[] = isExemptOdometer
     ? ['orders', 'fuel']
@@ -147,18 +152,21 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
     setStepIndex((prev) => Math.min(prev, steps.length - 1));
   }, [steps.length]);
 
-  const currentStep: FlowStep = steps[Math.min(stepIndex, steps.length - 1)];
-
   useEffect(() => {
-    if (currentStep === 'orders') {
-      const timer = setTimeout(() => ordersInputRef.current?.focus?.(), 180);
-      return () => clearTimeout(timer);
-    }
-    if (currentStep === 'fuel') {
-      const timer = setTimeout(() => fuelInputRef.current?.focus?.(), 180);
-      return () => clearTimeout(timer);
-    }
-  }, [currentStep]);
+    const showEv = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEv = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const subShow = Keyboard.addListener(showEv, () => setIsKeyboardOpen(true));
+    const subHide = Keyboard.addListener(hideEv, () => {
+      setIsKeyboardOpen(false);
+      onScrollToInput?.(0);
+    });
+    return () => {
+      subShow.remove();
+      subHide.remove();
+    };
+  }, [onScrollToInput]);
+
+  const currentStep: FlowStep = steps[Math.min(stepIndex, steps.length - 1)];
 
   const sc = STEP_COPY[lang] || STEP_COPY.ar;
   const rowDir = isRTL ? 'row-reverse' : 'row';
@@ -179,6 +187,7 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
         : sc.fuelTitle;
 
   const goNext = () => {
+    Keyboard.dismiss();
     if (currentStep === 'odometer') {
       if (!canLeaveOdometer) return;
       onCheckHighDistance?.(endKm);
@@ -190,12 +199,20 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
   };
 
   const goBack = () => {
+    Keyboard.dismiss();
     setStepIndex((prev) => Math.max(0, prev - 1));
     onScrollToInput?.(0);
   };
 
+  const centeredMinHeight = Math.max(420, windowHeight - 175);
+
   return (
-    <View>
+    <View
+      style={{
+        minHeight: isKeyboardOpen ? undefined : centeredMinHeight,
+        justifyContent: isKeyboardOpen ? 'flex-start' : 'center',
+      }}
+    >
       {/* Minimal Modern Segmented Progress Header */}
       <View style={local.progressWrap}>
         <View style={[local.progressHeader, { flexDirection: rowDir }]}>
