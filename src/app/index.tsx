@@ -9,6 +9,7 @@ import { translations } from '../constants/translations';
 import { getDelegateThemeColors } from '../constants/delegateTheme';
 import { saveCachedUser, saveStoredLanguage } from '../services/api';
 import { initGlobalErrorLogger } from '../services/core/errorLogger';
+import { trackAppOpenAndMaybePromptReview } from '../services/core/storeReviewService';
 import { notificationService } from '../services/notifications/notifications';
 
 import {
@@ -136,6 +137,12 @@ export default function AppRoot() {
       });
     }
   }, [employee?.id, roleResolution.activeModule]);
+
+  useEffect(() => {
+    if (employee?.id && !loading && !rootUpdates.updateModalVisible) {
+      trackAppOpenAndMaybePromptReview();
+    }
+  }, [employee?.id, loading, rootUpdates.updateModalVisible]);
 
   useEffect(() => {
     if (employee?.id) {
