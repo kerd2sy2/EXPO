@@ -138,7 +138,16 @@ export const HomeScreenSkeleton: React.FC<HomeScreenSkeletonProps> = ({
 
       <View style={[styles.tabContainer, { zIndex: 5 }]}>
         {/* 1. Monthly Target Card Skeleton (Exact 1:1 Dimensions) */}
-        <View style={[styles.targetCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View
+          style={[
+            styles.targetCard,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              marginBottom: isMultiApp ? 9 : 20,
+            },
+          ]}
+        >
           <View style={[styles.cardHeader, { flexDirection: rowDir }]}>
             <View style={[styles.titleGroup, { flexDirection: rowDir }]}>
               <ShimmerBone style={styles.iconBox36} baseColor={coralTint} highlightColor={highlight} shimmerAnim={shimmerAnim} />
@@ -166,7 +175,7 @@ export const HomeScreenSkeleton: React.FC<HomeScreenSkeletonProps> = ({
         </View>
 
         {isMultiApp ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: -8, marginBottom: 14 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginBottom: 20 }}>
             <ShimmerBone style={{ width: 20, height: 6, borderRadius: 999 }} baseColor={bone} highlightColor={highlight} shimmerAnim={shimmerAnim} />
             <ShimmerBone style={{ width: 6, height: 6, borderRadius: 999 }} baseColor={softBone} highlightColor={highlight} shimmerAnim={shimmerAnim} />
           </View>

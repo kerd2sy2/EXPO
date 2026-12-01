@@ -18,6 +18,7 @@ import { homeScreenStyles as styles } from './homeScreenStyles';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const LAST_APP_STORAGE_KEY = '@aams_home_target_last_app_v1';
+const APP_SORT_ORDER: Record<string, number> = { ninja: 0, keeta: 1, hunger: 2 };
 let lastSelectedAppKeyMemory: MultiAppKey | null = null;
 
 const KEETA_LOGO = require('../../../../../assets/images/platforms/keeta.png');
@@ -44,12 +45,20 @@ interface HomeMultiAppTargetDeckProps {
 }
 
 export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = React.memo(({
-  apps,
+  apps: rawApps,
   colors,
   isDarkMode,
   isRTL,
   t,
 }) => {
+  const apps = useMemo(
+    () =>
+      [...rawApps].sort(
+        (a, b) => (APP_SORT_ORDER[a.appKey] ?? 99) - (APP_SORT_ORDER[b.appKey] ?? 99)
+      ),
+    [rawApps]
+  );
+
   const [currentIndex, setCurrentIndex] = useState(() => {
     if (lastSelectedAppKeyMemory) {
       const found = apps.findIndex((a) => a.appKey === lastSelectedAppKeyMemory);
@@ -315,12 +324,12 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
 
 const deckStyles = StyleSheet.create({
   outerWrap: {
-    marginBottom: 14,
+    marginBottom: 20,
   },
   card: {
     borderRadius: 20,
     borderWidth: 1,
-    padding: 16,
+    overflow: 'hidden',
     shadowColor: '#0f172a',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
