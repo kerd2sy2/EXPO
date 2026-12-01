@@ -13,7 +13,7 @@ import * as Haptics from 'expo-haptics';
 import { EmployeeProfile, ThemeColors } from '../../types/delegate';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { apiRequest, formatImageUrl } from '../../services/api';
-import { custodyService } from '../supervisor/custody/services/custodyApi';
+import { custodyService, CustodyDayData } from '../supervisor/custody/services/custodyApi';
 import { notificationService } from '../../services/notifications/notifications';
 import { NotificationsBottomSheet } from '../../components/modals/common/Notifications';
 import { UserModuleType } from '../../guards/RoleRouter';
@@ -21,6 +21,8 @@ import { HomeHeader } from '../../components/HomeHeader';
 import { CoinovaHeaderBackdrop, CoinovaAmbientScrollWash } from '../../components/common/CoinovaHeaderBackdrop';
 import { useCollapsibleHomeHeader, HOME_HEADER_HEIGHT } from '../../hooks/app/useCollapsibleHomeHeader';
 import { EdaraProfileView } from './EdaraProfileView';
+import { EdaraCustodyDetailsView } from './custody/EdaraCustodyDetailsView';
+import { formatMoney, groupCustodyByMonth } from './custody/edaraCustodyHelpers';
 
 export interface EdaraPortalProps {
   employee: EmployeeProfile;
@@ -46,6 +48,8 @@ export const EdaraPortal: React.FC<EdaraPortalProps> = ({
   onToggleTheme,
 }) => {
   const [showProfile, setShowProfile] = useState(false);
+  const [showCustodyDetails, setShowCustodyDetails] = useState(false);
+  const [custodyDays, setCustodyDays] = useState<CustodyDayData[]>([]);
   const [showNotificationsSheet, setShowNotificationsSheet] = useState(false);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -76,8 +80,11 @@ export const EdaraPortal: React.FC<EdaraPortalProps> = ({
       }
 
       let balance = 0;
-      if (custodyRes.status === 'fulfilled' && Array.isArray(custodyRes.value) && custodyRes.value[0]) {
-        balance = custodyRes.value[0].closing_balance || 0;
+      if (custodyRes.status === 'fulfilled' && Array.isArray(custodyRes.value)) {
+        setCustodyDays(custodyRes.value);
+        if (custodyRes.value[0]) {
+          balance = custodyRes.value[0].closing_balance || 0;
+        }
       }
 
       setBranchStats({
@@ -104,6 +111,23 @@ export const EdaraPortal: React.FC<EdaraPortalProps> = ({
       .catch(() => {});
   }, [loadData]);
 
+  if (showCustodyDetails) {
+    return (
+      <ModuleErrorBoundary moduleName="تفاصيل العهدة" colors={colors} onReset={() => setShowCustodyDetails(false)}>
+        <EdaraCustodyDetailsView
+          custodyDays={custodyDays}
+          refreshing={refreshing}
+          onRefresh={loadData}
+          onBack={() => setShowCustodyDetails(false)}
+          colors={colors}
+          isDarkMode={isDarkMode}
+          isRTL={isRTL}
+          topInset={topInset}
+        />
+      </ModuleErrorBoundary>
+    );
+  }
+
   if (showProfile) {
     return (
       <ModuleErrorBoundary moduleName="الملف الشخصي للإدارة" colors={colors}>
@@ -129,21 +153,42 @@ export const EdaraPortal: React.FC<EdaraPortalProps> = ({
   const rowDir = isRTL ? 'row-reverse' : 'row';
   const textAlign = isRTL ? 'right' : 'left';
 
+  const latestMonthSummary = groupCustodyByMonth(custodyDays)[0] || null;
+  const custodySubText = latestMonthSummary
+    ? `${latestMonthSummary.monthLabel} • مصروف ${formatMoney(latestMonthSummary.totalSpent)} ر.س`
+    : 'خط سير ومصروفات العهدة لكل شهر';
+
   const quickActions = [
+    {
+      title: 'تفاصيل العهدة',
+      subtitle: custodySubText,
+      icon: 'wallet-outline',
+      bg: isDarkMode ? 'rgba(234, 88, 12, 0.18)' : '#fff7ed',
+      onPress: () => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        setShowCustodyDetails(true);
+      },
+    },
     {
       title: 'كشف المناديب والأسطول',
       icon: 'people-outline',
       bg: isDarkMode ? 'rgba(59, 130, 246, 0.18)' : '#dbeafe',
+      onPress: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}),
     },
     {
       title: 'تقارير المصروفات الشهرية',
       icon: 'document-text-outline',
       bg: isDarkMode ? 'rgba(16, 185, 129, 0.18)' : '#dcfce7',
+      onPress: () => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        setShowCustodyDetails(true);
+      },
     },
     {
       title: 'مخالفات وبلاغات الحوادث',
       icon: 'shield-outline',
       bg: isDarkMode ? 'rgba(245, 158, 11, 0.18)' : '#fef3c7',
+      onPress: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}),
     },
   ];
 
@@ -218,7 +263,7 @@ export const EdaraPortal: React.FC<EdaraPortalProps> = ({
               <TouchableOpacity
                 key={act.title}
                 activeOpacity={0.78}
-                onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+                onPress={act.onPress}
                 style={[
                   styles.actionRow,
                   { backgroundColor: colors.card, borderColor: colors.border, flexDirection: rowDir },
@@ -227,9 +272,16 @@ export const EdaraPortal: React.FC<EdaraPortalProps> = ({
                 <View style={[styles.actionIconBox, { backgroundColor: act.bg }]}>
                   <Ionicons name={act.icon as any} size={20} color={iconInk} />
                 </View>
-                <Text style={[styles.actionText, { color: colors.textPrimary, textAlign }]}>
-                  {act.title}
-                </Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.actionText, { color: colors.textPrimary, textAlign }]}>
+                    {act.title}
+                  </Text>
+                  {'subtitle' in act && act.subtitle ? (
+                    <Text style={{ fontSize: 11.5, fontWeight: '600', color: colors.textSecondary, textAlign, marginTop: 2 }} numberOfLines={1}>
+                      {act.subtitle}
+                    </Text>
+                  ) : null}
+                </View>
                 <Ionicons
                   name={isRTL ? 'chevron-back' : 'chevron-forward'}
                   size={18}
