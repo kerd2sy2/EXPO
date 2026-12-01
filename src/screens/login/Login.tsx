@@ -266,8 +266,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
   }
 
   const isKeyboardOpen = keyboardHeight > 0;
-  // LoginFormCard has 20px bottom padding, so paddingBottom = keyboardHeight places the Sign In button 20px above keyboard
-  const scrollBottomPadding = isKeyboardOpen ? keyboardHeight : 54;
+  // On Android, adjustResize already shrinks the window when the keyboard opens;
+  // adding keyboardHeight as paddingBottom causes a 2x offset that pushes inputs off the top of the screen.
+  const scrollBottomPadding =
+    Platform.OS === 'ios'
+      ? isKeyboardOpen
+        ? keyboardHeight + 16
+        : 54
+      : isKeyboardOpen
+        ? 24
+        : 54;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]}>
@@ -278,7 +286,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
         contentContainerStyle={[
           styles.loginScrollContent,
           {
-            justifyContent: isKeyboardOpen ? 'flex-end' : 'center',
+            justifyContent: Platform.OS === 'ios' && isKeyboardOpen ? 'flex-end' : 'center',
             paddingBottom: scrollBottomPadding,
           },
         ]}
