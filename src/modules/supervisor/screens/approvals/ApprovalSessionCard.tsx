@@ -6,6 +6,7 @@ import { PreviewPhotoData, ThemeColors, WorkSession } from '../../../../types/de
 import { DelegateWithStatus } from '../../services/supervisorApi';
 import { formatImageUrl } from '../../../../services/api';
 import { approvalsCardStyles as styles } from './approvalsCardStyles';
+import { SessionAppOrdersBreakdown } from '../../components/SessionAppOrdersBreakdown';
 import {
   calcShiftHours,
   formatDateTimeFull,
@@ -143,6 +144,15 @@ export const ApprovalSessionCard: React.FC<ApprovalSessionCardProps> = React.mem
           </View>
         ))}
       </View>
+
+      {/* Per-App & Identifier Orders Breakdown */}
+      <SessionAppOrdersBreakdown
+        session={session}
+        empRecord={empRecord}
+        colors={colors}
+        isDarkMode={isDarkMode}
+        isRTL={isRTL}
+      />
 
       {/* Odometer Photos Strip (if available) */}
       {(session.start_km_image || session.end_km_image) && (

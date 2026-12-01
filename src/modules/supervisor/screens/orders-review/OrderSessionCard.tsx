@@ -6,6 +6,7 @@ import { PreviewPhotoData, ThemeColors, WorkSession } from '../../../../types/de
 import { DelegateWithStatus } from '../../services/supervisorApi';
 import { formatImageUrl } from '../../../../services/api';
 import { ordersReviewStyles as styles } from './ordersReviewStyles';
+import { SessionAppOrdersBreakdown } from '../../components/SessionAppOrdersBreakdown';
 import {
   calcReviewShiftHours,
   formatReviewDateTimeFull,
@@ -166,6 +167,14 @@ export const OrderSessionCard: React.FC<OrderSessionCardProps> = React.memo(({
           </View>
         ))}
       </View>
+
+      <SessionAppOrdersBreakdown
+        session={session}
+        empRecord={empRecord}
+        colors={colors}
+        isDarkMode={isDarkMode}
+        isRTL={isRTL}
+      />
 
       <View style={[styles.cardFooter, { flexDirection: isRTL ? 'row-reverse' : 'row', borderTopColor: colors.border }]}>
         <View style={[styles.photosActionGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
