@@ -198,14 +198,14 @@ export const EndShiftOdometerStep: React.FC<EndShiftOdometerStepProps> = ({
 
 const local = StyleSheet.create({
   card: {
-    borderRadius: 22,
+    borderRadius: 20,
     borderWidth: 1,
     padding: 16,
     gap: 12,
     shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
     elevation: 2,
   },
   headerRow: { alignItems: 'center', gap: 10 },

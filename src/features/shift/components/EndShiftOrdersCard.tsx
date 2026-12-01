@@ -9,6 +9,7 @@ import {
   MultiAppKey,
   normalizeAppKey,
 } from '../../../utils/assignedAppsHelper';
+import { endShiftStyles as styles } from './endShiftStyles';
 
 const KEETA_LOGO = require('../../../../assets/images/platforms/keeta.png');
 const NINJA_LOGO = require('../../../../assets/images/platforms/ninja.png');
@@ -33,10 +34,7 @@ interface EndShiftOrdersCardProps {
   setOrdersCount: (val: string) => void;
   appOrders: Record<string, string>;
   setAppOrders?: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-  fuelCost: string;
-  setFuelCost: (val: string) => void;
   ordersInputRef: React.RefObject<any>;
-  fuelInputRef: React.RefObject<any>;
   colors: ThemeColors;
   isDarkMode: boolean;
   isRTL: boolean;
@@ -50,10 +48,7 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
   setOrdersCount,
   appOrders,
   setAppOrders,
-  fuelCost,
-  setFuelCost,
   ordersInputRef,
-  fuelInputRef,
   colors,
   isDarkMode,
   isRTL,
@@ -90,9 +85,9 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
 
   const rowDir = isRTL ? 'row-reverse' : 'row';
   const alignTxt = isRTL ? 'right' : 'left';
-  const softFill = isDarkMode ? 'rgba(255,255,255,0.04)' : '#f8fafc';
-  const purpleTint = isDarkMode ? 'rgba(139, 92, 246, 0.16)' : '#f3e8ff';
-  const amberTint = isDarkMode ? 'rgba(245, 158, 11, 0.16)' : '#fef3c7';
+  const iconInk = isDarkMode ? '#f5f5f5' : '#212121';
+  const purpleIconBg = isDarkMode ? 'rgba(139, 92, 246, 0.18)' : '#ede9fe';
+  const rowBg = isDarkMode ? 'rgba(255,255,255,0.04)' : '#f8fafc';
 
   const cleanNumeric = (raw: string) => {
     const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -112,7 +107,7 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
           local.compactRow,
           {
             flexDirection: rowDir,
-            backgroundColor: softFill,
+            backgroundColor: rowBg,
             borderColor: val ? colors.primary + '70' : colors.border,
           },
         ]}
@@ -178,10 +173,7 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
               }
             }}
             keyboardType="numeric"
-            returnKeyType="next"
-            onSubmitEditing={() => {
-              if (isSingle || idx === assignedApps.length - 1) fuelInputRef.current?.focus?.();
-            }}
+            returnKeyType="done"
           />
           <Text style={[local.inlineUnit, { color: colors.textSecondary }]}>
             {t.ordersUnit || 'طلب'}
@@ -192,16 +184,17 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
   };
 
   return (
-    <View style={[local.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      {/* Orders Section */}
-      <View style={[local.sectionHead, { flexDirection: rowDir }]}>
-        <View style={[local.iconCircle, { backgroundColor: purpleTint }]}>
-          <MaterialCommunityIcons name="package-variant-closed" size={18} color="#7c3aed" />
+    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, marginBottom: 0 }]}>
+      <View style={[styles.cardHeaderRow, { flexDirection: rowDir }]}>
+        <View style={[styles.rowAligned, { flexDirection: rowDir }]}>
+          <View style={[styles.fieldIconBox, { backgroundColor: purpleIconBg }]}>
+            <MaterialCommunityIcons name="package-variant-closed" size={18} color={iconInk} />
+          </View>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+            {t.ordersCountLabel || 'عدد الطلبات المنجزة'}{' '}
+            <Text style={{ color: '#ef4444', fontWeight: '900' }}>*</Text>
+          </Text>
         </View>
-        <Text style={[local.sectionTitle, { color: colors.textPrimary, textAlign: alignTxt }]}>
-          {t.ordersCountLabel || 'عدد الطلبات'}{' '}
-          <Text style={{ color: '#ef4444' }}>*</Text>
-        </Text>
       </View>
 
       {assignedApps.length > 0 ? (
@@ -211,108 +204,41 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
       ) : (
         <View
           style={[
-            local.compactRow,
-            { flexDirection: rowDir, backgroundColor: softFill, borderColor: colors.border },
+            styles.modernInputBox,
+            {
+              backgroundColor: colors.inputBg,
+              borderColor: colors.inputBorder,
+              flexDirection: rowDir,
+            },
           ]}
         >
-          <Text style={[local.identName, { color: colors.textSecondary, textAlign: alignTxt }]}>
-            {t.ordersCountPlaceholder || 'إجمالي الطلبات'}
-          </Text>
-          <View
-            style={[
-              local.inlineInputWrap,
-              { flexDirection: rowDir, backgroundColor: colors.card, borderColor: colors.inputBorder },
-            ]}
-          >
-            <TextInput
-              ref={ordersInputRef}
-              style={[local.inlineInput, { color: colors.textPrimary }]}
-              placeholder="0"
-              placeholderTextColor="#94a3b8"
-              value={ordersCount}
-              onChangeText={(raw) => setOrdersCount(cleanNumeric(raw))}
-              keyboardType="numeric"
-              returnKeyType="next"
-              onSubmitEditing={() => fuelInputRef.current?.focus?.()}
-            />
-            <Text style={[local.inlineUnit, { color: colors.textSecondary }]}>
+          <TextInput
+            ref={ordersInputRef}
+            style={[styles.modernTextInput, { color: colors.textPrimary, textAlign: alignTxt }]}
+            placeholder={t.ordersCountPlaceholder || 'عدد طلباتك'}
+            placeholderTextColor="#94a3b8"
+            value={ordersCount}
+            onChangeText={(raw) => setOrdersCount(cleanNumeric(raw))}
+            keyboardType="numeric"
+            returnKeyType="done"
+          />
+          <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
+            <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>
               {t.ordersUnit || 'طلب'}
             </Text>
           </View>
         </View>
       )}
-
-      <View style={[local.divider, { backgroundColor: colors.border }]} />
-
-      {/* Fuel Section (Integrated cleanly inside the same card) */}
-      <View
-        style={[
-          local.compactRow,
-          {
-            flexDirection: rowDir,
-            backgroundColor: softFill,
-            borderColor: fuelCost.trim() ? '#f59e0b80' : colors.border,
-          },
-        ]}
-      >
-        <View style={[local.personSide, { flexDirection: rowDir }]}>
-          <View style={[local.iconCircle, { backgroundColor: amberTint }]}>
-            <MaterialCommunityIcons name="gas-station-outline" size={18} color="#d97706" />
-          </View>
-          <Text style={[local.identName, { color: colors.textPrimary, textAlign: alignTxt }]}>
-            {t.fuelCostLabel || 'البنزين'}
-          </Text>
-        </View>
-
-        <View
-          style={[
-            local.inlineInputWrap,
-            {
-              flexDirection: rowDir,
-              backgroundColor: colors.card,
-              borderColor: fuelCost.trim() ? '#f59e0b' : colors.inputBorder,
-            },
-          ]}
-        >
-          <TextInput
-            ref={fuelInputRef}
-            style={[local.inlineInput, { color: colors.textPrimary }]}
-            placeholder="0"
-            placeholderTextColor="#94a3b8"
-            value={fuelCost}
-            onChangeText={(raw) => setFuelCost(cleanNumeric(raw))}
-            keyboardType="numeric"
-            returnKeyType="done"
-          />
-          <Text style={[local.inlineUnit, { color: colors.textSecondary }]}>
-            {t.sar || 'ر.س'}
-          </Text>
-        </View>
-      </View>
     </View>
   );
 };
 
 const local = StyleSheet.create({
-  card: {
-    borderRadius: 22,
-    borderWidth: 1,
-    padding: 16,
-    gap: 12,
-    shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 2,
-  },
-  sectionHead: { alignItems: 'center', gap: 9 },
-  iconCircle: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  sectionTitle: { flex: 1, fontSize: 14.5, fontWeight: '800' },
   compactRow: {
     borderRadius: 15,
     borderWidth: 1,
     paddingHorizontal: 11,
-    paddingVertical: 9,
+    paddingVertical: 10,
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
@@ -360,5 +286,4 @@ const local = StyleSheet.create({
     height: '100%',
   },
   inlineUnit: { fontSize: 11, fontWeight: '700' },
-  divider: { height: 1, opacity: 0.65, marginVertical: 2 },
 });
