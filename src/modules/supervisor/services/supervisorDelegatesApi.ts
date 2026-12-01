@@ -180,6 +180,7 @@ export const supervisorDelegatesApi = {
       is_reviewed: params.isReviewed,
       review_notes: params.reviewNotes !== undefined ? params.reviewNotes : (params.isReviewed ? 'معتمد بواسطة المشرف' : ''),
       orders_count: params.ordersCount,
+      app_orders: params.appOrders && params.appOrders.length > 0 ? params.appOrders : undefined,
       end_km: params.endKm,
       start_km: params.startKm,
       fuel_cost: params.fuelCost,

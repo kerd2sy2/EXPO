@@ -69,6 +69,7 @@ export interface ReviewSessionParams {
   isReviewed: boolean;
   reviewNotes?: string;
   ordersCount?: number;
+  appOrders?: Array<{ app_type: string; app_id?: string; orders_count: number }>;
   endKm?: number;
   startKm?: number;
   fuelCost?: number;

@@ -30,7 +30,7 @@ import {
   toTimeStr,
 } from './approvalsHelpers';
 import { ApprovalSessionCard } from './ApprovalSessionCard';
-import { ApprovalEditModal } from './ApprovalEditModal';
+import { SupervisorSessionEditPage } from '../../components/SupervisorSessionEditPage';
 
 interface ApprovalsScreenProps {
   pendingSessions: WorkSession[];
@@ -281,6 +281,38 @@ export const ApprovalsScreen: React.FC<ApprovalsScreenProps> = React.memo(({
     });
   };
 
+  if (selectedSession) {
+    return (
+      <ModuleErrorBoundary
+        moduleName="صفحة تعديل واعتماد الوردية"
+        colors={colors}
+        onReset={() => setSelectedSession(null)}
+      >
+        <SupervisorSessionEditPage
+          mode="approval"
+          session={selectedSession}
+          empRecord={employeeMap.get(String(selectedSession.employee_id))}
+          colors={colors}
+          isDarkMode={isDarkMode}
+          isRTL={isRTL}
+          onSaved={(patch) => {
+            setEditedOverrides((prev) => ({ ...prev, [selectedSession.id]: patch }));
+            setSelectedSession(null);
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+            showBottomAlert({
+              type: 'success',
+              title: 'تم حفظ التعديل',
+              message: 'تم حفظ تعديلات بيانات الشفت بنجاح (بانتظار الاعتماد).',
+              autoCloseMs: 2000,
+            });
+            onRefresh();
+          }}
+          onClose={() => setSelectedSession(null)}
+        />
+      </ModuleErrorBoundary>
+    );
+  }
+
   return (
     <View style={[styles.container, { backgroundColor: 'transparent' }]}>
       <ScrollView
@@ -407,67 +439,6 @@ export const ApprovalsScreen: React.FC<ApprovalsScreenProps> = React.memo(({
           )}
         </ModuleErrorBoundary>
       </ScrollView>
-
-      <ModuleErrorBoundary
-        moduleName="نافذة تعديل واعتماد الوردية"
-        colors={colors}
-        onReset={() => setSelectedSession(null)}
-      >
-        <ApprovalEditModal
-          selectedSession={selectedSession}
-          employeeMap={employeeMap}
-          colors={colors}
-          isDarkMode={isDarkMode}
-          isRTL={isRTL}
-          editedStartDate={editedStartDate}
-          editedStartTime={editedStartTime}
-          editedStartKm={editedStartKm}
-          editedEndDate={editedEndDate}
-          editedEndTime={editedEndTime}
-          editedEndKm={editedEndKm}
-          editedOrders={editedOrders}
-          editedFuel={editedFuel}
-          editedAppId={editedAppId}
-          reviewNotes={reviewNotes}
-          submitting={submitting}
-          datePickerTarget={datePickerTarget}
-          isIdentifierPickerOpen={isIdentifierPickerOpen}
-          loadingIdentifiers={loadingIdentifiers}
-          filteredIdentifiers={filteredIdentifiers}
-          identifierAppFilter={identifierAppFilter}
-          identifierSearchText={identifierSearchText}
-          manualIdInput={manualIdInput}
-          onChangeStartTime={setEditedStartTime}
-          onChangeStartKm={setEditedStartKm}
-          onChangeEndTime={setEditedEndTime}
-          onChangeEndKm={setEditedEndKm}
-          onChangeOrders={setEditedOrders}
-          onChangeFuel={setEditedFuel}
-          onChangeAppId={setEditedAppId}
-          onChangeReviewNotes={setReviewNotes}
-          onOpenDatePicker={setDatePickerTarget}
-          onSelectDate={(dateStr) => {
-            if (datePickerTarget === 'START') {
-              setEditedStartDate(dateStr);
-            } else if (datePickerTarget === 'END') {
-              setEditedEndDate(dateStr);
-            }
-            setDatePickerTarget(null);
-          }}
-          onCloseDatePicker={() => setDatePickerTarget(null)}
-          onOpenIdentifierPicker={() => {
-            setIdentifierSearchText('');
-            setManualIdInput(editedAppId || '');
-            setIsIdentifierPickerOpen(true);
-          }}
-          onCloseIdentifierPicker={() => setIsIdentifierPickerOpen(false)}
-          onChangeAppFilter={setIdentifierAppFilter}
-          onChangeSearchText={setIdentifierSearchText}
-          onChangeManualInput={setManualIdInput}
-          onConfirmSession={handleConfirmSession}
-          onClose={() => setSelectedSession(null)}
-        />
-      </ModuleErrorBoundary>
     </View>
   );
 });

@@ -21,7 +21,7 @@ import {
   filterCompletedReviewSessions,
 } from './ordersReviewHelpers';
 import { OrderSessionCard } from './OrderSessionCard';
-import { OrderReviewEditModal } from './OrderReviewEditModal';
+import { SupervisorSessionEditPage } from '../../components/SupervisorSessionEditPage';
 import {
   OrdersDatePickerModal,
   OrdersEmployeeSearchModal,
@@ -227,6 +227,33 @@ export const OrdersReviewScreen: React.FC<OrdersReviewScreenProps> = ({
     [colors, isDarkMode, isRTL, employeeMap, onPreviewPhoto, openEditModal]
   );
 
+  if (selectedSession) {
+    return (
+      <ModuleErrorBoundary
+        moduleName="صفحة تعديل ومراجعة الطلبات"
+        colors={colors}
+        onReset={() => setSelectedSession(null)}
+      >
+        <SupervisorSessionEditPage
+          mode="review"
+          session={selectedSession}
+          empRecord={employeeMap.get(String(selectedSession.employee_id))}
+          colors={colors}
+          isDarkMode={isDarkMode}
+          isRTL={isRTL}
+          onSaved={(patch) => {
+            const applyPatch = (list: WorkSession[]) =>
+              list.map((s) => (s.id === selectedSession.id ? { ...s, ...patch } : s));
+            setSessions(applyPatch);
+            setExtraScopedSessions(applyPatch);
+            setSelectedSession(null);
+          }}
+          onClose={() => setSelectedSession(null)}
+        />
+      </ModuleErrorBoundary>
+    );
+  }
+
   return (
     <View style={[styles.container, { backgroundColor: 'transparent', paddingTop: 72 }]}>
       <View style={styles.topControls}>
@@ -359,32 +386,6 @@ export const OrdersReviewScreen: React.FC<OrdersReviewScreenProps> = ({
               colors={colors}
             />
           }
-        />
-      </ModuleErrorBoundary>
-
-      <ModuleErrorBoundary
-        moduleName="نافذة تعديل ومراجعة الطلبات"
-        colors={colors}
-        onReset={() => setSelectedSession(null)}
-      >
-        <OrderReviewEditModal
-          selectedSession={selectedSession}
-          colors={colors}
-          isDarkMode={isDarkMode}
-          isRTL={isRTL}
-          editedStartKm={editedStartKm}
-          editedEndKm={editedEndKm}
-          editedOrders={editedOrders}
-          editedFuel={editedFuel}
-          reviewNotes={reviewNotes}
-          submitting={submitting}
-          onChangeStartKm={setEditedStartKm}
-          onChangeEndKm={setEditedEndKm}
-          onChangeOrders={setEditedOrders}
-          onChangeFuel={setEditedFuel}
-          onChangeReviewNotes={setReviewNotes}
-          onSave={handleSaveReview}
-          onClose={() => setSelectedSession(null)}
         />
       </ModuleErrorBoundary>
 
