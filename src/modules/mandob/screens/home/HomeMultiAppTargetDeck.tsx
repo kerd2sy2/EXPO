@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
 import {
-  Animated,
   Dimensions,
   Image,
-  PanResponder,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -15,7 +16,6 @@ import { MultiAppKey, PerAppTargetSummary } from '../../../../utils/assignedApps
 import { homeScreenStyles as styles } from './homeScreenStyles';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.2;
 
 const KEETA_LOGO = require('../../../../../assets/images/platforms/keeta.png');
 const NINJA_LOGO = require('../../../../../assets/images/platforms/ninja.png');
@@ -76,247 +76,177 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
   isDarkMode,
   isRTL,
   t,
-  setParentScrollEnabled,
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const appsLengthRef = useRef(apps.length);
-  appsLengthRef.current = apps.length;
+  const [containerWidth, setContainerWidth] = useState(SCREEN_WIDTH - 32);
+  const pagerRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
 
-  const position = useRef(new Animated.ValueXY()).current;
+  const total = apps.length;
+  const safeIdx = total > 0 ? Math.min(currentIndex, total - 1) : 0;
+  const rowDir = isRTL ? 'row-reverse' : 'row';
 
-  const onSwipeComplete = (direction: 'right' | 'left') => {
-    position.setValue({ x: 0, y: 0 });
-    const len = appsLengthRef.current;
-    if (len > 1) {
-      setCurrentIndex((prev) =>
-        direction === 'left' ? (prev + 1) % len : (prev - 1 + len) % len
-      );
+  const scrollToPage = (idx: number) => {
+    const clamped = Math.max(0, Math.min(total - 1, idx));
+    setCurrentIndex(clamped);
+    pagerRef.current?.scrollTo({ x: clamped * containerWidth, animated: true });
+  };
+
+  const handleScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const offsetX = e.nativeEvent.contentOffset.x;
+    if (containerWidth <= 0) return;
+    const page = Math.round(offsetX / containerWidth);
+    if (page >= 0 && page < total && page !== currentIndex) {
+      setCurrentIndex(page);
     }
   };
 
-  const resetPosition = () => {
-    Animated.spring(position, {
-      toValue: { x: 0, y: 0 },
-      friction: 6,
-      tension: 45,
-      useNativeDriver: false,
-    }).start(() => setParentScrollEnabled?.(true));
-  };
-
-  const forceSwipe = (direction: 'right' | 'left') => {
-    const x = direction === 'right' ? SCREEN_WIDTH + 60 : -SCREEN_WIDTH - 60;
-    Animated.timing(position, {
-      toValue: { x, y: 10 },
-      duration: 180,
-      useNativeDriver: false,
-    }).start(() => {
-      setParentScrollEnabled?.(true);
-      onSwipeComplete(direction);
-    });
-  };
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponder: (_, g) => {
-        const horiz = Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy);
-        if (horiz) setParentScrollEnabled?.(false);
-        return horiz;
-      },
-      onMoveShouldSetPanResponderCapture: (_, g) => {
-        const horiz = Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2;
-        if (horiz) setParentScrollEnabled?.(false);
-        return horiz;
-      },
-      onPanResponderGrant: () => setParentScrollEnabled?.(false),
-      onPanResponderMove: (_, g) => position.setValue({ x: g.dx, y: g.dy * 0.06 }),
-      onPanResponderRelease: (_, g) => {
-        if (g.dx > SWIPE_THRESHOLD) forceSwipe('right');
-        else if (g.dx < -SWIPE_THRESHOLD) forceSwipe('left');
-        else resetPosition();
-      },
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderTerminate: () => {
-        setParentScrollEnabled?.(true);
-        resetPosition();
-      },
-    })
-  ).current;
-
-  const rotate = position.x.interpolate({
-    inputRange: [-SCREEN_WIDTH * 1.5, 0, SCREEN_WIDTH * 1.5],
-    outputRange: ['-12deg', '0deg', '12deg'],
-  });
-
-  const frontCardAnimStyle: any = {
-    transform: [{ translateX: position.x }, { translateY: position.y }, { rotate }],
-  };
-
-  const total = apps.length;
-  const safeIdx = total > 0 ? currentIndex % total : 0;
-  const maxStack = Math.min(total, 3);
-  const rowDir = isRTL ? 'row-reverse' : 'row';
-
-  const renderCardBody = (app: PerAppTargetSummary, isFront: boolean) => {
-    const brand = getBrandPalette(app.appKey, isDarkMode);
-    const progressColor = app.achieved ? '#16a34a' : brand.accent;
-    const widthPct = app.pct > 0 ? Math.min(100, Math.max(2, app.pct)) : 0;
-
-    return (
-      <View style={styles.targetCardInner}>
-        {/* Header: Authentic Platform Logo + Monthly Target Title + Clean Counter */}
-        <View style={[styles.targetCardHeader, { flexDirection: rowDir }]}>
-          <View style={[styles.targetTitleGroup, { flexDirection: rowDir }]}>
-            <View style={[deckStyles.logoFrame, { borderColor: brand.surfaceBorder }]}>
-              <Image source={brand.logo} style={deckStyles.logoImg} resizeMode="cover" />
-            </View>
-            <Text style={[styles.targetCardTitle, { color: colors.textPrimary }]}>
-              {t.monthlyTarget || 'الهدف الشهري'}
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            onPress={() => isFront && forceSwipe('left')}
-            activeOpacity={0.75}
-            style={[
-              deckStyles.goalPill,
-              { backgroundColor: brand.surface, borderColor: brand.surfaceBorder },
-            ]}
-          >
-            <Text style={[deckStyles.goalText, { color: progressColor }]}>
-              {app.target} {t.ordersUnit || 'طلب'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Balanced Two-Column Metrics Surface Tinted with Platform Brand Color */}
-        <View
-          style={[
-            styles.targetMetricsSurface,
-            { backgroundColor: brand.surface, borderColor: brand.surfaceBorder, flexDirection: rowDir },
-          ]}
-        >
-          <View style={styles.targetMetricBox}>
-            <Text style={[styles.targetMetricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-              {t.completedOrders || 'المنجز'}
-            </Text>
-            <View style={[styles.targetMetricValRow, { flexDirection: rowDir }]}>
-              <Text style={[styles.targetHeroCount, { color: colors.textPrimary }]}>
-                {app.approvedOrders}
-              </Text>
-              <Text style={[styles.targetHeroOf, { color: colors.textSecondary }]}>
-                {t.ordersUnit || 'طلب'}
-              </Text>
-            </View>
-          </View>
-
-          <View style={[styles.targetMetricDivider, { backgroundColor: brand.surfaceBorder }]} />
-
-          <View style={styles.targetMetricBox}>
-            <Text style={[styles.targetMetricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-              {app.achieved ? (t.statusLabel || 'الحالة') : (t.remainingLabel || 'المتبقي')}
-            </Text>
-            {app.achieved ? (
-              <View style={[styles.targetMetricValRow, { flexDirection: rowDir }]}>
-                <Ionicons name="checkmark-circle" size={18} color="#16a34a" />
-                <Text style={[styles.targetAchievedMini, { color: '#16a34a' }]} numberOfLines={1}>
-                  {t.achievedShort || 'تم التحقيق'}
-                </Text>
-              </View>
-            ) : (
-              <View style={[styles.targetMetricValRow, { flexDirection: rowDir }]}>
-                <Text style={[styles.targetHeroCount, { color: progressColor }]}>
-                  {app.remaining}
-                </Text>
-                <Text style={[styles.targetHeroOf, { color: colors.textSecondary }]}>
-                  {t.ordersUnit || 'طلب'}
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-
-        {/* Progress Bar */}
-        <View style={[styles.targetProgressRow, { flexDirection: rowDir }]}>
-          <View style={[styles.progressBarTrack, { backgroundColor: brand.track }]}>
-            <View
-              style={[
-                styles.progressBarFill,
-                {
-                  width: `${widthPct}%`,
-                  backgroundColor: progressColor,
-                  alignSelf: isRTL ? 'flex-end' : 'flex-start',
-                },
-              ]}
-            />
-          </View>
-          <Text style={[styles.targetEndPct, { color: progressColor }]} numberOfLines={1}>
-            {app.pct}%
-          </Text>
-        </View>
-      </View>
-    );
-  };
-
-  const deckItems = [];
-  for (let i = 0; i < maxStack; i++) {
-    const idx = (safeIdx + i) % total;
-    deckItems.push({ app: apps[idx], depth: i, isFront: i === 0 });
-  }
-
   return (
-    <View style={deckStyles.outerWrap}>
-      <View style={[deckStyles.deckWrap, { paddingBottom: (maxStack - 1) * 10 }]}>
-        {deckItems.reverse().map((item) => {
-          const brand = getBrandPalette(item.app.appKey, isDarkMode);
-          if (item.isFront) {
-            return (
-              <Animated.View
-                key={`front-${item.app.appKey}`}
-                {...panResponder.panHandlers}
+    <View
+      style={deckStyles.outerWrap}
+      onLayout={(e) => {
+        const w = Math.round(e.nativeEvent.layout.width);
+        if (w > 0 && Math.abs(w - containerWidth) > 2) {
+          setContainerWidth(w);
+        }
+      }}
+    >
+      <ScrollView
+        ref={pagerRef}
+        horizontal
+        pagingEnabled
+        nestedScrollEnabled
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="fast"
+        bounces={false}
+        scrollEventThrottle={16}
+        onMomentumScrollEnd={handleScrollEnd}
+        onScrollEndDrag={handleScrollEnd}
+        style={{ width: containerWidth }}
+      >
+        {apps.map((app, idx) => {
+          const brand = getBrandPalette(app.appKey, isDarkMode);
+          const progressColor = app.achieved ? '#16a34a' : brand.accent;
+          const widthPct = app.pct > 0 ? Math.min(100, Math.max(2, app.pct)) : 0;
+
+          return (
+            <View key={app.appKey} style={{ width: containerWidth, paddingHorizontal: 1 }}>
+              <View
                 style={[
-                  deckStyles.frontCard,
-                  frontCardAnimStyle,
+                  deckStyles.card,
                   { backgroundColor: colors.card, borderColor: brand.cardBorder },
                 ]}
               >
-                {renderCardBody(item.app, true)}
-              </Animated.View>
-            );
-          }
-          const scale = 1 - item.depth * 0.04;
-          const translateY = item.depth * 10;
-          const opacity = Math.max(0.55, 1 - item.depth * 0.22);
-          return (
-            <View
-              key={`back-${item.app.appKey}-${item.depth}`}
-              pointerEvents="none"
-              style={[
-                deckStyles.backCard,
-                {
-                  backgroundColor: colors.card,
-                  borderColor: colors.border,
-                  opacity,
-                  zIndex: 10 - item.depth,
-                  transform: [{ translateY }, { scale }],
-                },
-              ]}
-            >
-              {renderCardBody(item.app, false)}
+                <View style={styles.targetCardInner}>
+                  {/* Header: Platform Logo + Monthly Target Title + Target Goal Pill */}
+                  <View style={[styles.targetCardHeader, { flexDirection: rowDir }]}>
+                    <View style={[styles.targetTitleGroup, { flexDirection: rowDir }]}>
+                      <View style={[deckStyles.logoFrame, { borderColor: brand.surfaceBorder }]}>
+                        <Image source={brand.logo} style={deckStyles.logoImg} resizeMode="cover" />
+                      </View>
+                      <Text style={[styles.targetCardTitle, { color: colors.textPrimary }]}>
+                        {t.monthlyTarget || 'الهدف الشهري'}
+                      </Text>
+                    </View>
+
+                    <TouchableOpacity
+                      onPress={() => scrollToPage((idx + 1) % total)}
+                      activeOpacity={0.75}
+                      style={[
+                        deckStyles.goalPill,
+                        { backgroundColor: brand.surface, borderColor: brand.surfaceBorder },
+                      ]}
+                    >
+                      <Text style={[deckStyles.goalText, { color: progressColor }]}>
+                        {app.target} {t.ordersUnit || 'طلب'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Balanced Two-Column Metrics Surface */}
+                  <View
+                    style={[
+                      styles.targetMetricsSurface,
+                      {
+                        backgroundColor: brand.surface,
+                        borderColor: brand.surfaceBorder,
+                        flexDirection: rowDir,
+                      },
+                    ]}
+                  >
+                    <View style={styles.targetMetricBox}>
+                      <Text style={[styles.targetMetricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {t.completedOrders || 'المنجز'}
+                      </Text>
+                      <View style={[styles.targetMetricValRow, { flexDirection: rowDir }]}>
+                        <Text style={[styles.targetHeroCount, { color: colors.textPrimary }]}>
+                          {app.approvedOrders}
+                        </Text>
+                        <Text style={[styles.targetHeroOf, { color: colors.textSecondary }]}>
+                          {t.ordersUnit || 'طلب'}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <View style={[styles.targetMetricDivider, { backgroundColor: brand.surfaceBorder }]} />
+
+                    <View style={styles.targetMetricBox}>
+                      <Text style={[styles.targetMetricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {app.achieved ? (t.statusLabel || 'الحالة') : (t.remainingLabel || 'المتبقي')}
+                      </Text>
+                      {app.achieved ? (
+                        <View style={[styles.targetMetricValRow, { flexDirection: rowDir }]}>
+                          <Ionicons name="checkmark-circle" size={18} color="#16a34a" />
+                          <Text style={[styles.targetAchievedMini, { color: '#16a34a' }]} numberOfLines={1}>
+                            {t.achievedShort || 'تم التحقيق'}
+                          </Text>
+                        </View>
+                      ) : (
+                        <View style={[styles.targetMetricValRow, { flexDirection: rowDir }]}>
+                          <Text style={[styles.targetHeroCount, { color: progressColor }]}>
+                            {app.remaining}
+                          </Text>
+                          <Text style={[styles.targetHeroOf, { color: colors.textSecondary }]}>
+                            {t.ordersUnit || 'طلب'}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                  </View>
+
+                  {/* Progress Bar */}
+                  <View style={[styles.targetProgressRow, { flexDirection: rowDir }]}>
+                    <View style={[styles.progressBarTrack, { backgroundColor: brand.track }]}>
+                      <View
+                        style={[
+                          styles.progressBarFill,
+                          {
+                            width: `${widthPct}%`,
+                            backgroundColor: progressColor,
+                            alignSelf: isRTL ? 'flex-end' : 'flex-start',
+                          },
+                        ]}
+                      />
+                    </View>
+                    <Text style={[styles.targetEndPct, { color: progressColor }]} numberOfLines={1}>
+                      {app.pct}%
+                    </Text>
+                  </View>
+                </View>
+              </View>
             </View>
           );
         })}
-      </View>
+      </ScrollView>
 
-      {/* Clean Minimal Pagination Dots (Zero ugly text labels!) */}
-      <View style={[deckStyles.dotsRow, { flexDirection: rowDir }]}>
+      {/* Clean Minimal Pagination Dots */}
+      <View style={deckStyles.dotsRow}>
         {apps.map((a, idx) => {
           const active = idx === safeIdx;
           const brand = getBrandPalette(a.appKey, isDarkMode);
           return (
             <TouchableOpacity
               key={a.appKey}
-              onPress={() => setCurrentIndex(idx)}
+              onPress={() => scrollToPage(idx)}
               activeOpacity={0.75}
               hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
               style={[
@@ -342,28 +272,15 @@ const deckStyles = StyleSheet.create({
   outerWrap: {
     marginBottom: 14,
   },
-  deckWrap: {
-    position: 'relative',
-  },
-  frontCard: {
+  card: {
     borderRadius: 20,
     borderWidth: 1.2,
     padding: 16,
-    zIndex: 20,
     shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    elevation: 3,
-  },
-  backCard: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 16,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
   logoFrame: {
     width: 36,
@@ -387,6 +304,7 @@ const deckStyles = StyleSheet.create({
     fontWeight: '800',
   },
   dotsRow: {
+    flexDirection: 'row',
     marginTop: 10,
     justifyContent: 'center',
     alignItems: 'center',
