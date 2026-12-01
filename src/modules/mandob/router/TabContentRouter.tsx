@@ -418,7 +418,7 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
           {currentTab === 'history' && (
             <ModuleErrorBoundary moduleName="سجل الشفتات" colors={colors} onReset={() => { if (employee?.id) fetchHistory(employee.id); }}>
               <HistoryScreen
-                historySessions={historySessions} loading={loadingHistory}
+                historySessions={historySessions} employee={employee} loading={loadingHistory}
                 selectedSession={selectedHistorySession} onSelectSession={setSelectedHistorySession}
                 selectedMonthKey={selectedHistoryMonthKey}
                 onSelectMonthKey={(key, label) => { setSelectedHistoryMonthKey(key); setSelectedHistoryMonthLabel(label); }}

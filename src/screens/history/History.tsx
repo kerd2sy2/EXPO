@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { View, LayoutAnimation, Platform, UIManager } from 'react-native';
-import { WorkSession, PreviewPhotoData, ThemeColors, Language } from '../../types/delegate';
+import { WorkSession, PreviewPhotoData, ThemeColors, Language, EmployeeProfile } from '../../types/delegate';
 import { ShiftDetailsModal } from '../../components/modals/common/shift-details/ShiftDetails';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { buildMonthGroups, getCurrentMonthInfo } from './historyHelpers';
@@ -20,6 +20,7 @@ if (
 
 interface HistoryScreenProps {
   historySessions: WorkSession[];
+  employee?: EmployeeProfile | null;
   loading?: boolean;
   selectedSession?: WorkSession | null;
   onSelectSession?: (session: WorkSession | null) => void;
@@ -38,6 +39,7 @@ interface HistoryScreenProps {
 
 export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   historySessions,
+  employee,
   selectedSession,
   onSelectSession,
   selectedMonthKey: controlledMonthKey,
@@ -87,6 +89,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
           <HistoryMonthShiftsView
             monthGroup={activeMonthGroup}
             allHistorySessions={historySessions}
+            employee={employee}
             colors={colors}
             isDarkMode={isDarkMode}
             isRTL={isRTL}

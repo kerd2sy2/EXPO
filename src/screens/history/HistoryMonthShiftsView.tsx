@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { WorkSession, ThemeColors, Language } from '../../types/delegate';
+import { WorkSession, ThemeColors, Language, EmployeeProfile } from '../../types/delegate';
 import { formatBikePlateForDisplay } from '../../utils/plateUtils';
+import { normalizeAppKey, parseAssignedApps } from '../../utils/assignedAppsHelper';
 import {
   buildMonthHistoryTimeline,
   MONDAY_DAY_OFF_TARGET,
@@ -11,6 +12,11 @@ import { apiRequest } from '../../services/api/apiClientCore';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { MonthGroup } from './historyHelpers';
 import { historyStyles as styles } from './historyStyles';
+import {
+  resolveShiftApps,
+  ShiftHeaderAppBadge,
+  ShiftMultiAppOrdersRow,
+} from './ShiftAppBadges';
 
 interface AttendanceRecord {
   date: string;
@@ -76,6 +82,7 @@ const COPY: Record<
 interface HistoryMonthShiftsViewProps {
   monthGroup: MonthGroup;
   allHistorySessions?: WorkSession[];
+  employee?: EmployeeProfile | null;
   colors: ThemeColors;
   isDarkMode: boolean;
   isRTL: boolean;
@@ -89,6 +96,7 @@ interface HistoryMonthShiftsViewProps {
 export const HistoryMonthShiftsView: React.FC<HistoryMonthShiftsViewProps> = ({
   monthGroup,
   allHistorySessions,
+  employee,
   colors,
   isDarkMode,
   isRTL,
@@ -99,6 +107,10 @@ export const HistoryMonthShiftsView: React.FC<HistoryMonthShiftsViewProps> = ({
   onSelectSession,
 }) => {
   const c = COPY[lang] || COPY.ar;
+  const primaryAppKey = useMemo(() => {
+    const assigned = parseAssignedApps(employee);
+    return assigned[0]?.app_type || normalizeAppKey(employee?.application_type);
+  }, [employee?.assigned_apps, employee?.application_type, employee?.application_id]);
   const iconInk = isDarkMode ? '#f5f5f5' : '#212121';
   const metricBg = isDarkMode ? 'rgba(255, 255, 255, 0.04)' : '#f8f9fa';
   const rowDir = isRTL ? 'row-reverse' : 'row';
@@ -265,6 +277,7 @@ export const HistoryMonthShiftsView: React.FC<HistoryMonthShiftsViewProps> = ({
             const distance =
               session.distance ||
               (session.end_km && session.start_km ? session.end_km - session.start_km : 0);
+            const shiftApps = resolveShiftApps(session, primaryAppKey, lang);
 
             return (
               <ModuleErrorBoundary key={session.id} moduleName="بطاقة شفت" colors={colors}>
@@ -295,8 +308,20 @@ export const HistoryMonthShiftsView: React.FC<HistoryMonthShiftsViewProps> = ({
                       </View>
                     </View>
 
-                    <View style={[local.statusDot, { backgroundColor: dotColor }]} />
+                    <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 6 }}>
+                      <ShiftHeaderAppBadge apps={shiftApps} isDarkMode={isDarkMode} isRTL={isRTL} />
+                      <View style={[local.statusDot, { backgroundColor: dotColor }]} />
+                    </View>
                   </View>
+
+                  <ShiftMultiAppOrdersRow
+                    apps={shiftApps}
+                    totalOrders={session.orders_count || 0}
+                    colors={colors}
+                    isDarkMode={isDarkMode}
+                    isRTL={isRTL}
+                    lang={lang}
+                  />
 
                   {renderMetricsStrip(session.orders_count || 0, distance, session.fuel_cost || 0)}
 
