@@ -36,6 +36,7 @@ import {
   SessionEditIdentifierPicker,
   SupervisorIdentOption,
 } from './SessionEditIdentifierPicker';
+import { SupervisorSessionEditSkeleton } from './SupervisorSessionEditSkeleton';
 import { supervisorSessionEditStyles as styles } from './supervisorSessionEditStyles';
 
 const KEETA_LOGO = require('../../../../assets/images/platforms/keeta.png');
@@ -137,6 +138,7 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
   const [datePickerTarget, setDatePickerTarget] = useState<'START' | 'END' | null>(null);
   const [pickerAppKey, setPickerAppKey] = useState<MultiAppKey | null>(null);
   const [identifiers, setIdentifiers] = useState<SupervisorIdentOption[]>([]);
+  const [loadingPage, setLoadingPage] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
@@ -156,16 +158,29 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
 
   useEffect(() => {
     let active = true;
-    apiRequest('/target/identifiers')
-      .then((res: any) => {
-        const list = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
-        if (active) setIdentifiers(list);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+    (async () => {
+      try {
+        const res: any = await apiRequest('/target/identifiers');
+        const list: SupervisorIdentOption[] = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
+        if (!active) return;
+        setIdentifiers(list);
+        const urls = initialRows
+          .map((r) => {
+            const clean = (r.appId || '').trim().toLowerCase();
+            const found = list.find((it) => (it.code || '').trim().toLowerCase() === clean || (it.name || '').trim().toLowerCase() === clean);
+            return formatImageUrl(found?.image_url);
+          })
+          .filter((u): u is string => Boolean(u));
+        if (urls.length > 0) {
+          await Promise.race([Promise.all(urls.map((u) => Image.prefetch(u).catch(() => false))), new Promise((r) => setTimeout(r, 900))]);
+        }
+      } catch {
+      } finally {
+        if (active) setLoadingPage(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [initialRows]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -263,6 +278,10 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
     );
   }
 
+  if (loadingPage) {
+    return <SupervisorSessionEditSkeleton rowCount={appRows.length} colors={colors} isDarkMode={isDarkMode} isRTL={isRTL} />;
+  }
+
   return (
     <View style={[styles.page, { backgroundColor: 'transparent' }]}>
       <ScrollView
@@ -347,22 +366,11 @@ export const SupervisorSessionEditPage: React.FC<SupervisorSessionEditPageProps>
                 <View style={[styles.ordersInputRow, { flexDirection: rowDir, backgroundColor: colors.card, borderColor: colors.inputBorder }]}>
                   <Text style={[styles.ordersInputLbl, { color: colors.textSecondary }]}>عدد الطلبات</Text>
                   <TextInput
-                    style={[
-                      styles.ordersInput,
-                      {
-                        color: colors.textPrimary,
-                        backgroundColor: isDarkMode ? 'rgba(255,255,255,0.06)' : '#f1f5f9',
-                      },
-                    ]}
-                    keyboardType="numeric"
-                    placeholder="0"
-                    placeholderTextColor="#94a3b8"
-                    value={row.orders}
+                    style={[styles.ordersInput, { color: colors.textPrimary, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.06)' : '#f1f5f9' }]}
+                    keyboardType="numeric" placeholder="0" placeholderTextColor="#94a3b8" value={row.orders}
                     onChangeText={(v) => {
                       const clean = toEnglishDigits(v).replace(/[^0-9]/g, '');
-                      setAppRows((prev) =>
-                        prev.map((r) => (r.appKey === row.appKey ? { ...r, orders: clean } : r))
-                      );
+                      setAppRows((prev) => prev.map((r) => (r.appKey === row.appKey ? { ...r, orders: clean } : r)));
                     }}
                   />
                 </View>
