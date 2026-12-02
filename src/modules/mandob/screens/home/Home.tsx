@@ -1,5 +1,5 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
+import { View, Text, TouchableOpacity, AppState } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { EmployeeProfile, WorkSession, TabType, ThemeColors, Language } from '../../../../types/delegate';
 import { DelegateViolation } from '../../../../services/api';
@@ -16,6 +16,9 @@ import { SalaryDetailsSheet } from './SalaryDetailsSheet';
 import { COMPLAINTS_COPY } from '../complaints/complaintTypes';
 import { ADVANCES_COPY, EmployeeAdvanceItem } from '../advances/advanceTypes';
 import { PerAppTargetSummary } from '../../../../utils/assignedAppsHelper';
+import { rewardsApi, ScratchRewardItem } from '../../../../services/api/rewardsApi';
+import { HomeRewardBanner } from '../../components/rewards/HomeRewardBanner';
+import { ScratchRewardSheet } from '../../components/rewards/ScratchRewardSheet';
 
 interface HomeScreenProps {
   employee: EmployeeProfile;
@@ -109,6 +112,36 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
   const activeBike = (activeSession?.motorcycle_number || employee?.motorcycle_number || '').trim();
   const [showWorkingDaysSheet, setShowWorkingDaysSheet] = useState(false);
   const [showSalarySheet, setShowSalarySheet] = useState(false);
+  const [activeRewards, setActiveRewards] = useState<ScratchRewardItem[]>([]);
+  const [openReward, setOpenReward] = useState<ScratchRewardItem | null>(null);
+  const autoOpenedRewardIdRef = useRef<string | null>(null);
+
+  const loadMyRewards = useCallback(async () => {
+    if (!employee?.id) return;
+    const list = await rewardsApi.getMyActiveRewards();
+    setActiveRewards(list);
+    const firstPending = list.find((r) => r.status === 'PENDING');
+    if (firstPending && autoOpenedRewardIdRef.current !== firstPending.id) {
+      autoOpenedRewardIdRef.current = firstPending.id;
+      setOpenReward(firstPending);
+    }
+  }, [employee?.id]);
+
+  useEffect(() => {
+    void loadMyRewards();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void loadMyRewards();
+    });
+    return () => sub.remove();
+  }, [loadMyRewards]);
+
+  const handleRewardScratched = useCallback(async (reward: ScratchRewardItem) => {
+    setActiveRewards((prev) =>
+      prev.map((r) => (r.id === reward.id ? { ...r, status: 'SCRATCHED' } : r))
+    );
+    setOpenReward((prev) => (prev && prev.id === reward.id ? { ...prev, status: 'SCRATCHED' } : prev));
+    await rewardsApi.scratchReward(reward.id).catch(() => {});
+  }, []);
 
   // Preload oil status silently in background — NEVER block the entire Home screen waiting on it!
   useEffect(() => {
@@ -130,6 +163,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
 
   return (
     <View style={styles.tabContainer}>
+      {/* 0. Instant Scratch Reward Banner (disappears automatically once supervisor confirms payout) */}
+      {activeRewards.length > 0 && (
+        <ModuleErrorBoundary moduleName="كرت المكافأة الفورية" colors={colors}>
+          {activeRewards.map((reward) => (
+            <HomeRewardBanner
+              key={reward.id}
+              reward={reward}
+              colors={colors}
+              isDarkMode={isDarkMode}
+              isRTL={isRTL}
+              lang={lang}
+              onPress={() => setOpenReward(reward)}
+            />
+          ))}
+        </ModuleErrorBoundary>
+      )}
+
       {/* 1. Monthly Target (Single-app renders inside unifiedSummaryCard; Multi-app renders standalone swipe deck) */}
       <HomeTargetAndCelebration
         totalApprovedOrdersCount={totalApprovedOrdersCount}
@@ -390,6 +440,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
         isDarkMode={isDarkMode}
         isRTL={isRTL}
         lang={lang}
+      />
+      <ScratchRewardSheet
+        visible={Boolean(openReward)}
+        reward={openReward}
+        employeeName={employee?.name || ''}
+        colors={colors}
+        isDarkMode={isDarkMode}
+        isRTL={isRTL}
+        lang={lang}
+        onScratched={handleRewardScratched}
+        onClose={() => {
+          setOpenReward(null);
+          void loadMyRewards();
+        }}
       />
     </View>
   );
