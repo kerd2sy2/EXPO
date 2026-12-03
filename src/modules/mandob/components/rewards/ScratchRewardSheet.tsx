@@ -149,7 +149,7 @@ export const ScratchRewardSheet: React.FC<ScratchRewardSheetProps> = ({
                   <Image
                     source={banknoteSource}
                     style={s.banknoteImg}
-                    resizeMode="contain"
+                    resizeMode="cover"
                   />
                 </View>
               ) : (
@@ -293,8 +293,10 @@ const s = StyleSheet.create({
   },
   banknoteImg: {
     width: '100%',
-    height: '100%',
+    aspectRatio: 2.22,
+    maxHeight: 172,
     borderRadius: 12,
+    overflow: 'hidden',
   },
   amountRow: {
     flexDirection: 'row',
