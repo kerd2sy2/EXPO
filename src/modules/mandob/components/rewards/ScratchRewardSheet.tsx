@@ -10,6 +10,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import LottieView from 'lottie-react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Language, ThemeColors } from '../../../../types/delegate';
 import { ScratchRewardItem } from '../../../../services/api/rewardsApi';
 import { getRewardCopy, formatRewardAmount } from './rewardCopy';
@@ -111,14 +112,20 @@ export const ScratchRewardSheet: React.FC<ScratchRewardSheetProps> = ({
             {revealed ? copy.sheetTitleRevealed : copy.sheetTitlePending}
           </Text>
 
-          {/* Clean Hero Scratch Card */}
+          {/* Hero Scratch Card — completely frameless once banknote is revealed */}
           <View
             style={[
               s.cardOuter,
-              {
-                borderColor: revealed ? '#e15200' : isDarkMode ? '#3f3f46' : '#e5e7eb',
-                backgroundColor: isDarkMode ? '#1c1917' : '#fff7ed',
-              },
+              revealed && banknoteSource
+                ? {
+                    borderWidth: 0,
+                    backgroundColor: 'transparent',
+                    overflow: 'visible',
+                  }
+                : {
+                    borderColor: revealed ? '#e15200' : isDarkMode ? '#3f3f46' : '#e5e7eb',
+                    backgroundColor: isDarkMode ? '#1c1917' : '#fff7ed',
+                  },
             ]}
           >
             {/* Celebration Confetti Lottie inside the Card */}
@@ -172,17 +179,53 @@ export const ScratchRewardSheet: React.FC<ScratchRewardSheetProps> = ({
             />
           </View>
 
-          {/* Single Clean Instruction Line */}
-          <Text
+          {/* Polished Instruction Pill / Hint */}
+          {revealed ? (
+            <View
+              style={[
+                s.supervisorPill,
+                {
+                  flexDirection: isRTL ? 'row-reverse' : 'row',
+                  backgroundColor: isDarkMode
+                    ? 'rgba(16, 185, 129, 0.14)'
+                    : 'rgba(16, 185, 129, 0.10)',
+                  borderColor: isDarkMode
+                    ? 'rgba(52, 211, 153, 0.30)'
+                    : 'rgba(16, 185, 129, 0.28)',
+                },
+              ]}
+            >
+              <Ionicons
+                name="checkmark-circle"
+                size={18}
+                color={isDarkMode ? '#34d399' : '#059669'}
+              />
+              <Text
+                style={[
+                  s.supervisorPillText,
+                  { color: isDarkMode ? '#6ee7b7' : '#047857' },
+                ]}
+              >
+                {copy.showToSupervisor}
+              </Text>
+            </View>
+          ) : (
+            <Text style={[s.footerHint, { color: colors.textSecondary }]}>
+              {copy.scratchHint}
+            </Text>
+          )}
+
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={onClose}
             style={[
-              s.footerHint,
-              { color: revealed ? (isDarkMode ? '#6ee7b7' : '#059669') : colors.textSecondary },
+              s.doneBtn,
+              {
+                experimental_backgroundImage:
+                  'linear-gradient(90deg, #ff8d4c 0%, #e15200 100%)',
+              } as any,
             ]}
           >
-            {revealed ? copy.showToSupervisor : copy.scratchHint}
-          </Text>
-
-          <TouchableOpacity activeOpacity={0.85} onPress={onClose} style={s.doneBtn}>
             <Text style={s.doneBtnText}>{copy.closeBtn}</Text>
           </TouchableOpacity>
         </View>
@@ -238,8 +281,8 @@ const s = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
     gap: 6,
   },
   banknoteWrap: {
@@ -276,17 +319,32 @@ const s = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
+  supervisorPill: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  supervisorPillText: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
   footerHint: {
     fontSize: 13,
     fontWeight: '800',
     textAlign: 'center',
   },
   doneBtn: {
-    height: 50,
+    height: 52,
     borderRadius: 16,
     backgroundColor: '#e15200',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   doneBtnText: {
     color: '#ffffff',
