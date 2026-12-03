@@ -31,6 +31,36 @@ export function clearApiGetCache() {
   inFlightGets.clear();
 }
 
+const xhrFetchFallback = (
+  url: string,
+  method: string,
+  headers: Record<string, string>,
+  body: any,
+  timeoutMs: number
+): Promise<{ ok: boolean; status: number; text: () => Promise<string> }> =>
+  new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    xhr.timeout = timeoutMs;
+    Object.entries(headers).forEach(([k, v]) => {
+      if (v !== undefined && v !== null) {
+        xhr.setRequestHeader(k, String(v));
+      }
+    });
+    xhr.onload = () => {
+      const responseText = typeof xhr.responseText === 'string' ? xhr.responseText : '';
+      resolve({
+        ok: xhr.status >= 200 && xhr.status < 300,
+        status: xhr.status,
+        text: async () => responseText,
+      });
+    };
+    xhr.onerror = () => reject(new Error('Network request failed (XHR)'));
+    xhr.ontimeout = () => reject(new Error('Request timeout (XHR)'));
+    xhr.onabort = () => reject(new Error('Request aborted (XHR)'));
+    xhr.send(typeof body === 'string' || body instanceof FormData ? body : body ? JSON.stringify(body) : null);
+  });
+
 const fetchWithTimeout = async (url: string, init: RequestInit, timeoutMs: number): Promise<Response> => {
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -139,7 +169,8 @@ export async function apiRequest<T = any>(
 ): Promise<T> {
   const method = (options.method || 'GET').toUpperCase();
   const defaultRetries = method === 'GET' ? 2 : 0;
-  const { timeoutMs = 15000, retries = defaultRetries, ...fetchOptions } = options;
+  const defaultTimeout = __DEV__ ? 30000 : 20000;
+  const { timeoutMs = defaultTimeout, retries = defaultRetries, ...fetchOptions } = options;
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
   const branchForKey =
@@ -190,17 +221,34 @@ export async function apiRequest<T = any>(
         if (cleanBranch) headers['X-Branch-ID'] = cleanBranch;
       }
 
+      const startedAt = Date.now();
       const controller = new AbortController();
       const timeoutId = setTimeout(() => {
         controller.abort();
       }, timeoutMs);
 
       try {
-        let response = await fetch(url, {
-          ...fetchOptions,
-          headers,
-          signal: fetchOptions.signal || controller.signal,
-        });
+        let response: { ok: boolean; status: number; text: () => Promise<string> };
+        try {
+          response = await fetch(url, {
+            ...fetchOptions,
+            headers,
+            signal: fetchOptions.signal || controller.signal,
+          });
+        } catch (fetchErr: any) {
+          const msg = String(fetchErr?.message || '').toLowerCase();
+          const elapsed = Date.now() - startedAt;
+          // Expo SDK 58 ExpoFetchModule on Android can spuriously cancel requests before timeout
+          if (
+            !fetchOptions.signal?.aborted &&
+            elapsed < timeoutMs - 500 &&
+            (msg.includes('canceled') || msg.includes('cancelled') || msg.includes('fetch failed'))
+          ) {
+            response = await xhrFetchFallback(url, method, headers, fetchOptions.body, timeoutMs);
+          } else {
+            throw fetchErr;
+          }
+        }
 
         const isAuthEndpoint =
           endpoint.includes('/login') ||

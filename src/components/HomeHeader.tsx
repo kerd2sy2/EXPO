@@ -147,7 +147,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
               {needsLocalizedName ? addNamePrompt : displayName}
             </Text>
             {Boolean(employee?.is_verified) && !needsLocalizedName && (
-              <VerifiedBadgeLottie size={22} />
+              <VerifiedBadgeLottie size={34} />
             )}
           </View>
 
