@@ -1,4 +1,5 @@
 import { apiRequest } from '../api';
+import { clearApiGetCache } from './apiClientCore';
 
 export interface ScratchRewardItem {
   id: string;
@@ -13,11 +14,15 @@ export interface ScratchRewardItem {
 }
 
 export const rewardsApi = {
-  async getMyActiveRewards(): Promise<ScratchRewardItem[]> {
+  async getMyActiveRewards(forceRefresh = false): Promise<ScratchRewardItem[]> {
     try {
-      const resp = await apiRequest<{ data?: ScratchRewardItem[] }>('/rewards/me', {
-        timeoutMs: 8000,
-      });
+      if (forceRefresh) {
+        clearApiGetCache();
+      }
+      const resp = await apiRequest<{ data?: ScratchRewardItem[] }>(
+        `/rewards/me?_t=${Date.now()}`,
+        { timeoutMs: 8000 }
+      );
       return Array.isArray(resp?.data) ? resp.data : [];
     } catch {
       return [];

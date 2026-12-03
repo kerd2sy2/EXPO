@@ -22,6 +22,7 @@ import { ScratchRewardSheet } from '../../components/rewards/ScratchRewardSheet'
 
 interface HomeScreenProps {
   employee: EmployeeProfile;
+  refreshing?: boolean;
   activeSession: WorkSession | null;
   isSessionSyncing?: boolean;
   isHomeLoading?: boolean;
@@ -52,6 +53,7 @@ interface HomeScreenProps {
 
 export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
   employee,
+  refreshing = false,
   activeSession,
   isSessionSyncing = false,
   isHomeLoading = false,
@@ -116,9 +118,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
   const [openReward, setOpenReward] = useState<ScratchRewardItem | null>(null);
   const autoOpenedRewardIdRef = useRef<string | null>(null);
 
-  const loadMyRewards = useCallback(async () => {
+  const loadMyRewards = useCallback(async (forceRefresh = false) => {
     if (!employee?.id) return;
-    const list = await rewardsApi.getMyActiveRewards();
+    const list = await rewardsApi.getMyActiveRewards(forceRefresh);
     setActiveRewards(list);
     const firstPending = list.find((r) => r.status === 'PENDING');
     if (firstPending && autoOpenedRewardIdRef.current !== firstPending.id) {
@@ -130,10 +132,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
   useEffect(() => {
     void loadMyRewards();
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void loadMyRewards();
+      if (state === 'active') void loadMyRewards(true);
     });
     return () => sub.remove();
   }, [loadMyRewards]);
+
+  useEffect(() => {
+    if (refreshing) {
+      void loadMyRewards(true);
+    }
+  }, [refreshing, loadMyRewards]);
 
   const handleRewardScratched = useCallback(async (reward: ScratchRewardItem) => {
     setActiveRewards((prev) =>

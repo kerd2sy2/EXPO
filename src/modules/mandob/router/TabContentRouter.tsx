@@ -316,6 +316,7 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
             <ModuleErrorBoundary moduleName="الرئيسية" colors={colors} onReset={onRefresh}>
               <HomeScreen
                 employee={employee}
+                refreshing={refreshing}
                 activeSession={activeSession}
                 isSessionSyncing={isSessionSyncing}
                 isHomeLoading={
