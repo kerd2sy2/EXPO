@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     top: 0,
     height: 3,
     backgroundColor: '#f97316',
-    shadowColor: '#f97316',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.95,
     shadowRadius: 10,

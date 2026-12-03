@@ -100,7 +100,7 @@ export const OtpStepBody: React.FC<OtpStepBodyProps> = ({
                       borderColor: isFocused ? '#ea580c' : digit ? '#10b981' : isDarkMode ? '#334155' : '#cbd5e1',
                       borderWidth: isFocused ? 2.5 : 2,
                       color: isDarkMode ? '#ffffff' : '#0f172a',
-                      shadowColor: isFocused ? '#ea580c' : '#000',
+                      shadowColor: '#000',
                       shadowOpacity: isFocused ? 0.3 : 0.05,
                       shadowRadius: 6,
                       elevation: isFocused ? 5 : 1,

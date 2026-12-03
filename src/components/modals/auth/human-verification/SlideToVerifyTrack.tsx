@@ -78,7 +78,7 @@ export const SlideToVerifyTrack: React.FC<SlideToVerifyTrackProps> = ({
         {
           transform: [{ translateX: slideAnim }],
           backgroundColor: verified ? '#10b981' : colors.primary,
-          shadowColor: verified ? '#10b981' : colors.primary,
+          shadowColor: '#000',
         },
       ]}
     >

@@ -92,3 +92,17 @@ export const REWARD_COPY: Record<Language, RewardCopySet> = {
 export function getRewardCopy(lang?: Language): RewardCopySet {
   return REWARD_COPY[lang || 'ar'] || REWARD_COPY.ar;
 }
+
+const DIGIT_MAPS: Record<Language, string[] | null> = {
+  ar: ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'],
+  ur: ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'],
+  bn: ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'],
+  en: null,
+};
+
+export function formatRewardAmount(amount: number, lang?: Language): string {
+  const base = Number(amount || 0).toLocaleString('en-US');
+  const map = DIGIT_MAPS[lang || 'ar'];
+  if (!map) return base;
+  return base.replace(/[0-9]/g, (d) => map[parseInt(d, 10)] || d);
+}

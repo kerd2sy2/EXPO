@@ -1,9 +1,11 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Language, ThemeColors } from '../../../../types/delegate';
 import { ScratchRewardItem } from '../../../../services/api/rewardsApi';
-import { getRewardCopy } from './rewardCopy';
+import { getRewardCopy, formatRewardAmount } from './rewardCopy';
+
+const RIYAL_SYMBOL = require('../../../../../assets/images/symbols/saudi_riyal.webp');
 
 interface HomeRewardBannerProps {
   reward: ScratchRewardItem;
@@ -73,10 +75,15 @@ export const HomeRewardBanner: React.FC<HomeRewardBannerProps> = ({
       </View>
 
       {isRevealed ? (
-        <View style={s.amountPill}>
+        <View style={[s.amountPill, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
           <Text style={s.amountPillText}>
-            {Number(reward.amount || 0).toLocaleString('en-US')} {copy.currency}
+            {formatRewardAmount(reward.amount, lang)}
           </Text>
+          <Image
+            source={RIYAL_SYMBOL}
+            style={[s.riyalSmall, { tintColor: '#ffffff' }]}
+            resizeMode="contain"
+          />
         </View>
       ) : (
         <Ionicons
@@ -119,6 +126,9 @@ const s = StyleSheet.create({
     fontWeight: '600',
   },
   amountPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: '#e15200',
     borderRadius: 99,
     paddingHorizontal: 10,
@@ -126,7 +136,11 @@ const s = StyleSheet.create({
   },
   amountPillText: {
     color: '#ffffff',
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: '900',
+  },
+  riyalSmall: {
+    width: 14,
+    height: 14,
   },
 });

@@ -37,7 +37,7 @@ export const operationVideoStyles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     gap: 6,
-    shadowColor: '#ea580c',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 3,

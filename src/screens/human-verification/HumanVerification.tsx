@@ -347,7 +347,7 @@ export const HumanVerificationScreen: React.FC<HumanVerificationScreenProps> = (
                         },
                       ],
                       backgroundColor: verified ? '#10b981' : colors.primary,
-                      shadowColor: verified ? '#10b981' : colors.primary,
+                      shadowColor: '#000',
                     },
                   ]}
                 >
