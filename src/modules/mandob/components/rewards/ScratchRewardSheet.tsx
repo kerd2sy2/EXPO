@@ -17,6 +17,14 @@ import { ScratchFoilCanvas } from './ScratchFoilCanvas';
 
 const RIYAL_SYMBOL = require('../../../../../assets/images/symbols/saudi_riyal.webp');
 const CONFETTI_LOTTIE = require('../../../../../assets/animations/lottie/celebration_confetti.lottie');
+const BANKNOTE_IMAGES: Record<number, any> = {
+  5: require('../../../../../assets/images/banknote/5.png'),
+  10: require('../../../../../assets/images/banknote/10.png'),
+  20: require('../../../../../assets/images/banknote/20.png'),
+  100: require('../../../../../assets/images/banknote/100.png'),
+  200: require('../../../../../assets/images/banknote/200.png'),
+  500: require('../../../../../assets/images/banknote/500.png'),
+};
 
 interface ScratchRewardSheetProps {
   visible: boolean;
@@ -71,6 +79,8 @@ export const ScratchRewardSheet: React.FC<ScratchRewardSheetProps> = ({
 
   if (!reward) return null;
 
+  const roundedAmount = Math.round(Number(reward.amount || 0));
+  const banknoteSource = BANKNOTE_IMAGES[roundedAmount] || null;
   const formattedAmount = formatRewardAmount(reward.amount, lang);
 
   return (
@@ -125,21 +135,28 @@ export const ScratchRewardSheet: React.FC<ScratchRewardSheetProps> = ({
               </View>
             )}
 
-            {/* Simple Revealed Prize Layer */}
+            {/* Revealed Prize Layer — Real Saudi Banknote */}
             <Animated.View style={[s.prizeLayer, { transform: [{ scale: prizeScale }] }]}>
-              <View style={[s.amountRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                <Text style={[s.amountValue, { color: isDarkMode ? '#ffffff' : '#111827' }]}>
-                  {formattedAmount}
-                </Text>
-                <Image
-                  source={RIYAL_SYMBOL}
-                  style={[s.riyalIcon, { tintColor: '#e15200' }]}
-                  resizeMode="contain"
-                />
-              </View>
-              <Text style={[s.empNameText, { color: colors.textPrimary }]} numberOfLines={1}>
-                {employeeName || reward.employee_name}
-              </Text>
+              {banknoteSource ? (
+                <View style={s.banknoteWrap}>
+                  <Image
+                    source={banknoteSource}
+                    style={s.banknoteImg}
+                    resizeMode="contain"
+                  />
+                </View>
+              ) : (
+                <View style={[s.amountRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                  <Text style={[s.amountValue, { color: isDarkMode ? '#ffffff' : '#111827' }]}>
+                    {formattedAmount}
+                  </Text>
+                  <Image
+                    source={RIYAL_SYMBOL}
+                    style={[s.riyalIcon, { tintColor: '#e15200' }]}
+                    resizeMode="contain"
+                  />
+                </View>
+              )}
               {!!reward.note && (
                 <Text style={[s.noteText, { color: colors.textSecondary }]} numberOfLines={1}>
                   {reward.note}
@@ -221,8 +238,20 @@ const s = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     gap: 6,
+  },
+  banknoteWrap: {
+    width: '100%',
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  banknoteImg: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 12,
   },
   amountRow: {
     flexDirection: 'row',
