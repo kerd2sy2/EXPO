@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { EmployeeProfile, Language, ThemeColors } from '../types/delegate';
 import { formatBranchName } from '../utils/branchUtils';
 import { getAddNamePromptForLang, getDisplayNameForLang } from '../utils/localizedNameHelper';
@@ -145,6 +145,14 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
             >
               {needsLocalizedName ? addNamePrompt : displayName}
             </Text>
+            {Boolean(employee?.is_verified) && !needsLocalizedName && (
+              <MaterialIcons
+                name="verified"
+                size={16}
+                color="#1d9bf0"
+                style={{ marginHorizontal: 2 }}
+              />
+            )}
           </View>
 
           {branchLabel ? (

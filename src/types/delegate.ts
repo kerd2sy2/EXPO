@@ -37,6 +37,7 @@ export interface EmployeeProfile {
   app_permissions?: Record<string, boolean>;
   is_admin?: boolean;
   is_super_admin?: boolean;
+  is_verified?: boolean;
   permissions_configured?: boolean;
   must_change_password?: boolean;
 }
