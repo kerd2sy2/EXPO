@@ -147,7 +147,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
               {needsLocalizedName ? addNamePrompt : displayName}
             </Text>
             {Boolean(employee?.is_verified) && !needsLocalizedName && (
-              <VerifiedBadgeLottie size={34} />
+              <VerifiedBadgeLottie size={17} />
             )}
           </View>
 
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   },
   headerNameRow: {
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
     maxWidth: '100%',
   },
   headerUserName: {
