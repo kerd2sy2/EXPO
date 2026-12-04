@@ -120,3 +120,92 @@ export const getEditBtnText = (lang: Language): string => {
       return 'تعديل العداد';
   }
 };
+
+/**
+ * Detects when a courier ends a short shift (< 30 minutes) after midnight (00:00 - 05:59 Asia/Riyadh),
+ * which typically means they forgot to open their shift yesterday and are logging yesterday's orders now.
+ */
+export function checkLateNightShortShift(startTimeIso?: string): {
+  shouldPrompt: boolean;
+  yesterdayDate: string;
+  durationMinutes: number;
+} {
+  const nowUtcMs = Date.now();
+  const riyadhOffsetMs = 3 * 60 * 60 * 1000;
+  const riyadhNow = new Date(nowUtcMs + riyadhOffsetMs);
+  const riyadhHour = riyadhNow.getUTCHours();
+
+  const yesterdayRiyadh = new Date(riyadhNow.getTime() - 24 * 60 * 60 * 1000);
+  const y = yesterdayRiyadh.getUTCFullYear();
+  const m = String(yesterdayRiyadh.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(yesterdayRiyadh.getUTCDate()).padStart(2, '0');
+  const yesterdayDate = `${y}-${m}-${d}`;
+
+  if (!startTimeIso || riyadhHour >= 6) {
+    return { shouldPrompt: false, yesterdayDate, durationMinutes: 999 };
+  }
+
+  const startMs = new Date(startTimeIso).getTime();
+  if (isNaN(startMs)) {
+    return { shouldPrompt: false, yesterdayDate, durationMinutes: 999 };
+  }
+
+  const durationMinutes = Math.max(0, Math.round((nowUtcMs - startMs) / 60000));
+  return {
+    shouldPrompt: durationMinutes < 30,
+    yesterdayDate,
+    durationMinutes,
+  };
+}
+
+export const getForgotShiftTitle = (lang: Language): string => {
+  switch (lang) {
+    case 'en':
+      return 'Record Orders for Yesterday?';
+    case 'ur':
+      return 'کیا کل کے دن آرڈرز درج کریں؟';
+    case 'bn':
+      return 'গতকালের তারিখে অর্ডার যোগ করবেন?';
+    default:
+      return 'هل نسيت فتح الوردية أمس؟';
+  }
+};
+
+export const getForgotShiftMsg = (lang: Language, yesterdayDate: string): string => {
+  switch (lang) {
+    case 'en':
+      return `You opened and closed this shift in less than 30 minutes after midnight. Would you like to record these orders under yesterday (${yesterdayDate})?`;
+    case 'ur':
+      return `آپ نے آدھی رات کے بعد 30 منٹ سے کم وقت میں شفٹ کھول کر بند کی ہے۔ کیا آپ یہ آرڈرز کل (${yesterdayDate}) کے دن درج کرنا چاہتے ہیں؟`;
+    case 'bn':
+      return `আপনি মধ্যরাতের পর ৩০ মিনিটেরও কম সময়ে শিফট শুরু করে শেষ করেছেন। আপনি কি এই অর্ডারগুলো গতকালের (${yesterdayDate}) হিসাবে যোগ করতে চান?`;
+    default:
+      return `يبدو أنك فتحت الوردية وأغلقتها خلال أقل من 30 دقيقة بعد منتصف الليل.\nهل تريد تسجيل هذه الطلبات في يوم أمس (${yesterdayDate})؟`;
+  }
+};
+
+export const getForgotShiftPrimaryBtn = (lang: Language, yesterdayDate: string): string => {
+  switch (lang) {
+    case 'en':
+      return `Yes, Save for ${yesterdayDate}`;
+    case 'ur':
+      return `ہاں، ${yesterdayDate} میں درج کریں`;
+    case 'bn':
+      return `হ্যাঁ, ${yesterdayDate} তারিখে সেভ করুন`;
+    default:
+      return `نعم، سجلها في يوم ${yesterdayDate}`;
+  }
+};
+
+export const getForgotShiftSecondaryBtn = (lang: Language): string => {
+  switch (lang) {
+    case 'en':
+      return 'No, Save for Today';
+    case 'ur':
+      return 'نہیں، آج کے دن درج کریں';
+    case 'bn':
+      return 'না, আজকের তারিখে সেভ করুন';
+    default:
+      return 'لا، سجلها في اليوم الحالي';
+  }
+};

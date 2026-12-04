@@ -406,6 +406,7 @@ export const workApi = {
     app_orders?: Array<{ app_type: string; app_id?: string; orders_count: number }>;
     fuel_cost: number;
     notes?: string;
+    record_for_date?: string;
   }): Promise<WorkSession> => {
     const session = await apiRequest<WorkSession>('/work/end', {
       method: 'POST',

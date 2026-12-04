@@ -31,6 +31,7 @@ export interface QueuedEndPayload {
   fuel_cost: number;
   end_km_image?: string;
   notes?: string;
+  record_for_date?: string;
 }
 
 export type QueuedShiftOp =
