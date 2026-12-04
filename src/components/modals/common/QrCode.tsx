@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Pressable, Image, Modal, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmployeeProfile, ThemeColors } from '../../../types/delegate';
+import { useBrandLogo } from '../../../hooks/app/useBrandLogo';
 
 interface QrCodeModalProps {
   visible: boolean;
@@ -19,6 +20,7 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
   onClose,
 }) => {
   const insets = useSafeAreaInsets();
+  const { logoSource } = useBrandLogo();
 
   return (
     <Modal
@@ -56,7 +58,7 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
                 />
                 <View style={styles.qrLogoBacking}>
                   <Image
-                    source={require('../../../../assets/images/brand/logo.png')}
+                    source={logoSource}
                     style={styles.qrLogo}
                     resizeMode="contain"
                   />

@@ -27,6 +27,7 @@ import {
 } from '../../services/api';
 import { loginScreenStyles as styles } from './loginScreenStyles';
 import { LoginFormCard } from './LoginFormCard';
+import { useBrandLogo } from '../../hooks/app/useBrandLogo';
 import {
   clearLoginLockout,
   getLoginLockoutRemaining,
@@ -64,6 +65,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
   submitting,
 }) => {
   const insets = useSafeAreaInsets();
+  const { logoSource } = useBrandLogo();
   const scrollRef = useRef<any>(null);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [loginInput, setLoginInput] = useState('');
@@ -303,7 +305,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           >
             <Image
-              source={require('../../../assets/images/brand/logo.png')}
+              source={logoSource}
               style={isKeyboardOpen ? styles.brandLogoMarkCompact : styles.brandLogoMark}
               resizeMode="contain"
             />

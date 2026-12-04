@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../types/delegate';
 import { DashboardDataTab, DashboardViewType } from './targetDashboardHelpers';
 import { targetDashboardHeaderStyles as styles } from './targetDashboardHeaderStyles';
+import { useBrandLogo } from '../../../../hooks/app/useBrandLogo';
 
 interface TargetDashboardHeaderProps {
   currentView: DashboardViewType;
@@ -30,6 +31,7 @@ export const TargetDashboardHeader: React.FC<TargetDashboardHeaderProps> = ({
   onBack,
   onResolveAllAlerts,
 }) => {
+  const { logoSource } = useBrandLogo();
   return (
     <View style={[styles.appHeader, { backgroundColor: colors.primary, flexDirection: 'row-reverse' }]}>
       {currentView === 'home' ? (
@@ -50,7 +52,7 @@ export const TargetDashboardHeader: React.FC<TargetDashboardHeaderProps> = ({
               </Text>
             </View>
             <Image
-              source={require('../../../../../assets/images/brand/logo.png')}
+              source={logoSource}
               style={styles.headerLogoImage}
               resizeMode="contain"
             />

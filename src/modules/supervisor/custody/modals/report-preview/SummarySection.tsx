@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CustodyExpenseItem } from '../../services/custodyApi';
 import { formatArabicNumber, toArabicDigits } from '../../../../../utils/formatters';
 import { amountToArabicWords } from '../../../../../utils/arabicNumberToWords';
+import { useBrandLogo } from '../../../../../hooks/app/useBrandLogo';
 
 const RIYAL_SYMBOL = require('../../../../../../assets/images/symbols/saudi_riyal.webp');
 const SIGNATURE_IMG = require('../../../../../../assets/images/brand/supervisor_signature.png');
@@ -81,6 +82,7 @@ export const ReportPreviewSummarySection: React.FC<ReportPreviewSummarySectionPr
   groupedCategories,
   totalInvoiceCount,
 }) => {
+  const { logoSource } = useBrandLogo();
   const totalCount =
     totalInvoiceCount ?? groupedCategories.reduce((sum, g) => sum + g.expenses.length, 0);
 
@@ -102,7 +104,7 @@ export const ReportPreviewSummarySection: React.FC<ReportPreviewSummarySectionPr
       <View style={s.headerRow}>
         <View style={s.brandGroup}>
           <Image
-            source={require('../../../../../../assets/images/brand/logo.png')}
+            source={logoSource}
             style={s.logoImg}
             resizeMode="contain"
           />
