@@ -2,13 +2,11 @@ import React from 'react';
 import { View, ScrollView, RefreshControl } from 'react-native';
 import { ModuleErrorBoundary } from '../../../components/error-boundaries/ModuleErrorBoundary';
 import { DashboardScreen } from '../screens/dashboard/Dashboard';
-import { ViolationsScreen } from '../../../screens/violations/Violations';
 import { FieldScreen } from '../screens/field/Field';
 import { ApprovalsScreen } from '../screens/approvals/Approvals';
 import { DelegateQrTransferScreen } from '../screens/employees/QrTransfer';
 import { AbsencesScreen } from '../screens/operations/Absences';
 import { AdvanceDisbursementScreen } from '../screens/advances/Disbursement';
-import { ShiftScreen } from '../../../features/shift';
 import { ProfileScreen } from '../../../screens/profile/Profile';
 import { SupervisorOpsAndHrTabs } from './SupervisorOpsAndHrTabs';
 import { SupervisorTabContentProps } from './supervisorTabContentTypes';
@@ -21,14 +19,12 @@ const OPS_HR_TABS = new Set([
   'operations',
   'oil-change',
   'fleet-oil',
-  'add-vehicle',
-  'accident-report',
   'supervisor-report',
   'advance-request',
   'employees',
-  'notifications',
   'orders-review',
-  'history', 'identifiers', 'quick-shift',
+  'identifiers',
+  'quick-shift',
 ]);
 
 export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.memo((props) => {
@@ -61,11 +57,6 @@ export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.m
     setShowOperationVideoModal,
     openOhdaApp,
     hasCustodyPermission,
-    violations,
-    violationsLoading,
-    totalViolationsAmount,
-    deductedViolationsAmount,
-    fetchViolations,
     t,
     lang,
     branchSessions,
@@ -89,38 +80,7 @@ export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.m
     onRefresh,
     checkSession,
     activeSession,
-    enteredMotorcycle,
-    setEnteredMotorcycle,
-    startKm,
-    setStartKm,
-    autoKmFetched,
-    isOdometerBroken,
-    startKmImage,
-    startPlateImage,
-    isPlateConfirmed,
-    setIsPlateConfirmed,
-    startNotes,
-    setStartNotes,
-    endKm,
-    setEndKm,
-    endKmImage,
-    ordersCount,
-    setOrdersCount,
-    fuelCost,
-    setFuelCost,
-    endNotes,
-    setEndNotes,
-    calculatedDistance,
-    elapsedTime,
-    submitting,
-    takeOdometerPhoto,
-    handleScanPlate,
-    isScanningPlate,
-    handleStartShift,
-    handleEndShift,
     activeBikeRegistrationImage,
-    needsOilChange,
-    setOilChangeModalState,
     empPhotoUrl,
     setShowQrModal,
     setShowLangModal,
@@ -131,7 +91,6 @@ export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.m
     handleLogout,
     setEmployee,
     saveCachedUser,
-    formatTimeStr,
     activeModule,
     onSelectModule,
   } = props;
@@ -201,31 +160,7 @@ export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.m
         </ModuleErrorBoundary>
       </View>
 
-      {currentTab === 'dashboard' || currentTab === 'home' ? null : currentTab === 'violations' ? (
-        <ModuleErrorBoundary
-          moduleName="المخالفات والجزاءات"
-          colors={colors}
-          onReset={() => {
-            if (employee?.id) fetchViolations(employee.id);
-          }}
-        >
-          <ViolationsScreen
-            violations={violations}
-            loading={violationsLoading}
-            totalAmount={totalViolationsAmount}
-            deductedAmount={deductedViolationsAmount}
-            onRefresh={() => {
-              if (employee?.id) fetchViolations(employee.id);
-            }}
-            onScroll={handleHomeScroll}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-            t={t}
-            lang={lang}
-          />
-        </ModuleErrorBoundary>
-      ) : currentTab === 'field' ? (
+      {currentTab === 'dashboard' || currentTab === 'home' ? null : currentTab === 'field' ? (
         <View style={{ flex: 1, backgroundColor: 'transparent' }}>
           <ModuleErrorBoundary
             moduleName="إدارة الميدان"
@@ -405,64 +340,6 @@ export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.m
             />
           }
         >
-          {currentTab === 'shift' && (
-            <ModuleErrorBoundary
-              moduleName="إدارة الشفت"
-              colors={colors}
-              onReset={() => checkSession(false)}
-            >
-              <ShiftScreen
-                employee={employee}
-                activeSession={activeSession}
-                enteredMotorcycle={enteredMotorcycle}
-                setEnteredMotorcycle={setEnteredMotorcycle}
-                startKm={startKm}
-                setStartKm={setStartKm}
-                autoKmFetched={autoKmFetched}
-                isOdometerBroken={isOdometerBroken}
-                startKmImage={startKmImage}
-                startPlateImage={startPlateImage}
-                isPlateConfirmed={isPlateConfirmed}
-                setIsPlateConfirmed={setIsPlateConfirmed}
-                startNotes={startNotes}
-                setStartNotes={setStartNotes}
-                endKm={endKm}
-                setEndKm={setEndKm}
-                endKmImage={endKmImage}
-                ordersCount={ordersCount}
-                setOrdersCount={setOrdersCount}
-                fuelCost={fuelCost}
-                setFuelCost={setFuelCost}
-                endNotes={endNotes}
-                setEndNotes={setEndNotes}
-                calculatedDistance={calculatedDistance}
-                elapsedTime={elapsedTime}
-                onScrollToInput={(y) => mainScrollRef.current?.scrollTo({ y, animated: true })}
-                submitting={submitting}
-                onTakeOdometerPhoto={takeOdometerPhoto}
-                onScanPlate={handleScanPlate}
-                isScanningPlate={isScanningPlate}
-                onStartShift={handleStartShift}
-                onEndShift={handleEndShift}
-                activeBikeRegistrationImage={activeBikeRegistrationImage}
-                needsOilChange={needsOilChange}
-                onOpenOilChangeModal={() =>
-                  setOilChangeModalState({
-                    visible: true,
-                    bikeNumber: enteredMotorcycle,
-                  })
-                }
-                onPreviewPhoto={setPreviewPhoto}
-                formatTimeStr={formatTimeStr}
-                colors={colors}
-                isDarkMode={isDarkMode}
-                isRTL={isRTL}
-                t={t}
-                lang={lang}
-              />
-            </ModuleErrorBoundary>
-          )}
-
           {currentTab === 'profile' && (
             <ModuleErrorBoundary moduleName="الملف الشخصي" colors={colors} onReset={() => checkSession(false)}>
               <ProfileScreen

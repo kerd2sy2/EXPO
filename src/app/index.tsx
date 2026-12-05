@@ -63,7 +63,7 @@ export default function AppRoot() {
   const isRTL = lang === 'ar' || lang === 'ur';
   const rootUpdates = useAppUpdates(isRTL, lang);
 
-  const [activeModule, setActiveModule] = useState<UserModuleType>('mandob');
+  const [activeModule, setActiveModule] = useState<UserModuleType | null>(null);
   const [rootAlertConfig, setRootAlertConfig] = useState<AlertModalConfig | null>(null);
 
   const toggleTheme = useCallback(async () => {
@@ -156,9 +156,12 @@ export default function AppRoot() {
   }, [setEmployee]);
 
   const handleSelectModule = useCallback((mod: UserModuleType) => {
+    if (!roleResolution.availableModules.includes(mod)) {
+      return;
+    }
     setActiveModule(mod);
     saveStoredModule(mod);
-  }, []);
+  }, [roleResolution.availableModules]);
 
   if (loading) {
     return (
@@ -232,7 +235,7 @@ export default function AppRoot() {
           )
         }
       >
-        {activeModule === 'supervisor' ? (
+        {activeModule === 'supervisor' && roleResolution.canAccessSupervisor ? (
           <ModuleErrorBoundary moduleName="بوابة الإشراف" colors={colors}>
             <SupervisorPortal
               employee={employee}
@@ -249,7 +252,7 @@ export default function AppRoot() {
               onUpdateEmployee={onUpdateEmployee}
             />
           </ModuleErrorBoundary>
-        ) : activeModule === 'edara' ? (
+        ) : activeModule === 'edara' && roleResolution.canAccessEdara ? (
           <ModuleErrorBoundary moduleName="بوابة الإدارة" colors={colors}>
             <EdaraPortal
               employee={employee}
@@ -263,7 +266,7 @@ export default function AppRoot() {
               onToggleTheme={toggleTheme}
             />
           </ModuleErrorBoundary>
-        ) : (
+        ) : activeModule === 'mandob' && roleResolution.canAccessMandob ? (
           <ModuleErrorBoundary moduleName="بوابة المندوب" colors={colors}>
             <MandobPortal
               employee={employee}
@@ -293,6 +296,8 @@ export default function AppRoot() {
               fetchHistory={fetchHistory}
             />
           </ModuleErrorBoundary>
+        ) : (
+          <HomeScreenSkeleton colors={colors} isDarkMode={isDarkMode} isRTL={isRTL} includeHeader topInset={topInset} />
         )}
       </Suspense>
 

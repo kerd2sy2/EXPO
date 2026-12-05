@@ -73,7 +73,7 @@ export const custodyService = {
   // 1. Get all custody days or filter by branch
   getDays: async (branchId?: string): Promise<CustodyDayData[]> => {
     const t = Date.now();
-    const query = branchId ? `?branch_id=${branchId}&_t=${t}` : `?_t=${t}`;
+    const query = branchId ? `?branch_id=${encodeURIComponent(branchId)}&_t=${t}` : `?_t=${t}`;
     const res = await apiRequest(`/custody${query}`, { method: 'GET' });
     return Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
   },
@@ -90,7 +90,7 @@ export const custodyService = {
       method: 'POST',
       body: JSON.stringify(payload),
       timeoutMs: 30000,
-      retries: 2,
+      retries: 0,
     });
     return res?.data || res;
   },
@@ -107,39 +107,39 @@ export const custodyService = {
       method: 'POST',
       body: JSON.stringify(payload),
       timeoutMs: 30000,
-      retries: 2,
+      retries: 0,
     });
     return res?.data || res;
   },
 
   // 4. Add expense
   addExpense: async (dayId: string, payload: AddExpensePayload): Promise<CustodyDayData> => {
-    const res = await apiRequest(`/custody/${dayId}/expenses`, {
+    const res = await apiRequest(`/custody/${encodeURIComponent(dayId)}/expenses`, {
       method: 'POST',
       body: JSON.stringify(payload),
       timeoutMs: 35000,
-      retries: 2,
+      retries: 0,
     });
     return res?.data || res;
   },
 
   // 4b. Update expense (recipient, amount, category, etc.)
   updateExpense: async (expenseId: string, payload: Partial<AddExpensePayload>): Promise<CustodyDayData> => {
-    const res = await apiRequest(`/custody/expenses/${expenseId}`, {
+    const res = await apiRequest(`/custody/expenses/${encodeURIComponent(expenseId)}`, {
       method: 'PUT',
       body: JSON.stringify(payload),
       timeoutMs: 30000,
-      retries: 2,
+      retries: 0,
     });
     return res?.data || res;
   },
 
   // 5. Delete expense
   deleteExpense: async (expenseId: string): Promise<CustodyDayData> => {
-    const res = await apiRequest(`/custody/expenses/${expenseId}`, {
+    const res = await apiRequest(`/custody/expenses/${encodeURIComponent(expenseId)}`, {
       method: 'DELETE',
       timeoutMs: 25000,
-      retries: 2,
+      retries: 0,
     });
     return res?.data || res;
   },
@@ -148,8 +148,8 @@ export const custodyService = {
   getLogs: async (date?: string, branchId?: string): Promise<{ data: CustodyLogItem[]; total: number }> => {
     const t = Date.now();
     let query = `?limit=50&_t=${t}`;
-    if (date) query += `&date=${date}`;
-    if (branchId) query += `&branch_id=${branchId}`;
+    if (date) query += `&date=${encodeURIComponent(date)}`;
+    if (branchId) query += `&branch_id=${encodeURIComponent(branchId)}`;
     const res = await apiRequest(`/custody/logs${query}`, { method: 'GET' });
     return {
       data: res?.data || [],

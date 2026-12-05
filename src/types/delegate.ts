@@ -121,6 +121,7 @@ export type TabType =
   | 'absences'
   | 'advances-disbursement'
   | 'quick-shift'
+  | 'qr-transfer'
   | string;
 export type Language = 'ar' | 'en' | 'bn' | 'ur';
 

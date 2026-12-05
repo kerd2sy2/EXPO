@@ -76,29 +76,48 @@ export const analytics = {
   },
 
   /**
-   * Identify current delegate user across Clarity & Mixpanel
+   * Identify current delegate user across Clarity & Mixpanel using opaque ID only (zero PII).
    */
   identify: (userId: string, tags?: Record<string, any>) => {
     try {
+      const BLOCKED_PII_KEYS = new Set([
+        'name',
+        'full_name',
+        'national_id',
+        'iqama',
+        'phone',
+        'mobile',
+        'email',
+        'iban',
+        'bank_account',
+        'password',
+        'token',
+      ]);
+      const safeTags: Record<string, any> = {};
+      if (tags) {
+        Object.entries(tags).forEach(([key, val]) => {
+          if (val !== undefined && val !== null && !BLOCKED_PII_KEYS.has(key.toLowerCase())) {
+            safeTags[key] = val;
+          }
+        });
+      }
       if (userId) {
         if (isClarityAvailable) Clarity.setCustomUserId(userId);
         if (mixpanelInstance) {
           mixpanelInstance.identify(userId);
-          if (tags) {
-            mixpanelInstance.getPeople().set(tags);
+          if (Object.keys(safeTags).length > 0) {
+            mixpanelInstance.getPeople().set(safeTags);
           }
           mixpanelInstance.flush();
         }
       }
-      if (tags && isClarityAvailable) {
-        Object.entries(tags).forEach(([key, val]) => {
-          if (val !== undefined && val !== null) {
-            Clarity.setCustomTag(key, String(val));
-          }
+      if (isClarityAvailable && Object.keys(safeTags).length > 0) {
+        Object.entries(safeTags).forEach(([key, val]) => {
+          Clarity.setCustomTag(key, String(val));
         });
       }
     } catch (e) {
-      console.warn('[Analytics] Clarity/Mixpanel identify notice:', e);
+      if (__DEV__) console.warn('[Analytics] Clarity/Mixpanel identify notice:', e);
     }
   },
 

@@ -27,17 +27,21 @@ import {
   resolveBranchFallbackName,
 } from './helpers';
 
-// Safe fallbacks for optional external intent and standalone widgets
-const useShareIntentContext = () => ({
-  hasShareIntent: false,
-  shareIntent: null as any,
-  resetShareIntent: () => {},
-});
+const useShareIntentContext = () => ({ hasShareIntent: false, shareIntent: null as any, resetShareIntent: () => {} });
 const syncCustodyWidget = (_data?: any) => {};
 
 // Module-level in-memory cache for 0ms instant re-entry into Custody
 const memoryDaysCache = new Map<string, CustodyDayData[]>();
 const memoryLogsCache = new Map<string, CustodyLogItem[]>();
+
+export const clearCustodyCaches = async (): Promise<void> => {
+  memoryDaysCache.clear();
+  memoryLogsCache.clear();
+  try {
+    const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.includes('custody'));
+    if (keys.length > 0) await AsyncStorage.multiRemove(keys);
+  } catch {}
+};
 
 interface UseAhdaCustodyStateParams {
   currentUser: any;
@@ -132,8 +136,9 @@ export function useAhdaCustodyState({
   const pendingForceFetchRef = useRef<boolean>(false);
   const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntentContext();
 
-  // Quick Category deep link listener
+  // Quick Category deep link listener (strictly gated by canAddExpense)
   useEffect(() => {
+    if (!canAddExpense) return;
     if (initialAction === 'add_expense') setShowQuickCategoryModal(true);
     const handleUrl = (url: string | null) => {
       if (url && (url.includes('add_expense') || url.includes('action=add_expense'))) {
@@ -143,7 +148,7 @@ export function useAhdaCustodyState({
     Linking.getInitialURL().then(handleUrl).catch(() => {});
     const sub = Linking.addEventListener('url', (event) => handleUrl(event.url));
     return () => sub.remove();
-  }, [initialAction]);
+  }, [initialAction, canAddExpense]);
 
   // Auto-generate outgoing sequence number for internet & personal advance
   useEffect(() => {
@@ -165,21 +170,18 @@ export function useAhdaCustodyState({
     return () => { isMounted = false; };
   }, [selectedDate]);
 
-  // Incoming Shared Image from Android Share Sheet
   useEffect(() => {
-    if (hasShareIntent && shareIntent?.files && shareIntent.files.length > 0) {
-      const targetUri = shareIntent.files[0]?.path || (shareIntent as any)?.value;
-      if (targetUri) {
-        setShowDatePickerModal(false);
-        setShowLogsSheet(false);
-        setShowAddCustodyModal(false);
-        setShowReportPreviewModal(false);
-        setEditingExpense(null);
-        setPreviewImage(null);
-        setSharedImagePending(targetUri);
-        resetShareIntent();
-      }
-    }
+    if (!hasShareIntent || !shareIntent?.files?.length) return;
+    const targetUri = shareIntent.files[0]?.path || (shareIntent as any)?.value;
+    if (!targetUri) return;
+    setShowDatePickerModal(false);
+    setShowLogsSheet(false);
+    setShowAddCustodyModal(false);
+    setShowReportPreviewModal(false);
+    setEditingExpense(null);
+    setPreviewImage(null);
+    setSharedImagePending(targetUri);
+    resetShareIntent();
   }, [hasShareIntent, shareIntent, resetShareIntent, setShowDatePickerModal]);
 
   const handleCloseDayExpenses = useCallback(() => {
@@ -318,13 +320,8 @@ export function useAhdaCustodyState({
     loadCustodyData(days.length > 0);
   }, [selectedDate, dateInitialized, activeBranch.id]);
 
-  // Non-blocking background user profile sync + 0ms instant modal triggers
   const syncUserProfileBackground = useCallback(() => {
-    fetchCurrentUserProfile()
-      .then((fresh) => {
-        if (fresh && onUpdateUser) onUpdateUser(fresh);
-      })
-      .catch(() => {});
+    fetchCurrentUserProfile().then((fresh) => { if (fresh && onUpdateUser) onUpdateUser(fresh); }).catch(() => {});
   }, [onUpdateUser]);
 
   const handleOpenAddCustodyFast = useCallback(() => {

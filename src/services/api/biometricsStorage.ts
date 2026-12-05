@@ -48,12 +48,13 @@ export const saveLastCredentialsForBiometrics = async (
       'user'
     ).trim();
     const rToken = refreshToken || getStoredRefreshToken();
+    const bioStoreOpts = { requireAuthentication: true };
     const secureTasks: Promise<void>[] = [
-      secureStorage.setItem(BIO_TOKEN_KEY, token),
+      secureStorage.setItem(BIO_TOKEN_KEY, token, bioStoreOpts),
       secureStorage.setItem(BIO_NATIONAL_ID_KEY, resolvedId),
     ];
     if (rToken) {
-      secureTasks.push(secureStorage.setItem(BIO_REFRESH_TOKEN_KEY, rToken));
+      secureTasks.push(secureStorage.setItem(BIO_REFRESH_TOKEN_KEY, rToken, bioStoreOpts));
     } else {
       secureTasks.push(secureStorage.removeItem(BIO_REFRESH_TOKEN_KEY));
     }
@@ -81,10 +82,11 @@ export const getSavedCredentialsForBiometrics = async (): Promise<{
     const enabled = await isBiometricEnabled();
     if (!enabled) return null;
 
+    const bioStoreOpts = { requireAuthentication: true };
     const [token, nationalId, rToken] = await Promise.all([
-      secureStorage.getItem(BIO_TOKEN_KEY),
+      secureStorage.getItem(BIO_TOKEN_KEY, bioStoreOpts),
       secureStorage.getItem(BIO_NATIONAL_ID_KEY),
-      secureStorage.getItem(BIO_REFRESH_TOKEN_KEY),
+      secureStorage.getItem(BIO_REFRESH_TOKEN_KEY, bioStoreOpts),
     ]);
 
     if (token) {

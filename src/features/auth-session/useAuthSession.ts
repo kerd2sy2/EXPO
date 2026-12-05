@@ -14,7 +14,10 @@ import {
   getCachedUser,
   saveCachedUser,
   onSessionExpired,
+  clearSavedBiometrics,
 } from '../../services/api';
+import { clearApiGetCache } from '../../services/api/apiClientCore';
+import { clearCustodyCaches } from '../../modules/supervisor/custody/screens/home/useState';
 import { AlertModalConfig } from '../../components/modals/common/ActionAlert';
 import { shiftSessionService } from '../shift/services/shiftSessionService';
 import { analytics } from '../../services/core/analytics';
@@ -259,10 +262,15 @@ export function useAuthSession({
       setActiveSession(null);
       setHistorySessions([]);
       setCurrentTab('home');
+      clearApiGetCache();
       Promise.allSettled([
         setAuthToken(null),
         saveCachedUser(null),
+        clearSavedBiometrics(),
+        clearCustodyCaches(),
         shiftSessionService.confirmShiftEnded(),
+        AsyncStorage.removeItem('@aams_active_module'),
+        AsyncStorage.removeItem('@aams_cached_history_sessions'),
       ]).catch(() => {});
       setAlertConfig({
         type: 'warning',
@@ -279,12 +287,7 @@ export function useAuthSession({
 
   useEffect(() => {
     if (employee?.id) {
-      analytics.identify(employee.id, {
-        name: employee.name || '',
-        national_id: employee.national_id || '',
-        branch: employee.branch_name || '',
-        motorcycle: employee.motorcycle_number || '',
-      });
+      analytics.identify(employee.id);
     }
   }, [employee?.id]);
 

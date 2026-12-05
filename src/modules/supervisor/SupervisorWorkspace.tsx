@@ -18,8 +18,6 @@ import { SupervisorTabContent } from './components/SupervisorTabContent';
 import { AppModalsContainer } from './components/AppModalsContainer';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { useSupervisorDataSync } from '../../hooks/domain/useSupervisorDataSync';
-import { useSessionTimer } from '../../hooks/shift/useSessionTimer';
-import { useViolations } from '../../hooks/domain/useViolations';
 import { useShiftWorkflow } from '../../hooks/shift/useShiftWorkflow';
 import { useAppAnalyticsAndDerivedState } from '../../hooks/app/useAppAnalyticsAndDerivedState';
 import { useAppShiftMediaAndActions } from '../../hooks/app/useAppShiftMediaAndActions';
@@ -27,7 +25,8 @@ import { useAppUiAndModalsState } from '../../hooks/app/useAppUiAndModalsState';
 import { useCollapsibleHomeHeader, HOME_HEADER_HEIGHT } from '../../hooks/app/useCollapsibleHomeHeader';
 import { useAppUpdates } from '../../hooks/app/useAppUpdates';
 import { AppUpdateBottomSheet } from '../../components/modals/common/AppUpdate';
-import { formatImageUrl, resolveEffectiveBranchId } from '../../services/api';
+import { formatImageUrl, resolveEffectiveBranchId, saveStoredLanguage } from '../../services/api';
+import { translations } from '../../constants/translations';
 import { hasCustodyPermission } from './custody/services/custodyApi';
 import { UserModuleType } from '../../guards/RoleRouter';
 
@@ -55,21 +54,24 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
   const topInset = insets.top > 0 ? insets.top : Platform.OS === 'android' ? 24 : 0;
 
   const [currentTab, setCurrentTab] = useState<TabType>(initialTab || 'home');
+  const [activeLang, setActiveLang] = useState<Language>(lang);
   const [activeSession, setActiveSession] = useState<WorkSession | null>(null);
-  const [historySessions] = useState<WorkSession[]>([]);
-  const [selectedHistorySession, setSelectedHistorySession] = useState<WorkSession | null>(null);
-  const [loadingHistory] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    setActiveLang(lang);
+  }, [lang]);
+
+  const effectiveT = translations[activeLang] || t;
+  const effectiveIsRTL = activeLang === 'ar' || activeLang === 'ur';
 
   const mainScrollRef = useRef<any>(null);
   const dashboardScrollRef = useRef<any>(null);
 
   const ui = useAppUiAndModalsState(mainScrollRef);
   const supervisorSync = useSupervisorDataSync(employee);
-  const violationsState = useViolations(employee?.id);
-  const { elapsedTime } = useSessionTimer(activeSession);
   const shift = useShiftWorkflow(employee, activeSession);
-  const updates = useAppUpdates(isRTL, undefined, false);
+  const updates = useAppUpdates(effectiveIsRTL, undefined, false);
   const { headerTranslateY, headerContentOpacity, handleHomeScroll } = useCollapsibleHomeHeader(currentTab);
 
   const effectiveBranchId = resolveEffectiveBranchId(employee) || undefined;
@@ -101,8 +103,7 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
       currentTab === 'advances-disbursement' ||
       currentTab === 'operations' ||
       currentTab === 'oil-change' ||
-      currentTab === 'fleet-oil' ||
-      currentTab === 'accident-report'
+      currentTab === 'fleet-oil'
     ) {
       fetchSupervisorData(!isInitial, shouldForce, effectiveBranchId);
     }
@@ -111,8 +112,6 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
       currentTab === 'operations' ||
       currentTab === 'oil-change' ||
       currentTab === 'fleet-oil' ||
-      currentTab === 'add-vehicle' ||
-      currentTab === 'accident-report' ||
       currentTab === 'employees'
     ) {
       fetchOperationsData(!isInitial, isInitial, effectiveBranchId);
@@ -161,13 +160,7 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
         ui.setShowLangModal(false);
         return true;
       }
-      if (ui.successModalData) {
-        ui.closeSuccessModal();
-        return true;
-      }
       if (currentTab !== 'home') {
-        ui.setSelectedHistoryMonthKey(null);
-        ui.setSelectedHistoryMonthLabel(null);
         setCurrentTab('home');
         return true;
       }
@@ -181,7 +174,7 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
   const derived = useAppAnalyticsAndDerivedState({
     employee,
     branchSessions: supervisorSync.branchSessions,
-    historySessions,
+    historySessions: [],
     serverDashboardStats: supervisorSync.serverDashboardStats,
     branchDelegates: supervisorSync.branchDelegates,
     allBranchEmployees: supervisorSync.allBranchEmployees,
@@ -196,9 +189,9 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
   });
 
   const shiftActions = useAppShiftMediaAndActions({
-    lang,
-    isRTL,
-    t,
+    lang: activeLang,
+    isRTL: effectiveIsRTL,
+    t: effectiveT,
     employee,
     setEmployee: (emp: any) => onUpdateEmployee?.(emp),
     activeSession,
@@ -238,7 +231,7 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
             currentTab={currentTab}
             colors={colors}
             isDarkMode={isDarkMode}
-            isRTL={isRTL}
+            isRTL={effectiveIsRTL}
             topInset={topInset}
             homeHeaderHeight={HOME_HEADER_HEIGHT}
             employee={employee}
@@ -263,13 +256,8 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
             setShowOperationVideoModal={ui.setShowOperationVideoModal}
             openOhdaApp={() => onSwitchPortal('custody')}
             hasCustodyPermission={hasCustodyPermission}
-            violations={violationsState.violations}
-            violationsLoading={violationsState.violationsLoading}
-            totalViolationsAmount={violationsState.totalViolationsAmount}
-            deductedViolationsAmount={violationsState.deductedViolationsAmount}
-            fetchViolations={violationsState.fetchViolations}
-            t={t}
-            lang={lang}
+            t={effectiveT}
+            lang={activeLang}
             branchSessions={supervisorSync.branchSessions}
             handleOverrideSuccess={supervisorSync.handleOverrideSuccess}
             pendingAdvances={supervisorSync.pendingAdvances}
@@ -290,23 +278,10 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
             handleVehicleDispensedOptimistic={supervisorSync.handleVehicleDispensedOptimistic}
             reportInitialMode={ui.reportInitialMode}
             advanceInitialMode={ui.advanceInitialMode}
-            setReadNotifIds={ui.setReadNotifIds}
-            notifHeaderActionsRef={ui.notifHeaderActionsRef}
             ordersDatePickerOpen={ui.ordersDatePickerOpen}
             setOrdersDatePickerOpen={ui.setOrdersDatePickerOpen}
             ordersSearchPickerOpen={ui.ordersSearchPickerOpen}
             setOrdersSearchPickerOpen={ui.setOrdersSearchPickerOpen}
-            historySessions={historySessions}
-            loadingHistory={loadingHistory}
-            selectedHistorySession={selectedHistorySession}
-            setSelectedHistorySession={setSelectedHistorySession}
-            selectedHistoryMonthKey={ui.selectedHistoryMonthKey}
-            setSelectedHistoryMonthKey={ui.setSelectedHistoryMonthKey}
-            setSelectedHistoryMonthLabel={ui.setSelectedHistoryMonthLabel}
-            fetchHistory={() => {}}
-            formatDateStr={shiftActions.formatDateStr}
-            formatTimeStr={shiftActions.formatTimeStr}
-            monthlyTarget={derived.monthlyTarget}
             mainScrollRef={mainScrollRef}
             mainScrollEnabled={ui.mainScrollEnabled}
             keyboardOffset={ui.keyboardOffset}
@@ -314,15 +289,7 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
             onRefresh={handleManualRefresh}
             checkSession={() => {}}
             activeSession={activeSession}
-            {...shift}
-            calculatedDistance={derived.calculatedDistance}
-            elapsedTime={elapsedTime}
-            submitting={submitting}
-            takeOdometerPhoto={shiftActions.takeOdometerPhoto}
-            handleScanPlate={shiftActions.handleScanPlate}
-            handleStartShift={shiftActions.handleStartShift}
-            handleEndShift={shiftActions.handleEndShift}
-            setOilChangeModalState={ui.setOilChangeModalState}
+            activeBikeRegistrationImage={shift.activeBikeRegistrationImage}
             empPhotoUrl={empPhotoUrl}
             setShowQrModal={ui.setShowQrModal}
             setShowLangModal={ui.setShowLangModal}
@@ -359,8 +326,8 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
                 employee={employee}
                 empPhotoUrl={empPhotoUrl}
                 colors={colors}
-                isRTL={isRTL}
-                lang={lang}
+                isRTL={effectiveIsRTL}
+                lang={activeLang}
                 onPressProfile={() => setCurrentTab('profile')}
                 onLongPressProfile={() => ui.setShowDiagnosticsModal(true)}
                 onPressQuickMenu={() => DeviceEventEmitter.emit('AAMS_OPEN_SUPERVISOR_MENU')}
@@ -370,23 +337,13 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
               <SubPageHeader
                 currentTab={currentTab}
                 colors={colors}
-                isRTL={isRTL}
-                onBack={() => {
-                  if (currentTab === 'history' && ui.selectedHistoryMonthKey) {
-                    ui.setSelectedHistoryMonthKey(null);
-                    ui.setSelectedHistoryMonthLabel(null);
-                  } else {
-                    setCurrentTab('home');
-                  }
-                }}
+                isRTL={effectiveIsRTL}
+                onBack={() => setCurrentTab('home')}
                 activeSession={activeSession}
-                selectedHistoryMonthLabel={ui.selectedHistoryMonthLabel || undefined}
-                lang={lang}
-                t={t}
+                lang={activeLang}
+                t={effectiveT}
                 onOpenOrdersDatePicker={() => ui.setOrdersDatePickerOpen(true)}
                 onOpenOrdersSearchPicker={() => ui.setOrdersSearchPickerOpen(true)}
-                onNotifMarkAll={() => ui.notifHeaderActionsRef.current?.markAll()}
-                onNotifClearModal={() => ui.notifHeaderActionsRef.current?.openClearModal()}
               />
             )}
           </Animated.View>
@@ -397,39 +354,20 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
           setShowQrModal={ui.setShowQrModal}
           showLangModal={ui.showLangModal}
           setShowLangModal={ui.setShowLangModal}
-          lang={lang}
-          onSelectLang={async () => {}}
+          lang={activeLang}
+          onSelectLang={async (newLang) => {
+            setActiveLang(newLang);
+            await saveStoredLanguage(newLang);
+            ui.setShowLangModal(false);
+          }}
           previewPhoto={ui.previewPhoto}
           setPreviewPhoto={ui.setPreviewPhoto}
-          successModalData={ui.successModalData}
-          backdropOpacity={ui.backdropOpacity}
-          sheetTranslateY={ui.sheetTranslateY}
-          formatTimeStr={shiftActions.formatTimeStr}
-          onCloseSuccessModal={ui.closeSuccessModal}
-          onNavigateToTab={(tab) => setCurrentTab(tab as any)}
           alertConfig={ui.alertConfig}
           setAlertConfig={ui.setAlertConfig}
           oilChangeModalState={ui.oilChangeModalState}
           setOilChangeModalState={ui.setOilChangeModalState}
-          updateModalVisible={false}
-          updateState="up_to_date"
-          updateError={null}
-          onApplyUpdate={() => {}}
-          onCheckAgain={() => {}}
-          onCloseUpdateModal={() => {}}
           showDiagnosticsModal={ui.showDiagnosticsModal}
           setShowDiagnosticsModal={ui.setShowDiagnosticsModal}
-          showBroadcastModal={false}
-          activeBroadcast={null}
-          onCloseBroadcast={() => {}}
-          onVoteBroadcast={async () => {}}
-          showBroadcastHistory={false}
-          setShowBroadcastHistory={() => {}}
-          allBroadcasts={[]}
-          loadingBroadcastHistory={false}
-          onSelectBroadcastFromHistory={() => {}}
-          onRefreshBroadcastHistory={() => {}}
-          onMarkAllBroadcastsAsRead={() => {}}
           showPlateScannerModal={ui.showPlateScannerModal}
           onClosePlateScanner={shiftActions.handleClosePlateScanner}
           onScannedPlate={shiftActions.handleProcessPlateScan}
@@ -459,10 +397,9 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
           onRefreshSupervisorData={() => supervisorSync.fetchSupervisorData(false, true, effectiveBranchId)}
           colors={colors}
           isDarkMode={isDarkMode}
-          isRTL={isRTL}
-          t={t}
+          isRTL={effectiveIsRTL}
+          t={effectiveT}
           employee={employee}
-          activeSession={activeSession}
         />
 
         <AppUpdateBottomSheet
@@ -471,7 +408,7 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
           errorMessage={updates.updateError}
           colors={colors}
           isDarkMode={isDarkMode}
-          isRTL={isRTL}
+          isRTL={effectiveIsRTL}
           onApplyUpdate={updates.handleApplyUpdate}
           onCheckAgain={() => updates.handleCheckForUpdates(true)}
           onClose={() => updates.setUpdateModalVisible(false)}

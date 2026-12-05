@@ -153,22 +153,32 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
         const saved = await getSavedCredentialsForBiometrics();
 
         if (saved && saved.user && saved.token) {
-          let tokenToUse = saved.token;
-          let refreshToUse = saved.refreshToken || saved.token;
-          await setAuthToken(tokenToUse, refreshToUse);
+          await setAuthToken(saved.token, saved.refreshToken || saved.token);
 
+          let refreshed: string | null = null;
           try {
-            const refreshed = await refreshAuthToken();
-            if (refreshed) {
-              tokenToUse = refreshed;
-              refreshToUse = refreshed;
-            }
-          } catch {}
+            refreshed = await refreshAuthToken();
+          } catch {
+            refreshed = null;
+          }
+
+          if (!refreshed) {
+            await setAuthToken(null);
+            setAlertConfig({
+              type: 'warning',
+              title: isRTL ? 'انتهت الجلسة' : 'Session Expired',
+              message: isRTL
+                ? 'انتهت صلاحية الجلسة المحفوظة. يرجى تسجيل الدخول بكلمة المرور للمتابعة.'
+                : 'Your saved session has expired. Please log in with your password to continue.',
+              primaryButtonText: isRTL ? 'حسناً' : 'OK',
+            });
+            return;
+          }
 
           await saveCachedUser(saved.user);
           await onOtpSuccess({
-            access_token: tokenToUse,
-            refresh_token: refreshToUse,
+            access_token: refreshed,
+            refresh_token: refreshed,
             ...(saved.user?.is_admin ? { admin: saved.user } : { employee: saved.user }),
           });
         } else {

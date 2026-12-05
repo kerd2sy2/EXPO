@@ -1,29 +1,21 @@
 import React from 'react';
-import { Animated } from 'react-native';
 import {
   EmployeeProfile,
   WorkSession,
-  SuccessModalData,
   PreviewPhotoData,
-  TabType,
   Language,
   ThemeColors,
 } from '../../../types/delegate';
 import { translations } from '../../../constants/translations';
-import { BroadcastNotificationItem } from '../../../services/notifications/notifications';
 import { AlertModalConfig } from '../../../components/modals/common/ActionAlert';
 import { DelegateWithStatus } from '../services/supervisorApi';
 
 // Modals
-import { SuccessShiftModal } from '../../../components/modals/fleet/SuccessShift';
 import { LanguageModal } from '../../../components/modals/common/language/Language';
 import { QrCodeModal } from '../../../components/modals/common/QrCode';
 import { ImagePreviewModal } from '../../../components/modals/common/ImagePreview';
 import { ActionAlertBottomSheet } from '../../../components/modals/common/ActionAlert';
-import { AppUpdateBottomSheet } from '../../../components/modals/common/AppUpdate';
 import { DiagnosticsModal } from '../../../components/modals/common/diagnostics/Diagnostics';
-import { BroadcastModal } from '../modals/broadcast/Broadcast';
-import { BroadcastHistoryModal } from '../modals/broadcast-history/BroadcastHistory';
 import { OilChangeBottomSheet } from '../../../components/modals/fleet/OilChangeSheet';
 import { PlateScannerModal } from '../../../features/plate-scanner';
 import { ReportTypePickerModal } from '../modals/ReportTypePicker';
@@ -46,14 +38,6 @@ export interface AppModalsContainerProps {
   previewPhoto: PreviewPhotoData | null;
   setPreviewPhoto: (photo: PreviewPhotoData | null) => void;
 
-  // Shift Success Modal
-  successModalData: SuccessModalData | null;
-  backdropOpacity: Animated.Value;
-  sheetTranslateY: Animated.Value;
-  formatTimeStr: (val?: string) => string;
-  onCloseSuccessModal: () => void;
-  onNavigateToTab: (tab: TabType) => void;
-
   // Action Alert
   alertConfig: AlertModalConfig | null;
   setAlertConfig: (config: AlertModalConfig | null) => void;
@@ -62,32 +46,9 @@ export interface AppModalsContainerProps {
   oilChangeModalState: { visible: boolean; bikeNumber: string };
   setOilChangeModalState: React.Dispatch<React.SetStateAction<{ visible: boolean; bikeNumber: string }>>;
 
-  // OTA App Update
-  updateModalVisible: boolean;
-  updateState: any;
-  updateError?: string | null;
-  onApplyUpdate: () => void;
-  onCheckAgain: () => void;
-  onCloseUpdateModal: () => void;
-
   // Diagnostics
   showDiagnosticsModal: boolean;
   setShowDiagnosticsModal: (visible: boolean) => void;
-
-  // Broadcast
-  showBroadcastModal: boolean;
-  activeBroadcast: BroadcastNotificationItem | null;
-  onCloseBroadcast: () => void;
-  onVoteBroadcast: (broadcastId: string, response: 'AGREE' | 'DISAGREE') => Promise<void>;
-
-  // Broadcast History
-  showBroadcastHistory: boolean;
-  setShowBroadcastHistory: (visible: boolean) => void;
-  allBroadcasts: BroadcastNotificationItem[];
-  loadingBroadcastHistory: boolean;
-  onSelectBroadcastFromHistory: (item: BroadcastNotificationItem) => void;
-  onRefreshBroadcastHistory: () => void;
-  onMarkAllBroadcastsAsRead: () => void;
 
   // Plate Scanner
   showPlateScannerModal: boolean;
@@ -109,7 +70,6 @@ export interface AppModalsContainerProps {
 
   // Common Context
   employee: EmployeeProfile | null;
-  activeSession: WorkSession | null;
   colors: ThemeColors;
   isDarkMode: boolean;
   isRTL: boolean;
@@ -125,35 +85,12 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
   onSelectLang,
   previewPhoto,
   setPreviewPhoto,
-  successModalData,
-  backdropOpacity,
-  sheetTranslateY,
-  formatTimeStr,
-  onCloseSuccessModal,
-  onNavigateToTab,
   alertConfig,
   setAlertConfig,
   oilChangeModalState,
   setOilChangeModalState,
-  updateModalVisible,
-  updateState,
-  updateError,
-  onApplyUpdate,
-  onCheckAgain,
-  onCloseUpdateModal,
   showDiagnosticsModal,
   setShowDiagnosticsModal,
-  showBroadcastModal,
-  activeBroadcast,
-  onCloseBroadcast,
-  onVoteBroadcast,
-  showBroadcastHistory,
-  setShowBroadcastHistory,
-  allBroadcasts,
-  loadingBroadcastHistory,
-  onSelectBroadcastFromHistory,
-  onRefreshBroadcastHistory,
-  onMarkAllBroadcastsAsRead,
   showPlateScannerModal,
   onClosePlateScanner,
   onScannedPlate,
@@ -167,7 +104,6 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
   pendingSessions,
   onRefreshSupervisorData,
   employee,
-  activeSession,
   colors,
   isDarkMode,
   isRTL,
@@ -217,26 +153,6 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
         </ModuleErrorBoundary>
       )}
 
-      {/* Simple Start & End Shift Success Bottom Sheet Modal */}
-      {successModalData && (
-        <ModuleErrorBoundary moduleName="تأكيد الشفت" fallback={null}>
-          <SuccessShiftModal
-            data={successModalData}
-            employee={employee}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-            t={t}
-            backdropOpacity={backdropOpacity}
-            sheetTranslateY={sheetTranslateY}
-            formatTimeStr={formatTimeStr}
-            onClose={onCloseSuccessModal}
-            onNavigateToTab={onNavigateToTab}
-            onPreviewPhoto={setPreviewPhoto}
-          />
-        </ModuleErrorBoundary>
-      )}
-
       {/* Unified Action Alert & Permissions Bottom Sheet */}
       {alertConfig && (
         <ModuleErrorBoundary moduleName="نافذة التنبيهات" fallback={null}>
@@ -267,23 +183,6 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
         </ModuleErrorBoundary>
       )}
 
-      {/* Modern OTA App Update Bottom Sheet */}
-      {updateModalVisible && (
-        <ModuleErrorBoundary moduleName="تحديثات التطبيق" fallback={null}>
-          <AppUpdateBottomSheet
-            visible={updateModalVisible}
-            state={updateState}
-            errorMessage={updateError}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-            onApplyUpdate={onApplyUpdate}
-            onCheckAgain={onCheckAgain}
-            onClose={onCloseUpdateModal}
-          />
-        </ModuleErrorBoundary>
-      )}
-
       {/* Real-time Diagnostics & Crash Tracing Modal */}
       {showDiagnosticsModal && (
         <ModuleErrorBoundary moduleName="نافذة التشخيص" fallback={null}>
@@ -293,47 +192,6 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
             isDarkMode={isDarkMode}
             isRTL={isRTL}
             onClose={() => setShowDiagnosticsModal(false)}
-          />
-        </ModuleErrorBoundary>
-      )}
-
-      {/* Broadcast Announcement & Survey Poll Modal */}
-      {showBroadcastModal && (
-        <ModuleErrorBoundary moduleName="التعاميم والتصويت" fallback={null}>
-          <BroadcastModal
-            visible={showBroadcastModal}
-            broadcast={activeBroadcast}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-            lang={lang}
-            onClose={onCloseBroadcast}
-            onVote={onVoteBroadcast}
-            onPreviewImage={(url) => {
-              if (activeBroadcast) {
-                setPreviewPhoto({ url, title: activeBroadcast.title });
-              }
-            }}
-          />
-        </ModuleErrorBoundary>
-      )}
-
-      {/* Broadcast History Modal (مركز الإشعارات) */}
-      {showBroadcastHistory && (
-        <ModuleErrorBoundary moduleName="سجل التعاميم" fallback={null}>
-          <BroadcastHistoryModal
-            visible={showBroadcastHistory}
-            broadcasts={allBroadcasts}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-            lang={lang}
-            onClose={() => setShowBroadcastHistory(false)}
-            onSelectBroadcast={onSelectBroadcastFromHistory}
-            onPreviewImage={(url) => setPreviewPhoto({ url, title: 'معاينة صورة التعميم' })}
-            onRefresh={onRefreshBroadcastHistory}
-            onMarkAllAsRead={onMarkAllBroadcastsAsRead}
-            loading={loadingBroadcastHistory}
           />
         </ModuleErrorBoundary>
       )}

@@ -17,6 +17,13 @@
         "buildType": "apk"
       }
     },
+    "developer-apk": {
+      "distribution": "internal",
+      "channel": "developer",
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "production-apk": {
       "distribution": "internal",
       "channel": "manadeeb",

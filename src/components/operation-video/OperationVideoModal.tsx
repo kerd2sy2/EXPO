@@ -15,9 +15,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
+import * as FileSystem from 'expo-file-system/legacy';
 import { ThemeColors } from '@shared/theme';
 import { WorkSession } from '@shared/types';
-import { formatImageUrl, getStoredToken } from '../../services/api';
+import { API_BASE_URL, formatImageUrl, getStoredToken } from '../../services/api';
 import { supervisorApi, OperationVideo, DelegateWithStatus } from '../../modules/supervisor/services/supervisorApi';
 import { ModuleErrorBoundary } from '../error-boundaries/ModuleErrorBoundary';
 import { DateFilterType, filterOperationVideos } from './operationVideoHelpers';
@@ -87,27 +88,64 @@ export const OperationVideoModal: React.FC<OperationVideoModalProps> = ({
     [archiveVideos, searchQuery, filterType]
   );
 
+  const isSafeRemoteVideoUrl = (rawUrl: string): boolean => {
+    try {
+      const parsed = new URL(rawUrl);
+      return parsed.protocol === 'https:' || (__DEV__ && parsed.protocol === 'http:');
+    } catch {
+      return false;
+    }
+  };
+
+  const isSameApiOrigin = (rawUrl: string): boolean => {
+    try {
+      return new URL(rawUrl).origin === new URL(API_BASE_URL).origin;
+    } catch {
+      return false;
+    }
+  };
+
   const handlePlay = async (videoUrl?: string) => {
     if (!videoUrl) {
       Alert.alert('خطأ', 'رابط الفيديو غير متوفر');
       return;
     }
-    let fullUrl = formatImageUrl(videoUrl);
-    if (!fullUrl) {
+    const fullUrl = formatImageUrl(videoUrl);
+    if (!fullUrl || !isSafeRemoteVideoUrl(fullUrl)) {
       Alert.alert('خطأ', 'رابط الفيديو غير صالح');
       return;
     }
-    const token = await getStoredToken();
-    if (token) {
-      const sep = fullUrl.includes('?') ? '&' : '?';
-      fullUrl = `${fullUrl}${sep}token=${encodeURIComponent(token)}`;
+    // Never append JWT tokens to URL query strings. On native, authenticate same-origin
+    // streams via Authorization header into a temporary cache file for local playback.
+    if (Platform.OS !== 'web' && isSameApiOrigin(fullUrl) && FileSystem.cacheDirectory) {
+      const token = getStoredToken();
+      if (token) {
+        try {
+          const safeName = `op_vid_${Date.now()}.mp4`;
+          const localUri = `${FileSystem.cacheDirectory}${safeName}`;
+          const res = await FileSystem.downloadAsync(fullUrl, localUri, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.status >= 200 && res.status < 300) {
+            setPlayingVideoUrl(res.uri);
+            return;
+          }
+        } catch {
+          // Fall through to clean tokenless URL
+        }
+      }
     }
     setPlayingVideoUrl(fullUrl);
   };
 
   const handleOpenExternal = async () => {
-    if (playingVideoUrl) {
-      await WebBrowser.openBrowserAsync(playingVideoUrl).catch(() => {});
+    if (!playingVideoUrl || !isSafeRemoteVideoUrl(playingVideoUrl)) return;
+    try {
+      const parsed = new URL(playingVideoUrl);
+      parsed.searchParams.delete('token');
+      await WebBrowser.openBrowserAsync(parsed.toString()).catch(() => {});
+    } catch {
+      // Ignore invalid URL
     }
   };
 
@@ -132,8 +170,8 @@ export const OperationVideoModal: React.FC<OperationVideoModalProps> = ({
         setRecordedUri(res.assets[0].uri);
         setShowRecordSheet(true);
       }
-    } catch (err: any) {
-      Alert.alert('خطأ', err?.message || 'تعذر فتح الكاميرا.');
+    } catch {
+      Alert.alert('خطأ', 'تعذر فتح الكاميرا.');
     }
   };
 
@@ -156,8 +194,8 @@ export const OperationVideoModal: React.FC<OperationVideoModalProps> = ({
       setNewNotes('');
       fetchVideos();
       Alert.alert('تم بنجاح', 'تم حفظ وتوثيق الفيديو في الأرشيف بنجاح.');
-    } catch (err: any) {
-      Alert.alert('فشل الرفع', err?.message || 'تعذر رفع الفيديو إلى السيرفر.');
+    } catch {
+      Alert.alert('فشل الرفع', 'تعذر رفع الفيديو إلى السيرفر.');
     } finally {
       setUploading(false);
     }
@@ -173,8 +211,8 @@ export const OperationVideoModal: React.FC<OperationVideoModalProps> = ({
           try {
             await supervisorApi.deleteOperationVideo(video.id);
             setArchiveVideos((prev) => prev.filter((v) => v.id !== video.id));
-          } catch (err: any) {
-            Alert.alert('خطأ', err?.message || 'فشل حذف الفيديو');
+          } catch {
+            Alert.alert('خطأ', 'فشل حذف الفيديو');
           }
         },
       },
@@ -193,8 +231,8 @@ export const OperationVideoModal: React.FC<OperationVideoModalProps> = ({
         prev.map((v) => (v.id === editingVideo.id ? { ...v, order_number: editOrderNumber.trim(), notes: editNotes.trim() } : v))
       );
       setEditingVideo(null);
-    } catch (err: any) {
-      Alert.alert('خطأ', err?.message || 'فشل تحديث الفيديو');
+    } catch {
+      Alert.alert('خطأ', 'فشل تحديث الفيديو');
     } finally {
       setSavingEdit(false);
     }

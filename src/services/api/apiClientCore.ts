@@ -124,7 +124,9 @@ export const refreshAuthToken = async (): Promise<string | null> => {
 
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
-        console.warn('[Auth] Token refresh failed with status', response.status, errData);
+        if (__DEV__) {
+          console.warn('[Auth] Token refresh failed with status', response.status, errData);
+        }
         if (response.status === 401 || response.status === 403) {
           triggerSessionExpired();
         }
@@ -178,8 +180,10 @@ export async function apiRequest<T = any>(
       getActiveBranchId() ||
       getCurrentBranchId() ||
       '').trim();
+  const rawTok = getStoredToken() || '';
+  const userScopeForKey = rawTok ? rawTok.slice(-16) : 'anon';
   const cleanUrlForCache = url.replace(/([?&])_t=\d+&?/g, '$1').replace(/[?&]$/, '');
-  const cacheKey = `${branchForKey}|${cleanUrlForCache}`;
+  const cacheKey = `${userScopeForKey}|${branchForKey}|${cleanUrlForCache}`;
 
   // Mutating requests invalidate stale GET cache so subsequent reads see fresh server state
   if (method !== 'GET') {

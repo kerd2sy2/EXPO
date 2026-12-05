@@ -8,10 +8,8 @@ import { SupervisorReportScreen } from '../screens/supervisor-report/Report';
 import { AdvanceRequestScreen } from '../screens/advances/Request';
 import { EmployeesScreen } from '../screens/employees/Employees';
 import { IdentifiersScreen } from '../screens/identifiers/Identifiers';
-import { NotificationsScreen } from '../screens/notifications/Notifications';
 import { OrdersReviewScreen } from '../screens/orders-review/OrdersReview';
 import { QuickShiftScreen } from '../screens/quick-shift/QuickShiftScreen';
-import { HistoryScreen } from '../../../screens/history/History';
 import { SupervisorTabContentProps } from './supervisorTabContentTypes';
 
 export const SupervisorOpsAndHrTabs: React.FC<SupervisorTabContentProps> = React.memo((props) => {
@@ -23,43 +21,23 @@ export const SupervisorOpsAndHrTabs: React.FC<SupervisorTabContentProps> = React
     employee,
     branchScopedWorkingDelegates,
     branchScopedDelegates,
-    pendingSessions,
     vehicles,
     loadingSupervisorData,
     fetchSupervisorData,
     handleHomeScroll,
     setCurrentTab,
     handleNavigateToTab,
-    t,
-    lang,
-    pendingAdvances,
-    pendingMaintenance,
     setPreviewPhoto,
-    setTargetApprovalSessionId,
-    setTargetApprovalEmployeeId,
     inventoryItems,
     loadingOperationsData,
     fetchOperationsData,
     handleVehicleDispensedOptimistic,
     reportInitialMode,
     advanceInitialMode,
-    setReadNotifIds,
-    notifHeaderActionsRef,
     ordersDatePickerOpen,
     setOrdersDatePickerOpen,
     ordersSearchPickerOpen,
     setOrdersSearchPickerOpen,
-    historySessions,
-    loadingHistory,
-    selectedHistorySession,
-    setSelectedHistorySession,
-    selectedHistoryMonthKey,
-    setSelectedHistoryMonthKey,
-    setSelectedHistoryMonthLabel,
-    fetchHistory,
-    formatDateStr,
-    formatTimeStr,
-    monthlyTarget,
   } = props;
 
   if (currentTab === 'operations') {
@@ -120,46 +98,6 @@ export const SupervisorOpsAndHrTabs: React.FC<SupervisorTabContentProps> = React
             onNavigateToTab={handleNavigateToTab}
             onVehicleDispensed={handleVehicleDispensedOptimistic}
             onScroll={handleHomeScroll}
-          />
-        </ModuleErrorBoundary>
-      </View>
-    );
-  }
-
-  if (currentTab === 'add-vehicle') {
-    return (
-      <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-        <ModuleErrorBoundary moduleName="إضافة مركبة جديدة" colors={colors} onReset={() => fetchOperationsData(false, true)}>
-          <OperationsScreen
-            mode="add-vehicle"
-            inventoryItems={inventoryItems}
-            vehicles={vehicles}
-            employees={branchScopedDelegates}
-            loading={loadingOperationsData}
-            onRefresh={() => fetchOperationsData(false, true)}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-          />
-        </ModuleErrorBoundary>
-      </View>
-    );
-  }
-
-  if (currentTab === 'accident-report') {
-    return (
-      <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-        <ModuleErrorBoundary moduleName="بلاغ عن حادث" colors={colors} onReset={() => fetchOperationsData(false, true)}>
-          <OperationsScreen
-            mode="accidents"
-            inventoryItems={inventoryItems}
-            vehicles={vehicles}
-            employees={branchScopedDelegates}
-            loading={loadingOperationsData}
-            onRefresh={() => fetchOperationsData(false, true)}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
           />
         </ModuleErrorBoundary>
       </View>
@@ -247,36 +185,6 @@ export const SupervisorOpsAndHrTabs: React.FC<SupervisorTabContentProps> = React
     );
   }
 
-  if (currentTab === 'notifications') {
-    return (
-      <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-        <ModuleErrorBoundary moduleName="مركز الإشعارات" colors={colors} onReset={() => fetchSupervisorData(false, true)}>
-          <NotificationsScreen
-            pendingSessions={pendingSessions}
-            workingDelegates={branchScopedWorkingDelegates}
-            vehicles={vehicles}
-            pendingMaintenance={pendingMaintenance}
-            pendingAdvances={pendingAdvances}
-            onNavigateToTab={(tab, meta) => {
-              if (meta?.sessionId) setTargetApprovalSessionId(meta.sessionId);
-              if (meta?.employeeId) setTargetApprovalEmployeeId(meta.employeeId);
-              setCurrentTab(tab);
-            }}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-            onRefresh={() => fetchSupervisorData(false, true)}
-            loading={loadingSupervisorData}
-            onReadStatusChange={(ids) => setReadNotifIds(new Set(ids))}
-            onRegisterHeaderActions={(actions) => {
-              notifHeaderActionsRef.current = actions;
-            }}
-          />
-        </ModuleErrorBoundary>
-      </View>
-    );
-  }
-
   if (currentTab === 'orders-review') {
     return (
       <View style={{ flex: 1, backgroundColor: 'transparent' }}>
@@ -316,41 +224,6 @@ export const SupervisorOpsAndHrTabs: React.FC<SupervisorTabContentProps> = React
               fetchOperationsData(true, true);
             }}
             onScroll={handleHomeScroll}
-          />
-        </ModuleErrorBoundary>
-      </View>
-    );
-  }
-
-  if (currentTab === 'history') {
-    return (
-      <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-        <ModuleErrorBoundary
-          moduleName="سجل الشفتات"
-          colors={colors}
-          onReset={() => {
-            if (employee?.id) fetchHistory(employee.id);
-          }}
-        >
-          <HistoryScreen
-            historySessions={historySessions}
-            loading={loadingHistory}
-            selectedSession={selectedHistorySession}
-            onSelectSession={setSelectedHistorySession}
-            selectedMonthKey={selectedHistoryMonthKey}
-            onSelectMonthKey={(key, label) => {
-              setSelectedHistoryMonthKey(key);
-              setSelectedHistoryMonthLabel(label);
-            }}
-            onPreviewPhoto={setPreviewPhoto}
-            formatDateStr={formatDateStr}
-            formatTimeStr={formatTimeStr}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-            t={t}
-            lang={lang}
-            monthlyTarget={monthlyTarget}
           />
         </ModuleErrorBoundary>
       </View>

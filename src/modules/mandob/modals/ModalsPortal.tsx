@@ -10,7 +10,6 @@ import {
   ThemeColors,
 } from '../../../types/delegate';
 import { ModuleErrorBoundary } from '../../../components/error-boundaries/ModuleErrorBoundary';
-import { SuccessShiftModal } from '../../../components/modals/fleet/SuccessShift';
 import { LanguageModal } from '../../../components/modals/common/language/Language';
 import { QrCodeModal } from '../../../components/modals/common/QrCode';
 import { ImagePreviewModal } from '../../../components/modals/common/ImagePreview';
@@ -18,10 +17,8 @@ import { ActionAlertBottomSheet, AlertModalConfig } from '../../../components/mo
 import { AppUpdateBottomSheet } from '../../../components/modals/common/AppUpdate';
 import { DiagnosticsModal } from '../../../components/modals/common/diagnostics/Diagnostics';
 import { BroadcastModal } from '../../supervisor/modals/broadcast/Broadcast';
-import { BroadcastHistoryModal } from '../../supervisor/modals/broadcast-history/BroadcastHistory';
 import { OilChangeBottomSheet } from '../../../components/modals/fleet/OilChangeSheet';
 import { PlateScannerModal } from '../../../features/plate-scanner';
-import { getCurrentMonthInfo } from '../../../screens/history/History';
 
 interface DelegateModalsPortalProps {
   employee: EmployeeProfile;
@@ -189,34 +186,6 @@ export const DelegateModalsPortal: React.FC<DelegateModalsPortalProps> = React.m
         </ModuleErrorBoundary>
       )}
 
-      {/* Simple Start & End Shift Success Bottom Sheet Modal */}
-      {successModalData && (
-        <ModuleErrorBoundary moduleName="تأكيد الشفت" colors={colors} fallback={null}>
-          <SuccessShiftModal
-            data={successModalData}
-            employee={employee}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-            t={t}
-            backdropOpacity={backdropOpacity}
-            sheetTranslateY={sheetTranslateY}
-            formatTimeStr={formatTimeStr}
-            onClose={closeSuccessModal}
-            onNavigateToTab={(tab) => {
-              if (tab === 'history') {
-                const currentMonth = getCurrentMonthInfo(lang);
-                setSelectedHistoryMonthKey(currentMonth.key);
-                setSelectedHistoryMonthLabel(currentMonth.label);
-              }
-              mainScrollRef.current?.scrollTo({ y: 0, animated: false });
-              setCurrentTab(tab);
-            }}
-            onPreviewPhoto={setPreviewPhoto}
-          />
-        </ModuleErrorBoundary>
-      )}
-
       {/* Unified Action Alert & Permissions Bottom Sheet */}
       {Boolean(alertConfig) && (
         <ModuleErrorBoundary moduleName="نافذة التنبيهات" colors={colors} fallback={null}>
@@ -295,30 +264,6 @@ export const DelegateModalsPortal: React.FC<DelegateModalsPortalProps> = React.m
                 setPreviewPhoto({ url, title: activeBroadcast.title });
               }
             }}
-          />
-        </ModuleErrorBoundary>
-      )}
-
-      {/* Broadcast History Modal (مركز الإشعارات) */}
-      {showBroadcastHistory && (
-        <ModuleErrorBoundary moduleName="سجل التعاميم" colors={colors} fallback={null}>
-          <BroadcastHistoryModal
-            visible={showBroadcastHistory}
-            broadcasts={allBroadcasts}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-            lang={lang}
-            onClose={() => setShowBroadcastHistory(false)}
-            onSelectBroadcast={(item) => {
-              setActiveBroadcast(item);
-              setShowBroadcastHistory(false);
-              setShowBroadcastModal(true);
-            }}
-            onPreviewImage={(url) => setPreviewPhoto({ url, title: 'معاينة صورة التعميم' })}
-            onRefresh={handleRefreshNotificationsHistory}
-            onMarkAllAsRead={handleMarkAllAsRead}
-            loading={loadingBroadcastHistory}
           />
         </ModuleErrorBoundary>
       )}

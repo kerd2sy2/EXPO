@@ -25,13 +25,19 @@ export const checkEdaraAccess = (user: EmployeeProfile | null | undefined): Guar
     ''
   ).toUpperCase().trim();
 
-  const isExecutive =
-    rawRole === 'SUPER_ADMIN' ||
-    rawRole === 'OWNER' ||
-    rawRole === 'GENERAL_MANAGER' ||
-    rawRole === 'ADMIN' ||
-    rawRole.includes('إدارة') ||
-    rawRole.includes('مدير');
+  const EDARA_ROLES = new Set([
+    'SUPER_ADMIN',
+    'SUPERADMIN',
+    'OWNER',
+    'GENERAL_MANAGER',
+    'ADMIN',
+    'MANAGEMENT',
+    'إدارة',
+    'مدير',
+    'مدير عام',
+    'المدير العام',
+  ]);
+  const isExecutive = EDARA_ROLES.has(rawRole);
 
   if (isExecutive) {
     return { allowed: true };

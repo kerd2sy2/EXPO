@@ -1,45 +1,80 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+
+export interface SecureStorageOptions {
+  requireAuthentication?: boolean;
+  authenticationPrompt?: string;
+}
 
 let SecureStore: any = null;
 try {
   SecureStore = require('expo-secure-store');
 } catch {
-  // Graceful fallback to AsyncStorage if expo-secure-store is not available in current runtime
+  // Only web may fall back to AsyncStorage; native platforms fail closed.
 }
 
+const isWeb = Platform.OS === 'web';
+
 export const secureStorage = {
-  setItem: async (key: string, value: string): Promise<void> => {
-    try {
-      if (SecureStore && typeof SecureStore.setItemAsync === 'function') {
-        await SecureStore.setItemAsync(key, value);
-        return;
-      }
-    } catch (e) {
-      console.warn('[SecureStorage] SecureStore setItem failed, falling back to AsyncStorage:', e);
+  setItem: async (key: string, value: string, options?: SecureStorageOptions): Promise<void> => {
+    if (isWeb) {
+      await AsyncStorage.setItem(key, value);
+      return;
     }
-    await AsyncStorage.setItem(key, value);
+    if (!SecureStore || typeof SecureStore.setItemAsync !== 'function') {
+      throw new Error('SecureStore is unavailable on native platform');
+    }
+    const storeOpts = options?.requireAuthentication
+      ? {
+          requireAuthentication: true,
+          authenticationPrompt: options.authenticationPrompt || 'Authenticate to access credentials',
+        }
+      : undefined;
+    try {
+      await SecureStore.setItemAsync(key, value, storeOpts);
+    } catch (e) {
+      // If hardware auth option fails on a device without biometrics enrolled, retry standard Keychain/Keystore
+      if (storeOpts) {
+        await SecureStore.setItemAsync(key, value);
+      } else {
+        throw e;
+      }
+    }
+    // Always purge any legacy plaintext copy in AsyncStorage
+    await AsyncStorage.removeItem(key).catch(() => {});
   },
 
-  getItem: async (key: string): Promise<string | null> => {
-    try {
-      if (SecureStore && typeof SecureStore.getItemAsync === 'function') {
-        const val = await SecureStore.getItemAsync(key);
-        if (val !== null) return val;
-      }
-    } catch (e) {
-      console.warn('[SecureStorage] SecureStore getItem failed, checking AsyncStorage:', e);
+  getItem: async (key: string, options?: SecureStorageOptions): Promise<string | null> => {
+    if (isWeb) {
+      return AsyncStorage.getItem(key);
     }
-    return AsyncStorage.getItem(key);
+    if (!SecureStore || typeof SecureStore.getItemAsync !== 'function') {
+      return null;
+    }
+    const storeOpts = options?.requireAuthentication
+      ? {
+          requireAuthentication: true,
+          authenticationPrompt: options.authenticationPrompt || 'Authenticate to access credentials',
+        }
+      : undefined;
+    try {
+      const val = await SecureStore.getItemAsync(key, storeOpts);
+      return val ?? null;
+    } catch {
+      return null;
+    }
   },
 
   removeItem: async (key: string): Promise<void> => {
-    try {
-      if (SecureStore && typeof SecureStore.deleteItemAsync === 'function') {
+    if (!isWeb && SecureStore && typeof SecureStore.deleteItemAsync === 'function') {
+      try {
         await SecureStore.deleteItemAsync(key);
+      } catch (e) {
+        if (__DEV__) {
+          console.warn('[SecureStorage] SecureStore deleteItem failed:', e);
+        }
       }
-    } catch (e) {
-      console.warn('[SecureStorage] SecureStore deleteItem failed:', e);
     }
-    await AsyncStorage.removeItem(key);
+    await AsyncStorage.removeItem(key).catch(() => {});
   },
 };

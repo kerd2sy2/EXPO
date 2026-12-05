@@ -14,7 +14,10 @@ import {
   saveCachedUser,
   isBiometricEnabled,
   saveLastCredentialsForBiometrics,
+  clearSavedBiometrics,
 } from '../../services/api';
+import { clearApiGetCache } from '../../services/api/apiClientCore';
+import { clearCustodyCaches } from '../../modules/supervisor/custody/screens/home/useState';
 import { analytics } from '../../services/core/analytics';
 import { AlertModalConfig } from '../../components/modals/common/ActionAlert';
 import { shiftSessionService } from '../shift/services/shiftSessionService';
@@ -196,9 +199,12 @@ export function createAuthLoginHandlers({
         }).catch(() => {});
       }
       clearWorkCaches();
+      clearApiGetCache();
       await Promise.all([
         setAuthToken(null),
         saveCachedUser(null),
+        clearSavedBiometrics(),
+        clearCustodyCaches(),
         shiftSessionService.confirmShiftEnded(),
         AsyncStorage.removeItem('@aams_active_module'),
         AsyncStorage.removeItem('@aams_cached_history_sessions'),

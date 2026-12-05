@@ -385,7 +385,7 @@ export const MandobPortal: React.FC<MandobPortalProps> = ({
                 isRTL={isRTL}
                 lang={lang}
                 onPressProfile={() => setCurrentTab('profile')}
-                onLongPressProfile={() => setShowDiagnosticsModal(true)}
+                onLongPressProfile={__DEV__ ? () => setShowDiagnosticsModal(true) : undefined}
                 onPressAddLocalizedName={() => setShowAddNameSheet(true)}
                 onPressQr={() => setShowQrModal(true)}
                 onPressNotifications={() => setShowNotificationsSheet(true)}

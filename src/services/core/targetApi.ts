@@ -1,16 +1,7 @@
-import { Platform } from 'react-native';
 import { API_BASE_URL, getStoredToken, loadStoredToken, refreshAuthToken, triggerSessionExpired } from '../api';
 import { logDebugError } from './errorLogger';
 import {
-  TargetDashboardSummary,
   IdentifierPerformance,
-  IdentifierDetails,
-  DriverPerformance,
-  TargetAlertItem,
-  ExcelImportPreview,
-  ConfirmImportResponse,
-  TargetSettings,
-  AccountStatus,
   IdentifierHistoryResponse,
 } from '../../types/target';
 
@@ -128,24 +119,7 @@ async function targetFetch(
 }
 
 export const targetApi = {
-  // 1. Dashboard Summary
-  getDashboard: async (month?: string, branch?: string, startDate?: string, endDate?: string): Promise<TargetDashboardSummary> => {
-    const q = new URLSearchParams();
-    if (month) q.append('month', month);
-    if (startDate) q.append('start_date', startDate);
-    if (endDate) q.append('end_date', endDate);
-    if (branch && branch !== 'all') q.append('branch', branch);
-    const queryString = q.toString();
-    const url = queryString ? `${API_BASE_URL}/target/dashboard?${queryString}` : `${API_BASE_URL}/target/dashboard`;
-    const res = await targetFetch(url, { headers: await getHeaders() });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'فشل في جلب بيانات لوحة التحكم');
-    }
-    return res.json();
-  },
-
-  // 2. Identifiers List
+  // 1. Identifiers List
   listIdentifiers: async (params?: {
     search?: string;
     status?: string;
@@ -173,20 +147,7 @@ export const targetApi = {
     return Array.isArray(data) ? data : [];
   },
 
-  // 3. Identifier Details
-  getIdentifierDetails: async (id: string, month?: string): Promise<IdentifierDetails> => {
-    const url = month
-      ? `${API_BASE_URL}/target/identifiers/${id}?month=${encodeURIComponent(month)}`
-      : `${API_BASE_URL}/target/identifiers/${id}`;
-    const res = await targetFetch(url, { headers: await getHeaders() });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'فشل في جلب تفاصيل المعرف');
-    }
-    return res.json();
-  },
-
-  // 3b. Identifier Custody & Shift History (Day & Hour timeline)
+  // 2. Identifier Custody & Shift History (Day & Hour timeline)
   getIdentifierHistory: async (code: string, app?: string): Promise<IdentifierHistoryResponse> => {
     const q = new URLSearchParams();
     q.append('code', code);
@@ -221,276 +182,12 @@ export const targetApi = {
     return res.json();
   },
 
-  // 5. Update Identifier (Admin only)
-  updateIdentifier: async (
-    id: string,
-    data: {
-      name?: string;
-      code?: string;
-      monthly_target?: number;
-      daily_target?: number;
-      is_active?: boolean;
-      account_status?: AccountStatus;
-    }
-  ): Promise<any> => {
-    const res = await targetFetch(`${API_BASE_URL}/target/identifiers/${id}`, {
-      method: 'PUT',
-      headers: await getHeaders(),
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'فشل في تحديث المعرف');
-    }
-    return res.json();
-  },
-
-  // 6. Delete Identifier (Admin only)
-  deleteIdentifier: async (id: string): Promise<any> => {
-    const res = await targetFetch(`${API_BASE_URL}/target/identifiers/${id}`, {
-      method: 'DELETE',
-      headers: await getHeaders(),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'فشل في حذف المعرف');
-    }
-    return res.json();
-  },
-
+  // 4. Link / Unlink Identifier Employee
   linkIdentifierEmployee: async (idOrCode: string, employeeId: string | null): Promise<any> => {
     const res = await targetFetch(`${API_BASE_URL}/target/identifiers/${encodeURIComponent(idOrCode)}/link-employee`, {
       method: 'PATCH', headers: await getHeaders(), body: JSON.stringify({ employee_id: employeeId || '' }),
     });
     if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || 'فشل في تحديث ربط المندوب'); }
-    return res.json();
-  },
-
-  // 7. Drivers List
-  listDrivers: async (params?: {
-    search?: string;
-    month?: string;
-    startDate?: string;
-    endDate?: string;
-    branch?: string;
-  }): Promise<DriverPerformance[]> => {
-    const q = new URLSearchParams();
-    if (params?.search) q.append('search', params.search);
-    if (params?.month) q.append('month', params.month);
-    if (params?.startDate) q.append('start_date', params.startDate);
-    if (params?.endDate) q.append('end_date', params.endDate);
-    if (params?.branch && params.branch !== 'all') q.append('branch', params.branch);
-
-    const res = await targetFetch(`${API_BASE_URL}/target/drivers?${q.toString()}`, {
-      headers: await getHeaders(),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'فشل في جلب بيانات المندوبين');
-    }
-    const data = await res.json().catch(() => []);
-    return Array.isArray(data) ? data : [];
-  },
-
-  // 8. Alerts List
-  listAlerts: async (params?: {
-    date?: string;
-    unresolved_only?: boolean;
-    branch?: string;
-  }): Promise<TargetAlertItem[]> => {
-    const q = new URLSearchParams();
-    if (params?.date) q.append('date', params.date);
-    if (params?.unresolved_only) q.append('unresolved_only', 'true');
-    if (params?.branch && params.branch !== 'all') q.append('branch', params.branch);
-
-    const res = await targetFetch(`${API_BASE_URL}/target/alerts?${q.toString()}`, {
-      headers: await getHeaders(),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'فشل في جلب التنبيهات');
-    }
-    const data = await res.json().catch(() => []);
-    return Array.isArray(data) ? data : [];
-  },
-
-  // 9. Resolve Alert
-  resolveAlert: async (id: string): Promise<any> => {
-    const res = await targetFetch(`${API_BASE_URL}/target/alerts/${id}/resolve`, {
-      method: 'PATCH',
-      headers: await getHeaders(),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'فشل في تسوية التنبيه');
-    }
-    return res.json();
-  },
-
-  // 9b. Resolve All Alerts
-  resolveAllAlerts: async (branch?: string, date?: string): Promise<any> => {
-    const q = new URLSearchParams();
-    if (branch && branch !== 'all') q.append('branch', branch);
-    if (date) q.append('date', date);
-    const queryString = q.toString();
-    const url = queryString
-      ? `${API_BASE_URL}/target/alerts/resolve-all?${queryString}`
-      : `${API_BASE_URL}/target/alerts/resolve-all`;
-    const res = await targetFetch(url, {
-      method: 'PATCH',
-      headers: await getHeaders(),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'فشل في تسوية جميع التنبيهات');
-    }
-    return res.json();
-  },
-
-  // 10. Excel Import Preview
-  previewExcel: async (
-    file: { uri: string; name: string; type?: string; mimeType?: string; file?: any },
-    customDate?: string
-  ): Promise<ExcelImportPreview> => {
-    let token = getStoredToken();
-    if (!token) {
-      token = await loadStoredToken();
-    }
-
-    const formData = new FormData();
-
-    if (Platform.OS === 'web') {
-      if (file.file && typeof file.file === 'object') {
-        formData.append('file', file.file, file.name);
-      } else if (file.uri && file.uri.startsWith('blob:')) {
-        try {
-          const blobRes = await fetch(file.uri);
-          const blob = await blobRes.blob();
-          formData.append('file', blob, file.name);
-        } catch {
-          // @ts-ignore
-          formData.append('file', {
-            uri: file.uri,
-            name: file.name,
-            type: file.mimeType || file.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          });
-        }
-      } else {
-        // @ts-ignore
-        formData.append('file', {
-          uri: file.uri,
-          name: file.name,
-          type: file.mimeType || file.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        });
-      }
-    } else {
-      // Mobile (Android / iOS):
-      // React Native FormData expects { uri, name, type }.
-      // This is converted by React Native's native network layer (OkHttp / RCTNetworking).
-      // @ts-ignore: React Native FormData file shape
-      formData.append('file', {
-        uri: file.uri,
-        name: file.name,
-        type: file.mimeType || file.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      });
-    }
-
-    if (customDate) {
-      formData.append('date', customDate);
-    }
-
-    // Using XMLHttpRequest directly bypasses expo/fetch (WinterCG fetch),
-    // which in Expo SDK 52+ rejects React Native file objects with "Unsupported FormDataPart implementation".
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', `${API_BASE_URL}/admin/target/import/preview`);
-      xhr.timeout = 45000;
-      xhr.setRequestHeader('Accept', 'application/json');
-      if (token) {
-        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-      }
-
-      xhr.onload = () => {
-        let resData: any;
-        try {
-          resData = JSON.parse(xhr.responseText);
-        } catch {
-          resData = { error: xhr.responseText };
-        }
-
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve(resData);
-        } else {
-          reject(new Error(resData?.error || resData?.message || `فشل في فحص ومعاينة ملف الإكسل (رمز: ${xhr.status})`));
-        }
-      };
-
-      xhr.onerror = () => {
-        reject(new Error('فشل الاتصال بالخادم أثناء رفع الملف. يرجى التحقق من اتصال الإنترنت.'));
-      };
-
-      xhr.ontimeout = () => {
-        reject(new Error('انتهت مهلة فحص ومعاينة ملف الإكسل (45 ثانية). يرجى المحاولة مرة أخرى.'));
-      };
-
-      xhr.send(formData);
-    });
-  },
-
-  // 11. Confirm Excel Import
-  confirmExcel: async (data: {
-    file_name: string;
-    order_date: string;
-    deduplication_action: 'IGNORE_DUPLICATES' | 'REPLACE_DUPLICATES' | 'CANCEL';
-    rows: any[];
-  }): Promise<ConfirmImportResponse> => {
-    const res = await targetFetch(`${API_BASE_URL}/admin/target/import/confirm`, {
-      method: 'POST',
-      headers: await getHeaders(),
-      body: JSON.stringify(data),
-    }, 20000);
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'فشل في حفظ بيانات الإكسل في قاعدة البيانات');
-    }
-    return res.json();
-  },
-
-  // 12. Settings
-  getTargetSettings: async (): Promise<TargetSettings> => {
-    const res = await targetFetch(`${API_BASE_URL}/target/settings`, {
-      headers: await getHeaders(),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'فشل في قراءة إعدادات التارچت');
-    }
-    return res.json();
-  },
-
-  updateTargetSettings: async (settings: TargetSettings): Promise<any> => {
-    const res = await targetFetch(`${API_BASE_URL}/target/settings`, {
-      method: 'PUT',
-      headers: await getHeaders(),
-      body: JSON.stringify(settings),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'فشل في تحديث إعدادات التارچت');
-    }
-    return res.json();
-  },
-
-  // 13. Delete All Identifiers & Associated Data (Wipe all data to start fresh)
-  deleteAllIdentifiers: async (): Promise<{ message: string }> => {
-    const res = await targetFetch(`${API_BASE_URL}/target/identifiers`, {
-      method: 'DELETE',
-      headers: await getHeaders(),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'فشل في مسح المعرفات');
-    }
     return res.json();
   },
 };

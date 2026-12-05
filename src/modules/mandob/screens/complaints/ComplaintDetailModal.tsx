@@ -112,6 +112,14 @@ export const ComplaintDetailModal: React.FC<ComplaintDetailModalProps> = ({
   const serverOrigin = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
   const resolveUrl = (raw: string) =>
     raw.startsWith('http') ? raw : `${serverOrigin}${raw.startsWith('/') ? raw : `/${raw}`}`;
+  const isSafeExternalUrl = (candidate: string): boolean => {
+    try {
+      const parsed = new URL(candidate);
+      return parsed.protocol === 'https:' || (__DEV__ && parsed.protocol === 'http:');
+    } catch {
+      return false;
+    }
+  };
 
   const bubbleBg = isDarkMode ? 'rgba(255,255,255,0.04)' : '#f8fafc';
   const replyBubbleBg = isDarkMode ? 'rgba(16, 185, 129, 0.12)' : '#ecfdf5';
@@ -314,7 +322,9 @@ export const ComplaintDetailModal: React.FC<ComplaintDetailModalProps> = ({
                                     activeOpacity={0.8}
                                     onPress={() => {
                                       if (att.type === 'video') {
-                                        Linking.openURL(fullUrl).catch(() => {});
+                                        if (isSafeExternalUrl(fullUrl)) {
+                                          Linking.openURL(fullUrl).catch(() => {});
+                                        }
                                       } else {
                                         setPreviewUri(fullUrl);
                                       }

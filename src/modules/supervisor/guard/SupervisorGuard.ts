@@ -26,14 +26,21 @@ export const checkSupervisorAccess = (user: EmployeeProfile | null | undefined):
     ''
   ).toUpperCase().trim();
 
-  const isSupervisorOrAdmin =
-    rawRole.includes('SUPERVISOR') ||
-    rawRole.includes('مشرف') ||
-    rawRole.includes('ADMIN') ||
-    rawRole.includes('MANAGEMENT') ||
-    rawRole.includes('OWNER') ||
-    rawRole.includes('GENERAL_MANAGER') ||
-    rawRole.includes('BRANCH_MANAGER');
+  const SUPERVISOR_ROLES = new Set([
+    'SUPERVISOR',
+    'FIELD_SUPERVISOR',
+    'OPERATIONS_SUPERVISOR',
+    'ADMIN',
+    'SUPER_ADMIN',
+    'SUPERADMIN',
+    'MANAGEMENT',
+    'OWNER',
+    'GENERAL_MANAGER',
+    'BRANCH_MANAGER',
+    'مشرف',
+    'مشرف ميداني',
+  ]);
+  const isSupervisorOrAdmin = SUPERVISOR_ROLES.has(rawRole);
 
   const hasExplicitAppPerm = Boolean(
     user.app_permissions?.eshraf === true ||

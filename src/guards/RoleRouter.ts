@@ -9,7 +9,7 @@ export type UserModuleType = 'mandob' | 'supervisor' | 'edara';
 const STORED_PORTAL_KEY = '@aams_active_module';
 
 export interface UserRoleResolution {
-  activeModule: UserModuleType;
+  activeModule: UserModuleType | null;
   availableModules: UserModuleType[];
   isMultiRole: boolean;
   canAccessMandob: boolean;
@@ -20,6 +20,7 @@ export interface UserRoleResolution {
 /**
  * Resolves available modules strictly across the 3 core portals (mandob, supervisor, edara).
  * Custody is a permission-gated feature inside the supervisor portal, not a standalone portal.
+ * Returns activeModule: null when the user has no authorized portal (never defaults to mandob).
  */
 export const resolveUserRoles = (user: EmployeeProfile | null | undefined): UserRoleResolution => {
   const canAccessMandob = hasMandobPermission(user);
@@ -31,7 +32,7 @@ export const resolveUserRoles = (user: EmployeeProfile | null | undefined): User
   if (canAccessSupervisor) availableModules.push('supervisor');
   if (canAccessEdara) availableModules.push('edara');
 
-  let defaultModule: UserModuleType = 'mandob';
+  let defaultModule: UserModuleType | null = null;
   if (canAccessMandob && !canAccessSupervisor && !canAccessEdara) {
     defaultModule = 'mandob';
   } else if (canAccessSupervisor && !canAccessMandob) {

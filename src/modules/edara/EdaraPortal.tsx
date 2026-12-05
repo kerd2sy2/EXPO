@@ -13,7 +13,7 @@ import * as Haptics from 'expo-haptics';
 import { EmployeeProfile, ThemeColors } from '../../types/delegate';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { apiRequest, formatImageUrl } from '../../services/api';
-import { custodyService, CustodyDayData } from '../supervisor/custody/services/custodyApi';
+import { custodyService, CustodyDayData, hasCustodyPermission } from '../supervisor/custody/services/custodyApi';
 import { notificationService } from '../../services/notifications/notifications';
 import { NotificationsBottomSheet } from '../../components/modals/common/Notifications';
 import { UserModuleType } from '../../guards/RoleRouter';
@@ -64,12 +64,14 @@ export const EdaraPortal: React.FC<EdaraPortalProps> = ({
     showProfile ? 'profile' : 'home'
   );
 
+  const canViewCustody = hasCustodyPermission(employee);
+
   const loadData = useCallback(async () => {
     try {
       setRefreshing(true);
       const [empRes, custodyRes] = await Promise.allSettled([
         apiRequest<{ data: any[] }>('/employees?limit=200'),
-        custodyService.getDays(),
+        canViewCustody ? custodyService.getDays() : Promise.resolve([] as CustodyDayData[]),
       ]);
 
       let totalEmp = 0;
@@ -98,7 +100,7 @@ export const EdaraPortal: React.FC<EdaraPortalProps> = ({
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [canViewCustody]);
 
   useEffect(() => {
     loadData();
@@ -111,7 +113,7 @@ export const EdaraPortal: React.FC<EdaraPortalProps> = ({
       .catch(() => {});
   }, [loadData]);
 
-  if (showCustodyDetails) {
+  if (showCustodyDetails && canViewCustody) {
     return (
       <ModuleErrorBoundary moduleName="تفاصيل العهدة" colors={colors} onReset={() => setShowCustodyDetails(false)}>
         <EdaraCustodyDetailsView
