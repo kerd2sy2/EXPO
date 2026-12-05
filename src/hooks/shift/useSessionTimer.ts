@@ -55,24 +55,38 @@ export function useSessionTimer(activeSession: WorkSession | null) {
       return;
     }
 
-    // Initial calculation immediately
-    calculateElapsed();
+    const startTimer = () => {
+      if (timerRef.current) return;
+      timerRef.current = setInterval(calculateElapsed, 1000);
+    };
 
-    // 1-second interval
-    timerRef.current = setInterval(calculateElapsed, 1000);
-
-    // Reconcile immediately when returning from background
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        calculateElapsed();
-      }
-    });
-
-    return () => {
+    const stopTimer = () => {
       if (timerRef.current) {
         clearInterval(timerRef.current);
         timerRef.current = null;
       }
+    };
+
+    // Initial calculation immediately
+    calculateElapsed();
+
+    // Only tick 1-second interval while app is foregrounded
+    if (AppState.currentState === 'active') {
+      startTimer();
+    }
+
+    // Pause timer in background; reconcile & resume immediately on foreground
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        calculateElapsed();
+        startTimer();
+      } else {
+        stopTimer();
+      }
+    });
+
+    return () => {
+      stopTimer();
       sub.remove();
     };
   }, [activeSession?.id, activeSession?.start_time]);

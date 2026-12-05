@@ -199,7 +199,7 @@ export const MandobPortal: React.FC<MandobPortalProps> = ({
     };
   }, [employee?.id, perf.isTargetAchieved, currentTab, isHomeDataReady]);
 
-  const updates = useAppUpdates(isRTL);
+  const updates = useAppUpdates(isRTL, undefined, false);
   const broadcasts = useBroadcasts(employee, lang, (bike) => {
     setOilChangeModalState({
       visible: true,

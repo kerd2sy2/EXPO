@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  AppState,
   View,
   Text,
   Modal,
@@ -36,6 +37,14 @@ export const PlateScannerModal: React.FC<PlateScannerModalProps> = ({
   const activeIsRTL = isRTL !== undefined ? isRTL : (lang === 'ar' || lang === 'ur');
   const systemScheme = useColorScheme();
   const isDark = propIsDarkMode !== undefined ? propIsDarkMode : systemScheme === 'dark';
+  const [isAppActive, setIsAppActive] = useState(AppState.currentState === 'active');
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      setIsAppActive(state === 'active');
+    });
+    return () => sub.remove();
+  }, []);
 
   const {
     cameraRef,
@@ -91,8 +100,8 @@ export const PlateScannerModal: React.FC<PlateScannerModalProps> = ({
         barStyle={showIntroSplash ? (isDark ? 'light-content' : 'dark-content') : 'light-content'}
       />
       <View style={[styles.container, { backgroundColor: isDark ? '#090d16' : '#f8fafc' }]}>
-        {/* Fullscreen Live Camera Stream */}
-        {cameraMounted && hasNativeCamera && (permission?.granted || hasPermission) ? (
+        {/* Fullscreen Live Camera Stream (unmounted when app is backgrounded to avoid Android CameraX crash) */}
+        {isAppActive && cameraMounted && hasNativeCamera && (permission?.granted || hasPermission) ? (
           <CameraErrorBoundary
             fallback={
               <View style={[StyleSheet.absoluteFill, styles.fallbackContainer, { backgroundColor: isDark ? '#090d16' : '#f8fafc' }]}>

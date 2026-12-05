@@ -9,7 +9,11 @@ import {
   openPlayStorePage,
 } from '../../services/core/playStoreUpdate';
 
-export function useAppUpdates(isRTL: boolean = true, lang?: Language) {
+let globalAutoCheckInFlight = false;
+let globalLastAutoCheckAt = 0;
+const AUTO_CHECK_COOLDOWN_MS = 60_000;
+
+export function useAppUpdates(isRTL: boolean = true, lang?: Language, enableAutoCheck: boolean = true) {
   const effectiveLang: Language = lang || (isRTL ? 'ar' : 'en');
   const [updateModalVisible, setUpdateModalVisible] = useState(false);
   const [updateState, setUpdateState] = useState<UpdateModalState>('CHECKING');
@@ -19,93 +23,108 @@ export function useAppUpdates(isRTL: boolean = true, lang?: Language) {
   const storeUrlRef = useRef<string | undefined>(undefined);
 
   const handleCheckForUpdates = useCallback(async (interactive = false) => {
-    if (interactive) {
-      setUpdateError('');
-      setUpdateState('CHECKING');
-      setUpdateModalVisible(true);
+    if (!interactive) {
+      const now = Date.now();
+      if (globalAutoCheckInFlight || now - globalLastAutoCheckAt < AUTO_CHECK_COOLDOWN_MS) {
+        return;
+      }
+      globalAutoCheckInFlight = true;
+      globalLastAutoCheckAt = now;
     }
 
-    // 0. Server-driven mandatory version check (works reliably over 4G/5G Mobile Data & Wi-Fi)
     try {
-      const serverCheck = await checkServerMinVersion(effectiveLang);
-      if (serverCheck.forceUpdateRequired) {
-        storeUrlRef.current = serverCheck.storeUrl;
-        const nativeRes = await checkAndStartPlayStoreUpdate().catch(() => ({
-          checked: false,
-          updateAvailable: false,
-          started: false,
-        }));
-        if (nativeRes.started) {
+      if (interactive) {
+        setUpdateError('');
+        setUpdateState('CHECKING');
+        setUpdateModalVisible(true);
+      }
+
+      // 0. Server-driven mandatory version check (works reliably over 4G/5G Mobile Data & Wi-Fi)
+      try {
+        const serverCheck = await checkServerMinVersion(effectiveLang);
+        if (serverCheck.forceUpdateRequired) {
+          storeUrlRef.current = serverCheck.storeUrl;
+          const nativeRes = await checkAndStartPlayStoreUpdate().catch(() => ({
+            checked: false,
+            updateAvailable: false,
+            started: false,
+          }));
+          if (nativeRes.started) {
+            setUpdateModalVisible(false);
+            return;
+          }
+          setStoreTitle(serverCheck.title || '');
+          setStoreButtonText(serverCheck.buttonText || '');
+          setUpdateError(
+            serverCheck.message || (isRTL ? serverCheck.messageAr || '' : serverCheck.messageEn || '')
+          );
+          setUpdateState('STORE_REQUIRED');
+          setUpdateModalVisible(true);
+          return;
+        }
+      } catch {
+        // Fall through to standard checks
+      }
+
+      // 1. Check Google Play Store native In-App Update (IMMEDIATE mode) on Android
+      try {
+        const storeResult = await checkAndStartPlayStoreUpdate();
+        if (storeResult.updateAvailable && storeResult.started) {
           setUpdateModalVisible(false);
           return;
         }
-        setStoreTitle(serverCheck.title || '');
-        setStoreButtonText(serverCheck.buttonText || '');
-        setUpdateError(
-          serverCheck.message || (isRTL ? serverCheck.messageAr || '' : serverCheck.messageEn || '')
-        );
-        setUpdateState('STORE_REQUIRED');
-        setUpdateModalVisible(true);
-        return;
+      } catch {
+        // Fall through to OTA check
       }
-    } catch {
-      // Fall through to standard checks
-    }
 
-    // 1. Check Google Play Store native In-App Update (IMMEDIATE mode) on Android
-    try {
-      const storeResult = await checkAndStartPlayStoreUpdate();
-      if (storeResult.updateAvailable && storeResult.started) {
-        setUpdateModalVisible(false);
-        return;
-      }
-    } catch {
-      // Fall through to OTA check
-    }
-
-    // 2. Fallback to Expo OTA Updates (JS bundle updates)
-    if (__DEV__ || !Updates.isEnabled) {
-      if (interactive) {
-        setUpdateState('UP_TO_DATE');
-        setUpdateModalVisible(true);
-      }
-      return;
-    }
-
-    try {
-      const check = await Updates.checkForUpdateAsync().catch((e) => {
-        console.log('[useAppUpdates] checkForUpdateAsync safe catch:', e);
-        return { isAvailable: false } as Updates.UpdateCheckResult;
-      });
-
-      if (check && check.isAvailable) {
+      // 2. Fallback to Expo OTA Updates (JS bundle updates)
+      if (__DEV__ || !Updates.isEnabled) {
         if (interactive) {
-          setUpdateState('DOWNLOADING');
+          setUpdateState('UP_TO_DATE');
           setUpdateModalVisible(true);
         }
-        try {
-          await Updates.fetchUpdateAsync();
-        } catch (firstErr) {
-          console.log('[useAppUpdates] First fetchUpdateAsync failed, retrying once:', firstErr);
-          await new Promise((resolve) => setTimeout(resolve, 1200));
-          await Updates.fetchUpdateAsync();
-        }
-        setUpdateState('READY');
-        setUpdateModalVisible(true);
-      } else if (interactive) {
-        setUpdateState('UP_TO_DATE');
-        setUpdateModalVisible(true);
+        return;
       }
-    } catch (err: any) {
-      console.log('[useAppUpdates] Update check error:', err);
-      if (interactive) {
-        setUpdateState('ERROR');
-        setUpdateError(
-          isRTL
-            ? 'تعذر تحميل التحديث بسبب بطء أو انقطاع مؤقت في الاتصال، يرجى المحاولة مرة أخرى.'
-            : 'Could not download the update due to a temporary connection issue. Please try again.'
-        );
-        setUpdateModalVisible(true);
+
+      try {
+        const check = await Updates.checkForUpdateAsync().catch((e) => {
+          console.log('[useAppUpdates] checkForUpdateAsync safe catch:', e);
+          return { isAvailable: false } as Updates.UpdateCheckResult;
+        });
+
+        if (check && check.isAvailable) {
+          if (interactive) {
+            setUpdateState('DOWNLOADING');
+            setUpdateModalVisible(true);
+          }
+          try {
+            await Updates.fetchUpdateAsync();
+          } catch (firstErr) {
+            console.log('[useAppUpdates] First fetchUpdateAsync failed, retrying once:', firstErr);
+            await new Promise((resolve) => setTimeout(resolve, 1200));
+            await Updates.fetchUpdateAsync();
+          }
+          setUpdateState('READY');
+          setUpdateModalVisible(true);
+        } else if (interactive) {
+          setUpdateState('UP_TO_DATE');
+          setUpdateModalVisible(true);
+        }
+      } catch (err: any) {
+        console.log('[useAppUpdates] Update check error:', err);
+        if (interactive) {
+          setUpdateState('ERROR');
+          setUpdateError(
+            isRTL
+              ? 'تعذر تحميل التحديث بسبب بطء أو انقطاع مؤقت في الاتصال، يرجى المحاولة مرة أخرى.'
+              : 'Could not download the update due to a temporary connection issue. Please try again.'
+          );
+          setUpdateModalVisible(true);
+        }
+      }
+    } finally {
+      if (!interactive) {
+        globalAutoCheckInFlight = false;
       }
     }
   }, [effectiveLang, isRTL]);
@@ -124,6 +143,8 @@ export function useAppUpdates(isRTL: boolean = true, lang?: Language) {
   }, [updateState]);
 
   useEffect(() => {
+    if (!enableAutoCheck) return;
+
     void handleCheckForUpdates(false);
 
     const sub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
@@ -135,7 +156,7 @@ export function useAppUpdates(isRTL: boolean = true, lang?: Language) {
     return () => {
       sub.remove();
     };
-  }, [handleCheckForUpdates]);
+  }, [enableAutoCheck, handleCheckForUpdates]);
 
   return {
     updateModalVisible,

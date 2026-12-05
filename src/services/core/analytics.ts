@@ -119,7 +119,6 @@ export const analytics = {
       }
       if (mixpanelInstance) {
         mixpanelInstance.track(eventName, properties);
-        mixpanelInstance.flush();
       }
     } catch (e) {
       console.warn('[Analytics] Clarity/Mixpanel track event notice:', e);
@@ -147,7 +146,6 @@ export const analytics = {
       if (isClarityAvailable) Clarity.setCurrentScreenName(screenName);
       if (mixpanelInstance) {
         mixpanelInstance.track('Screen View', { screen_name: screenName });
-        mixpanelInstance.flush();
       }
     } catch (e) {
       console.warn('[Analytics] Clarity/Mixpanel set screen notice:', e);

@@ -18,6 +18,7 @@ export const AutoUpdateOverlay: React.FC = () => {
   const lottieRef = useRef<LottieView>(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const isCheckingRef = useRef(false);
+  const lastCheckAtRef = useRef(0);
 
   useEffect(() => {
     if (isUpdating) {
@@ -33,6 +34,14 @@ export const AutoUpdateOverlay: React.FC = () => {
     if (__DEV__ || !Updates.isEnabled || isCheckingRef.current) {
       return;
     }
+    if (AppState.currentState !== 'active') {
+      return;
+    }
+    const now = Date.now();
+    if (now - lastCheckAtRef.current < 45_000) {
+      return;
+    }
+    lastCheckAtRef.current = now;
 
     try {
       isCheckingRef.current = true;
@@ -51,24 +60,43 @@ export const AutoUpdateOverlay: React.FC = () => {
   };
 
   useEffect(() => {
-    performUpdateCheck();
-  }, []);
+    let interval: ReturnType<typeof setInterval> | null = null;
 
-  useEffect(() => {
+    const startPolling = () => {
+      if (interval) return;
+      interval = setInterval(() => {
+        if (AppState.currentState === 'active') {
+          void performUpdateCheck();
+        }
+      }, 60_000);
+    };
+
+    const stopPolling = () => {
+      if (interval) {
+        clearInterval(interval);
+        interval = null;
+      }
+    };
+
+    if (AppState.currentState === 'active') {
+      void performUpdateCheck();
+      startPolling();
+    }
+
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
       if (nextAppState === 'active') {
-        performUpdateCheck();
+        void performUpdateCheck();
+        startPolling();
+      } else {
+        stopPolling();
       }
     };
 
     const sub = AppState.addEventListener('change', handleAppStateChange);
-    const interval = setInterval(() => {
-      performUpdateCheck();
-    }, 60000);
 
     return () => {
       sub.remove();
-      clearInterval(interval);
+      stopPolling();
     };
   }, []);
 

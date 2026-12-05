@@ -146,22 +146,26 @@ if (bootNotifications) {
   // Handle direct interactive notification button taps (Agree / Disagree) from notification shade / lockscreen
   try {
     bootNotifications.addNotificationResponseReceivedListener(async (response) => {
-      const actionId = response.actionIdentifier;
-      const data = response.notification.request.content.data as any;
-      const broadcastId = data?.broadcastId;
-      if (broadcastId && (actionId === 'VOTE_AGREE' || actionId === 'VOTE_DISAGREE')) {
-        const voteChoice = actionId === 'VOTE_AGREE' ? 'AGREE' : 'DISAGREE';
-        const storedUser = await AsyncStorage.getItem('aams_delegate_user');
-        let empId = '';
-        if (storedUser) {
-          try {
-            const parsed = JSON.parse(storedUser);
-            empId = parsed.id || '';
-          } catch {}
+      try {
+        const actionId = response.actionIdentifier;
+        const data = response.notification.request.content.data as any;
+        const broadcastId = data?.broadcastId;
+        if (broadcastId && (actionId === 'VOTE_AGREE' || actionId === 'VOTE_DISAGREE')) {
+          const voteChoice = actionId === 'VOTE_AGREE' ? 'AGREE' : 'DISAGREE';
+          const storedUser = await AsyncStorage.getItem('aams_delegate_user');
+          let empId = '';
+          if (storedUser) {
+            try {
+              const parsed = JSON.parse(storedUser);
+              empId = parsed.id || '';
+            } catch {}
+          }
+          if (empId) {
+            await notificationService.submitVote(broadcastId, empId, voteChoice);
+          }
         }
-        if (empId) {
-          await notificationService.submitVote(broadcastId, empId, voteChoice);
-        }
+      } catch (err) {
+        console.log('[NotificationService] interactive response error:', err);
       }
     });
   } catch (e) {

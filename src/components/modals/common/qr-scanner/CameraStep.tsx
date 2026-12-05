@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   ScrollView,
   Text,
   TextInput,
@@ -54,7 +55,15 @@ export const DelegateQrCameraStep: React.FC<DelegateQrCameraStepProps> = ({
   const [torchOn, setTorchOn] = useState(false);
   const [manualQuery, setManualQuery] = useState('');
   const [fallbackGranted, setFallbackGranted] = useState<boolean | null>(null);
+  const [isAppActive, setIsAppActive] = useState(AppState.currentState === 'active');
   const lastScannedRef = useRef<{ value: string; time: number }>({ value: '', time: 0 });
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      setIsAppActive(state === 'active');
+    });
+    return () => sub.remove();
+  }, []);
 
   const hookResult = useCameraPermsHook
     ? useCameraPermsHook()
@@ -131,7 +140,7 @@ export const DelegateQrCameraStep: React.FC<DelegateQrCameraStepProps> = ({
     >
       {/* Camera Viewport */}
       <View style={[styles.cameraCard, { borderColor: colors.primary + '55' }]}>
-        {CameraViewComponent && hasPermission ? (
+        {isAppActive && CameraViewComponent && hasPermission ? (
           <>
             <CameraViewComponent
               style={{ flex: 1 }}

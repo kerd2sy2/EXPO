@@ -69,7 +69,7 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
   const violationsState = useViolations(employee?.id);
   const { elapsedTime } = useSessionTimer(activeSession);
   const shift = useShiftWorkflow(employee, activeSession);
-  const updates = useAppUpdates(isRTL);
+  const updates = useAppUpdates(isRTL, undefined, false);
   const { headerTranslateY, headerContentOpacity, handleHomeScroll } = useCollapsibleHomeHeader(currentTab);
 
   const effectiveBranchId = resolveEffectiveBranchId(employee) || undefined;

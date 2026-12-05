@@ -248,15 +248,6 @@ export const custodyService = {
     return res;
   },
 
-  // 9. Google Login
-  googleLogin: async (email: string, googleId?: string): Promise<any> => {
-    const res = await apiRequest('/auth/google/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, google_id: googleId }),
-    });
-    return res;
-  },
-
   // 9. Save Daily Ledger (Notebook) Photo
   setLedgerImage: async (date: string, imageUri: string): Promise<string> => {
     let uploadedUrl = imageUri;

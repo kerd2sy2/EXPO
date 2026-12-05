@@ -33,17 +33,16 @@ export function initGlobalErrorLogger() {
   try {
     const g = globalThis as any;
     const globalHandler = g.ErrorUtils?.getGlobalHandler?.();
-    g.ErrorUtils?.setGlobalHandler?.(async (error: any, isFatal?: boolean) => {
-      try {
-        await logDebugError(
-          'UNHANDLED_EXCEPTION',
-          error?.message || String(error),
-          error?.stack,
-          { isFatal: Boolean(isFatal) }
-        );
-      } catch {}
+    g.ErrorUtils?.setGlobalHandler?.((error: any, isFatal?: boolean) => {
+      // Fire-and-forget log persistence; never block ErrorUtils global handler on AsyncStorage
+      void logDebugError(
+        'UNHANDLED_EXCEPTION',
+        error?.message || String(error),
+        error?.stack,
+        { isFatal: Boolean(isFatal) }
+      ).catch(() => {});
 
-      // Call original handler to maintain standard crash behaviors if fatal
+      // Call original handler synchronously to maintain standard crash behaviors if fatal
       if (globalHandler) {
         globalHandler(error, isFatal);
       }
