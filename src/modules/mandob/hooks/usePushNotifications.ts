@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ScrollView } from 'react-native';
+import { DeviceEventEmitter, ScrollView } from 'react-native';
 import type * as NotificationsTypes from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { workApi } from '../../../services/shift/work';
@@ -256,9 +256,16 @@ export function usePushNotifications({
       }
     });
 
+    const permGrantedSub = DeviceEventEmitter.addListener('AAMS_NOTIF_PERMISSION_GRANTED', () => {
+      if (employee?.id) {
+        void notificationService.initNotifications(employee.id).catch(() => {});
+      }
+    });
+
     return () => {
       responseSub.remove();
       foregroundSub.remove();
+      permGrantedSub.remove();
     };
   }, [employee?.id, fetchViolations]);
 }

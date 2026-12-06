@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { useEffect, useState } from 'react';
+import { DeviceEventEmitter, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import {
   enqueueRoutePoint,
@@ -22,6 +22,14 @@ export function useDelegateLiveLocation(
   activeSessionId?: string | null
 ) {
   const isShiftActive = Boolean(activeSessionId);
+  const [permVersion, setPermVersion] = useState(0);
+
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('AAMS_LOCATION_PERMISSION_GRANTED', () => {
+      setPermVersion((v) => v + 1);
+    });
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
     if (!employeeId || Platform.OS === 'web') {
@@ -52,7 +60,7 @@ export function useDelegateLiveLocation(
 
         await setActiveRouteSessionId(activeSessionId || null);
 
-        const perm = await Location.requestForegroundPermissionsAsync();
+        const perm = await Location.getForegroundPermissionsAsync();
         if (cancelled || perm.status !== 'granted') return;
 
         // 1. Immediate fresh GPS fix right when shift starts
@@ -92,5 +100,5 @@ export function useDelegateLiveLocation(
       cancelled = true;
       subscription?.remove();
     };
-  }, [employeeId, activeSessionId, isShiftActive]);
+  }, [employeeId, activeSessionId, isShiftActive, permVersion]);
 }

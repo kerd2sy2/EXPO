@@ -37,7 +37,7 @@ export async function startShiftBackgroundLocation(): Promise<boolean> {
     const servicesOn = await Location.hasServicesEnabledAsync();
     if (!servicesOn) return false;
 
-    const perm = await Location.requestForegroundPermissionsAsync();
+    const perm = await Location.getForegroundPermissionsAsync();
     if (perm.status !== 'granted') return false;
 
     const started = await Location.hasStartedLocationUpdatesAsync(SHIFT_LOCATION_TASK).catch(() => false);

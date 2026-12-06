@@ -131,12 +131,7 @@ export async function syncOilChangeReminder(params: {
 
     await ensureOilUrgentChannel();
 
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-    if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
-    }
+    const { status: finalStatus } = await Notifications.getPermissionsAsync();
     if (finalStatus !== 'granted') return;
 
     await Notifications.cancelScheduledNotificationAsync(OIL_REMINDER_ID).catch(() => {});

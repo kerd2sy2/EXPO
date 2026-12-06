@@ -10,6 +10,7 @@ import {
   Pressable,
   AppState,
   Animated,
+  DeviceEventEmitter,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
@@ -112,16 +113,33 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
         return;
       }
       const res = await Location.requestForegroundPermissionsAsync();
-      setLocGranted(res.status === 'granted');
-      if (res.status !== 'granted' && !res.canAskAgain) await Linking.openSettings();
+      const granted = res.status === 'granted';
+      setLocGranted(granted);
+      if (granted) {
+        DeviceEventEmitter.emit('AAMS_LOCATION_PERMISSION_GRANTED');
+      } else if (!res.canAskAgain) {
+        await Linking.openSettings();
+      }
     } catch {}
   };
 
   const handleRequestNotif = async () => {
     try {
       const res = await Notifications.requestPermissionsAsync();
-      setNotifGranted(res.status === 'granted');
-      if (res.status !== 'granted' && !res.canAskAgain) await Linking.openSettings();
+      const granted = res.status === 'granted';
+      setNotifGranted(granted);
+      if (granted) {
+        DeviceEventEmitter.emit('AAMS_NOTIF_PERMISSION_GRANTED');
+      } else if (!res.canAskAgain) {
+        // Jump straight to AAMS's own Notification toggle screen (1 switch, not generic App Info)
+        if (Platform.OS === 'android' && typeof Linking.sendIntent === 'function') {
+          await Linking.sendIntent('android.settings.APP_NOTIFICATION_SETTINGS', [
+            { key: 'android.provider.extra.APP_PACKAGE', value: 'com.aams.manadeeb' },
+          ]).catch(() => Linking.openSettings());
+        } else {
+          await Linking.openSettings();
+        }
+      }
     } catch {}
   };
 

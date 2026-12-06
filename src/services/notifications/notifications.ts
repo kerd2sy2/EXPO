@@ -236,12 +236,9 @@ export const notificationService = {
         console.log('[NotificationService] setNotificationCategory notice:', catErr);
       }
 
-      const { status: existingStatus } = await Notifications.getPermissionsAsync();
-      let finalStatus = existingStatus;
-      if (existingStatus !== 'granted') {
-        const { status } = await Notifications.requestPermissionsAsync();
-        finalStatus = status;
-      }
+      // Check only — ShiftReadinessSheet owns the interactive permission prompt so
+      // raw OS dialogs never fire before the readiness modal on first launch.
+      const { status: finalStatus } = await Notifications.getPermissionsAsync();
 
       if (finalStatus !== 'granted') {
         lastInitializedEmployeeId = null;
