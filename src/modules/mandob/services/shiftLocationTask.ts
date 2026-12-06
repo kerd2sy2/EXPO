@@ -51,9 +51,9 @@ export async function startShiftBackgroundLocation(): Promise<boolean> {
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,
       foregroundService: {
-        notificationTitle: 'وردية العمل نشطة',
-        notificationBody: 'جاري تسجيل خط السير وموقعك المباشر أثناء الوردية',
-        notificationColor: '#e15200',
+        notificationTitle: 'AAMS • الوردية نشطة',
+        notificationBody: 'جاري تسجيل خط السير في الخلفية',
+        killServiceOnDestroy: false,
       },
     });
     return true;
