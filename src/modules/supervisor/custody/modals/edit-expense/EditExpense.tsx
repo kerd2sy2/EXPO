@@ -19,7 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../../types/delegate';
 import { AAMS_BUTTON_GRADIENT } from '../../../../../constants/delegateTheme';
 import { CategoryItem } from '../AddExpense';
-import { CustodyDayData } from '../../services/custodyApi';
+import { CustodyDayData } from '../../../../../shared/services/custodyApi';
 import { ModuleErrorBoundary } from '../../../../../components/error-boundaries/ModuleErrorBoundary';
 import { EditExpenseDateSection } from './DateSection';
 import { ahdaEditExpenseStyles as styles } from './styles';

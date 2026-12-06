@@ -18,6 +18,36 @@ let isClarityInitialized = false;
 let isMixpanelInitializing = false;
 let mixpanelInstance: Mixpanel | null = null;
 
+const BLOCKED_PII_KEYS = new Set([
+  'name',
+  'full_name',
+  'national_id',
+  'iqama',
+  'phone',
+  'mobile',
+  'email',
+  'iban',
+  'bank_account',
+  'password',
+  'token',
+  'access_token',
+  'refresh_token',
+  'authorization',
+  'secret',
+  'otp',
+]);
+
+const sanitizeAnalyticsProps = (props?: Record<string, any>): Record<string, any> => {
+  const safe: Record<string, any> = {};
+  if (!props) return safe;
+  Object.entries(props).forEach(([key, val]) => {
+    if (val !== undefined && val !== null && !BLOCKED_PII_KEYS.has(key.toLowerCase())) {
+      safe[key] = val;
+    }
+  });
+  return safe;
+};
+
 export const analytics = {
   /**
    * Initialize Analytics (Microsoft Clarity & Mixpanel EU)
@@ -80,27 +110,7 @@ export const analytics = {
    */
   identify: (userId: string, tags?: Record<string, any>) => {
     try {
-      const BLOCKED_PII_KEYS = new Set([
-        'name',
-        'full_name',
-        'national_id',
-        'iqama',
-        'phone',
-        'mobile',
-        'email',
-        'iban',
-        'bank_account',
-        'password',
-        'token',
-      ]);
-      const safeTags: Record<string, any> = {};
-      if (tags) {
-        Object.entries(tags).forEach(([key, val]) => {
-          if (val !== undefined && val !== null && !BLOCKED_PII_KEYS.has(key.toLowerCase())) {
-            safeTags[key] = val;
-          }
-        });
-      }
+      const safeTags = sanitizeAnalyticsProps(tags);
       if (userId) {
         if (isClarityAvailable) Clarity.setCustomUserId(userId);
         if (mixpanelInstance) {
@@ -122,25 +132,25 @@ export const analytics = {
   },
 
   /**
-   * Track custom actions and events across Clarity & Mixpanel
+   * Track custom actions and events across Clarity & Mixpanel (zero PII)
    */
   trackEvent: (eventName: string, properties?: Record<string, any>) => {
     try {
+      const safeProperties = sanitizeAnalyticsProps(properties);
+      const hasSafeProps = Object.keys(safeProperties).length > 0;
       if (isClarityAvailable) {
         Clarity.setCustomTag('last_event', eventName);
-        if (properties) {
-          Object.entries(properties).forEach(([k, v]) => {
-            if (v !== undefined && v !== null) {
-              Clarity.setCustomTag(`${eventName}_${k}`, String(v));
-            }
+        if (hasSafeProps) {
+          Object.entries(safeProperties).forEach(([k, v]) => {
+            Clarity.setCustomTag(`${eventName}_${k}`, String(v));
           });
         }
       }
       if (mixpanelInstance) {
-        mixpanelInstance.track(eventName, properties);
+        mixpanelInstance.track(eventName, hasSafeProps ? safeProperties : undefined);
       }
     } catch (e) {
-      console.warn('[Analytics] Clarity/Mixpanel track event notice:', e);
+      if (__DEV__) console.warn('[Analytics] Clarity/Mixpanel track event notice:', e);
     }
   },
 

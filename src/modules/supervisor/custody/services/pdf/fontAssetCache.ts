@@ -1,7 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { Asset } from 'expo-asset';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { CustodyDayData } from '../custodyApi';
+import { CustodyDayData } from '../../../../../shared/services/custodyApi';
 import { formatImageUrl, getActiveBranchId, getActiveBranchName } from '../../../../../services/api';
 import { SAUDI_RIYAL_SYMBOL_PNG_BASE64 } from '../../../../../constants/saudiRiyalSymbolBase64';
 

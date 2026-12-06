@@ -2,7 +2,7 @@ import { PDFDocument, rgb, PDFImage } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { CustodyDayData } from './custodyApi';
+import { CustodyDayData } from '../../../../shared/services/custodyApi';
 import {
   evictImageCache,
   fetchImageBytes,

@@ -1,6 +1,6 @@
 import { rgb, PDFPage, PDFFont, PDFImage } from 'pdf-lib';
 import { toQR } from 'toqr';
-import { CustodyLogItem } from '../custodyApi';
+import { CustodyLogItem } from '../../../../../shared/services/custodyApi';
 
 export const PAGE_WIDTH = 595.28;
 export const PAGE_HEIGHT = 841.89;

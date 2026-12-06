@@ -211,20 +211,27 @@ export const HomeMultiAppTargetDeck: React.FC<HomeMultiAppTargetDeckProps> = Rea
                 ]}
               >
                 <View style={styles.targetCardInner}>
-                  {/* Header: Platform Logo + Monthly Target Title + Subtle Goal Tag */}
+                  {/* Header: Platform Logo + Prominent App Name + Monthly Target Subtitle */}
                   <View style={[styles.targetCardHeader, { flexDirection: rowDir }]}>
                     <View style={[styles.targetTitleGroup, { flexDirection: rowDir }]}>
                       <View style={[deckStyles.logoFrame, { borderColor: colors.border }]}>
                         <Image source={brand.logo} style={deckStyles.logoImg} resizeMode="cover" />
                       </View>
-                      <Text style={[styles.targetCardTitle, { color: colors.textPrimary }]}>
-                        {t.monthlyTarget || 'الهدف الشهري'}
-                      </Text>
+                      <View style={[deckStyles.titleStack, { alignItems: isRTL ? 'flex-end' : 'flex-start' }]}>
+                        <Text
+                          style={[deckStyles.appNameTitle, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
+                          numberOfLines={1}
+                        >
+                          {app.label}
+                        </Text>
+                        <Text
+                          style={[deckStyles.targetSubLabel, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}
+                          numberOfLines={1}
+                        >
+                          {t.monthlyTarget || 'الهدف الشهري'}
+                        </Text>
+                      </View>
                     </View>
-
-                    <Text style={[styles.targetGoalTag, { color: colors.textSecondary }]} numberOfLines={1}>
-                      {app.target} {t.ordersUnit || 'طلب'}
-                    </Text>
                   </View>
 
                   {/* Calm Neutral Two-Column Metrics Surface */}
@@ -353,6 +360,22 @@ const deckStyles = StyleSheet.create({
   logoImg: {
     width: '100%',
     height: '100%',
+  },
+  titleStack: {
+    justifyContent: 'center',
+    gap: 2,
+  },
+  appNameTitle: {
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '800',
+    includeFontPadding: false,
+  },
+  targetSubLabel: {
+    fontSize: 12,
+    lineHeight: 15,
+    fontWeight: '600',
+    includeFontPadding: false,
   },
   dotsRow: {
     flexDirection: 'row',

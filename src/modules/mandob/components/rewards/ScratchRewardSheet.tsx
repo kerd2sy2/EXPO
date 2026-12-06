@@ -12,7 +12,7 @@ import {
 import LottieView from 'lottie-react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Language, ThemeColors } from '../../../../types/delegate';
-import { ScratchRewardItem } from '../../../../services/api/rewardsApi';
+import { ScratchRewardItem } from '../../services/rewardsApi';
 import { getRewardCopy, formatRewardAmount } from './rewardCopy';
 import { ScratchFoilCanvas } from './ScratchFoilCanvas';
 

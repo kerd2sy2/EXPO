@@ -5,7 +5,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import * as Haptics from 'expo-haptics';
 import { PlateResultData } from '../types/plateScanner.types';
 import { cropPhotoToHudRegion, executeAiScan, parseAssignedPlateInfo } from '../services/plateOcrService';
-import { toArabicDigits } from '../../../utils/plateUtils';
+import { toArabicDigits } from '@shared/utils/plateUtils';
 
 let CameraViewComponent: any = null;
 let useCameraPermsHook: any = null;

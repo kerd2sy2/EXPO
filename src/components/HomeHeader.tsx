@@ -42,7 +42,6 @@ export interface HomeHeaderProps {
   isRTL: boolean;
   lang?: Language;
   onPressProfile: () => void;
-  onLongPressProfile: () => void;
   onPressAddLocalizedName?: () => void;
   onPressQr?: () => void;
   onPressQuickMenu?: () => void;
@@ -65,7 +64,6 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
   isRTL,
   lang = 'ar',
   onPressProfile,
-  onLongPressProfile,
   onPressAddLocalizedName,
   onPressQuickMenu,
   onPressNotifications,
@@ -82,7 +80,14 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
   const fgColor = isDark ? '#f5f5f5' : '#212121';
   const subFgColor = isDark ? 'rgba(255, 255, 255, 0.72)' : '#6b7280';
   const floatingBtnBg = isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(255, 255, 255, 0.88)';
-  const floatingBtnBorder = isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(225, 82, 0, 0.12)';
+  const nameFontSize = needsLocalizedName
+    ? 14
+    : displayName.length > 22
+      ? 13.5
+      : displayName.length > 16
+        ? 14.5
+        : 16;
+  const badgeSize = Math.round(nameFontSize);
 
   return (
     <View
@@ -96,27 +101,25 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
       <View style={[styles.headerUserInfo, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
         <TouchableOpacity
           onPress={onPressProfile}
-          onLongPress={onLongPressProfile}
           activeOpacity={0.82}
           style={[
             styles.headerAvatar,
             {
               backgroundColor: floatingBtnBg,
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.28)' : '#212121',
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(33, 33, 33, 0.16)',
             },
           ]}
         >
           {empPhotoUrl ? (
             <Image source={{ uri: empPhotoUrl }} style={styles.headerAvatarImg} />
           ) : (
-            <Ionicons name="person" size={23} color={fgColor} />
+            <Ionicons name="person" size={20} color={fgColor} />
           )}
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[styles.headerUserText, { alignItems: isRTL ? 'flex-end' : 'flex-start' }]}
           onPress={needsLocalizedName && onPressAddLocalizedName ? onPressAddLocalizedName : onPressProfile}
-          onLongPress={onLongPressProfile}
           activeOpacity={0.8}
         >
           <View style={[styles.headerNameRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
@@ -129,35 +132,35 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
                 {
                   color: needsLocalizedName ? colors.primary : fgColor,
                   textAlign: isRTL ? 'right' : 'left',
-                  fontSize: needsLocalizedName
-                    ? 13
-                    : displayName.length > 20
-                      ? 12
-                      : displayName.length > 15
-                        ? 13.5
-                        : 15,
+                  fontSize: nameFontSize,
+                  lineHeight: Math.round(nameFontSize * 1.32),
                   flexShrink: 1,
                 },
               ]}
               numberOfLines={1}
               adjustsFontSizeToFit
-              minimumFontScale={0.55}
+              minimumFontScale={0.65}
               ellipsizeMode="clip"
             >
               {needsLocalizedName ? addNamePrompt : displayName}
             </Text>
             {Boolean(employee?.is_verified) && !needsLocalizedName && (
-              <VerifiedBadgeLottie size={17} />
+              <View style={styles.verifiedWrap}>
+                <VerifiedBadgeLottie size={badgeSize} />
+              </View>
             )}
           </View>
 
           {branchLabel ? (
-            <View style={[styles.headerBranchRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-              <Ionicons name="business-outline" size={12} color={subFgColor} />
-              <Text style={[styles.headerBranchText, { color: subFgColor }]} numberOfLines={1}>
-                {branchLabel}
-              </Text>
-            </View>
+            <Text
+              style={[
+                styles.headerBranchText,
+                { color: subFgColor, textAlign: isRTL ? 'right' : 'left' },
+              ]}
+              numberOfLines={1}
+            >
+              {branchLabel}
+            </Text>
           ) : null}
         </TouchableOpacity>
       </View>
@@ -209,14 +212,14 @@ const styles = StyleSheet.create({
   },
   headerUserInfo: {
     alignItems: 'center',
-    gap: 12,
+    gap: 11,
     flex: 1,
   },
   headerAvatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    borderWidth: 2,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1.5,
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
@@ -228,26 +231,34 @@ const styles = StyleSheet.create({
   headerUserText: {
     flex: 1,
     justifyContent: 'center',
-    gap: 3,
+    gap: 2,
   },
   headerNameRow: {
     alignItems: 'center',
-    gap: 4,
+    gap: 2,
     maxWidth: '100%',
   },
   headerUserName: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
     letterSpacing: -0.2,
+    includeFontPadding: false,
+  },
+  verifiedWrap: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 1,
   },
   headerBranchRow: {
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
   },
   headerBranchText: {
     color: 'rgba(255, 255, 255, 0.9)',
     fontSize: 12,
+    lineHeight: 16,
     fontWeight: '600',
+    includeFontPadding: false,
   },
   headerActions: {
     alignItems: 'center',

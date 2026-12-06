@@ -13,9 +13,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '@shared/theme';
 import { DelegateWithStatus } from '../../services/supervisorApi';
-import { targetApi } from '../../../../services/core/targetApi';
+import { targetApi } from '../../services/targetApi';
 import { formatImageUrl } from '../../../../services/api';
-import { IdentifierPerformance } from '../../../../types/target';
+import { IdentifierPerformance } from '../../types/target';
 import { PLATFORM_LOGOS } from '../../modals/edit-employee/helpers';
 import {
   SupervisorSearchModal,
@@ -35,7 +35,7 @@ import { IdentifierHistoryModal } from './IdentifierHistoryModal';
 import { IdentifierAssignModal } from './IdentifierAssignModal';
 import { IdentifierCard } from './IdentifierCard';
 import { IdentifierPlatformPickerView } from './IdentifierPlatformPickerView';
-import { IdentifiersScreenSkeleton } from '../../../../components/skeletons/Identifiers';
+import { IdentifiersScreenSkeleton } from '../../components/skeletons/Identifiers';
 
 interface IdentifiersScreenProps {
   employees: DelegateWithStatus[];

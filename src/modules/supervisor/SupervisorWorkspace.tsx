@@ -17,17 +17,17 @@ import { SubPageHeader } from './components/SubPageHeader';
 import { SupervisorTabContent } from './components/SupervisorTabContent';
 import { AppModalsContainer } from './components/AppModalsContainer';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
-import { useSupervisorDataSync } from '../../hooks/domain/useSupervisorDataSync';
+import { useSupervisorDataSync } from './hooks/useSupervisorDataSync';
 import { useShiftWorkflow } from '../../hooks/shift/useShiftWorkflow';
-import { useAppAnalyticsAndDerivedState } from '../../hooks/app/useAppAnalyticsAndDerivedState';
-import { useAppShiftMediaAndActions } from '../../hooks/app/useAppShiftMediaAndActions';
-import { useAppUiAndModalsState } from '../../hooks/app/useAppUiAndModalsState';
+import { useAppAnalyticsAndDerivedState } from './hooks/useAppAnalyticsAndDerivedState';
+import { useAppShiftMediaAndActions } from './hooks/useAppShiftMediaAndActions';
+import { useAppUiAndModalsState } from './hooks/useAppUiAndModalsState';
 import { useCollapsibleHomeHeader, HOME_HEADER_HEIGHT } from '../../hooks/app/useCollapsibleHomeHeader';
 import { useAppUpdates } from '../../hooks/app/useAppUpdates';
 import { AppUpdateBottomSheet } from '../../components/modals/common/AppUpdate';
 import { formatImageUrl, resolveEffectiveBranchId, saveStoredLanguage } from '../../services/api';
 import { translations } from '../../constants/translations';
-import { hasCustodyPermission } from './custody/services/custodyApi';
+import { hasCustodyPermission } from '../../shared/services/custodyApi';
 import { UserModuleType } from '../../guards/RoleRouter';
 
 interface EshrafPortalProps {
@@ -295,7 +295,6 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
             setShowLangModal={ui.setShowLangModal}
             toggleTheme={onToggleTheme}
             handleCheckForUpdates={updates.handleCheckForUpdates}
-            setShowDiagnosticsModal={ui.setShowDiagnosticsModal}
             setMainScrollEnabled={ui.setMainScrollEnabled}
             handleLogout={onLogout}
             setEmployee={(emp: any) => onUpdateEmployee?.(emp)}
@@ -329,7 +328,6 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
                 isRTL={effectiveIsRTL}
                 lang={activeLang}
                 onPressProfile={() => setCurrentTab('profile')}
-                onLongPressProfile={() => ui.setShowDiagnosticsModal(true)}
                 onPressQuickMenu={() => DeviceEventEmitter.emit('AAMS_OPEN_SUPERVISOR_MENU')}
                 onPressQr={() => setCurrentTab('qr-transfer')}
               />
@@ -366,8 +364,6 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
           setAlertConfig={ui.setAlertConfig}
           oilChangeModalState={ui.oilChangeModalState}
           setOilChangeModalState={ui.setOilChangeModalState}
-          showDiagnosticsModal={ui.showDiagnosticsModal}
-          setShowDiagnosticsModal={ui.setShowDiagnosticsModal}
           showPlateScannerModal={ui.showPlateScannerModal}
           onClosePlateScanner={shiftActions.handleClosePlateScanner}
           onScannedPlate={shiftActions.handleProcessPlateScan}

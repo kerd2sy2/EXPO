@@ -3,7 +3,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../../types/delegate';
 import { toArabicDigits } from '../../../../../utils/formatters';
-import { CustodyDayData } from '../../services/custodyApi';
+import { CustodyDayData } from '../../../../../shared/services/custodyApi';
 import { ahdaEditExpenseStyles as styles } from './styles';
 
 interface EditExpenseDateSectionProps {

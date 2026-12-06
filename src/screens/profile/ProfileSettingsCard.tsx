@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Switch, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Switch, StyleSheet, I18nManager } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Language, ThemeColors } from '../../types/delegate';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
@@ -50,6 +50,8 @@ export const ProfileSettingsCard: React.FC<ProfileSettingsCardProps> = React.mem
   const redBorder = isDarkMode ? 'rgba(239, 68, 68, 0.32)' : '#fecaca';
 
   const langLabel = lang === 'ar' ? 'العربية' : lang === 'en' ? 'English' : lang === 'bn' ? 'বাংলা' : 'اردو';
+  const isRtlLang = lang === 'ar' || lang === 'ur' || isRTL;
+  const switchFlipStyle = isRtlLang !== I18nManager.isRTL ? localStyles.rtlSwitch : undefined;
 
   return (
     <ModuleErrorBoundary moduleName="إعدادات التطبيق" colors={colors}>
@@ -105,6 +107,7 @@ export const ProfileSettingsCard: React.FC<ProfileSettingsCardProps> = React.mem
                 onValueChange={onToggleTheme}
                 trackColor={{ false: '#cbd5e1', true: '#e15200' }}
                 thumbColor="#ffffff"
+                style={switchFlipStyle}
               />
             </View>
           )}
@@ -130,6 +133,7 @@ export const ProfileSettingsCard: React.FC<ProfileSettingsCardProps> = React.mem
                 onValueChange={onToggleBiometrics}
                 trackColor={{ false: '#cbd5e1', true: '#10b981' }}
                 thumbColor="#ffffff"
+                style={switchFlipStyle}
               />
             </View>
           )}
@@ -158,7 +162,7 @@ export const ProfileSettingsCard: React.FC<ProfileSettingsCardProps> = React.mem
 
           {/* Change Password */}
           <TouchableOpacity
-            style={[localStyles.row, { borderBottomColor: surfaceBorder, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+            style={[localStyles.row, { borderBottomWidth: 0, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             onPress={onOpenPasswordModal}
             activeOpacity={0.75}
           >
@@ -167,23 +171,6 @@ export const ProfileSettingsCard: React.FC<ProfileSettingsCardProps> = React.mem
                 <Ionicons name="key-outline" size={18} color={iconInk} />
               </View>
               <Text style={[localStyles.rowTitle, { color: colors.textPrimary }]}>{t.changePassword}</Text>
-            </View>
-            <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.textSecondary} />
-          </TouchableOpacity>
-
-          {/* Check for Updates */}
-          <TouchableOpacity
-            style={[localStyles.row, { borderBottomWidth: 0, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
-            onPress={onCheckForUpdates}
-            activeOpacity={0.75}
-          >
-            <View style={[localStyles.rowMain, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-              <View style={[localStyles.iconBox, { backgroundColor: orangeTint }]}>
-                <Ionicons name="cloud-download-outline" size={18} color={iconInk} />
-              </View>
-              <Text style={[localStyles.rowTitle, { color: colors.textPrimary }]}>
-                {t.checkForUpdates || (isRTL ? 'تحديث التطبيق' : 'Check for Updates')}
-              </Text>
             </View>
             <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.textSecondary} />
           </TouchableOpacity>
@@ -202,13 +189,6 @@ export const ProfileSettingsCard: React.FC<ProfileSettingsCardProps> = React.mem
         <Ionicons name="log-out-outline" size={20} color={iconInk} />
         <Text style={[styles.logoutBtnText, { color: iconInk }]}>{t.logout}</Text>
       </TouchableOpacity>
-
-      {/* App Version Footer */}
-      <View style={localStyles.versionFooter}>
-        <Text style={[localStyles.versionFooterText, { color: colors.textSecondary }]}>
-          {lang === 'ar' ? 'الإصدار 3.0.0' : 'v3.0.0'}
-        </Text>
-      </View>
     </ModuleErrorBoundary>
   );
 });
@@ -223,6 +203,5 @@ const localStyles = StyleSheet.create({
   rowSub: { fontSize: 11, marginTop: 1 },
   pill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 8 },
   pillTxt: { fontSize: 11.5, fontWeight: '800' },
-  versionFooter: { alignItems: 'center', justifyContent: 'center', paddingTop: 14, paddingBottom: 6 },
-  versionFooterText: { fontSize: 12, fontWeight: '600', opacity: 0.7 },
+  rtlSwitch: { transform: [{ scaleX: -1 }] },
 });

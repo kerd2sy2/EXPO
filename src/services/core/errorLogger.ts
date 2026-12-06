@@ -15,6 +15,53 @@ export interface DebugErrorLog {
 const ERROR_LOGS_STORAGE_KEY = '@aams_debug_error_logs_v1';
 const MAX_LOGS = 60;
 
+const SENSITIVE_DETAIL_KEYS = new Set([
+  'password',
+  'passwd',
+  'pwd',
+  'token',
+  'access_token',
+  'refresh_token',
+  'authorization',
+  'secret',
+  'otp',
+  'national_id',
+  'iqama',
+  'phone',
+  'mobile',
+  'iban',
+  'bank_account',
+  'cookie',
+]);
+
+function redactSensitiveText(input: string): string {
+  return input
+    .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, 'Bearer [REDACTED]')
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, '[REDACTED_JWT]')
+    .replace(/("(?:password|passwd|pwd|token|access_token|refresh_token|authorization|secret|otp)"\s*:\s*)"[^"]*"/gi, '$1"[REDACTED]"')
+    .replace(/\b(password|passwd|pwd|token|access_token|refresh_token|secret|otp)\s*[:=]\s*[^\s,&;}"']+/gi, '$1=[REDACTED]')
+    .replace(/\b\d{10}\b/g, '[REDACTED_ID]');
+}
+
+function sanitizeDetails(value: any, depth = 0): any {
+  if (value === null || value === undefined) return value;
+  if (typeof value === 'string') return redactSensitiveText(value);
+  if (typeof value !== 'object') return value;
+  if (depth >= 4) return '[TRUNCATED]';
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeDetails(item, depth + 1));
+  }
+  const safe: Record<string, any> = {};
+  for (const [key, val] of Object.entries(value)) {
+    if (SENSITIVE_DETAIL_KEYS.has(key.toLowerCase())) {
+      safe[key] = '[REDACTED]';
+    } else {
+      safe[key] = sanitizeDetails(val, depth + 1);
+    }
+  }
+  return safe;
+}
+
 // In-memory cache for fast access
 let inMemoryLogs: DebugErrorLog[] = [];
 let isInitialized = false;
@@ -48,7 +95,7 @@ export function initGlobalErrorLogger() {
       }
     });
   } catch (e) {
-    console.log('[ErrorLogger]: ErrorUtils setup notice:', e);
+    if (__DEV__) console.log('[ErrorLogger]: ErrorUtils setup notice:', e);
   }
 
   // 3. Intercept unhandled promise rejections if available
@@ -95,9 +142,9 @@ export async function logDebugError(
     id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     timestamp: new Date().toISOString(),
     source,
-    message: String(message || 'Unknown Error'),
-    stack: stack ? String(stack) : undefined,
-    details,
+    message: redactSensitiveText(String(message || 'Unknown Error')),
+    stack: __DEV__ && stack ? redactSensitiveText(String(stack)) : undefined,
+    details: details ? sanitizeDetails(details) : undefined,
   };
 
   inMemoryLogs = [newLog, ...inMemoryLogs].slice(0, MAX_LOGS);

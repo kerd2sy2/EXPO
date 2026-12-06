@@ -29,8 +29,10 @@ export class WidgetErrorBoundary extends Component<WidgetErrorBoundaryProps, Wid
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    const label = this.props.widgetName || 'Widget';
-    console.warn(`[WidgetErrorBoundary: ${label}] Isolated error:`, error?.message, errorInfo?.componentStack);
+    if (__DEV__) {
+      const label = this.props.widgetName || 'Widget';
+      console.warn(`[WidgetErrorBoundary: ${label}] Isolated error:`, error?.message, errorInfo?.componentStack);
+    }
   }
 
   private handleRetry = () => {
@@ -39,7 +41,9 @@ export class WidgetErrorBoundary extends Component<WidgetErrorBoundaryProps, Wid
       try {
         this.props.onRetry();
       } catch (err) {
-        console.warn('[WidgetErrorBoundary] Retry callback error:', err);
+        if (__DEV__) {
+          console.warn('[WidgetErrorBoundary] Retry callback error:', err);
+        }
       }
     }
   };

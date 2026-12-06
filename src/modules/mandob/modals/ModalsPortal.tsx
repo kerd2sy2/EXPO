@@ -15,8 +15,7 @@ import { QrCodeModal } from '../../../components/modals/common/QrCode';
 import { ImagePreviewModal } from '../../../components/modals/common/ImagePreview';
 import { ActionAlertBottomSheet, AlertModalConfig } from '../../../components/modals/common/ActionAlert';
 import { AppUpdateBottomSheet } from '../../../components/modals/common/AppUpdate';
-import { DiagnosticsModal } from '../../../components/modals/common/diagnostics/Diagnostics';
-import { BroadcastModal } from '../../supervisor/modals/broadcast/Broadcast';
+import { BroadcastModal } from '../../../components/modals/common/broadcast/Broadcast';
 import { OilChangeBottomSheet } from '../../../components/modals/fleet/OilChangeSheet';
 import { PlateScannerModal } from '../../../features/plate-scanner';
 
@@ -63,9 +62,6 @@ interface DelegateModalsPortalProps {
   updateError: string;
   handleApplyUpdate: () => void;
   handleCheckForUpdates: (manual?: boolean) => void;
-  // Diagnostics Modal
-  showDiagnosticsModal: boolean;
-  setShowDiagnosticsModal: (visible: boolean) => void;
   // Broadcast Modals
   activeBroadcast: any;
   setActiveBroadcast: (b: any) => void;
@@ -120,8 +116,6 @@ export const DelegateModalsPortal: React.FC<DelegateModalsPortalProps> = React.m
   updateError,
   handleApplyUpdate,
   handleCheckForUpdates,
-  showDiagnosticsModal,
-  setShowDiagnosticsModal,
   activeBroadcast,
   setActiveBroadcast,
   showBroadcastModal,
@@ -230,19 +224,6 @@ export const DelegateModalsPortal: React.FC<DelegateModalsPortalProps> = React.m
             onApplyUpdate={handleApplyUpdate}
             onCheckAgain={() => handleCheckForUpdates(true)}
             onClose={() => setUpdateModalVisible(false)}
-          />
-        </ModuleErrorBoundary>
-      )}
-
-      {/* Real-time Diagnostics & Crash Tracing Modal */}
-      {showDiagnosticsModal && (
-        <ModuleErrorBoundary moduleName="نافذة التشخيص" colors={colors} fallback={null}>
-          <DiagnosticsModal
-            visible={showDiagnosticsModal}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-            onClose={() => setShowDiagnosticsModal(false)}
           />
         </ModuleErrorBoundary>
       )}

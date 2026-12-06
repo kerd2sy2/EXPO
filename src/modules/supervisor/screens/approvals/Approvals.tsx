@@ -15,8 +15,8 @@ import {
   DelegateWithStatus,
   supervisorApi,
 } from '../../services/supervisorApi';
-import { targetApi } from '../../../../services/core/targetApi';
-import { IdentifierPerformance } from '../../../../types/target';
+import { targetApi } from '../../services/targetApi';
+import { IdentifierPerformance } from '../../types/target';
 import { toEnglishDigits } from '@shared/utils/plateUtils';
 import { showBottomAlert } from '../../../../components/modals/common/ActionAlert';
 import { ModuleErrorBoundary } from '../../../../components/error-boundaries/ModuleErrorBoundary';

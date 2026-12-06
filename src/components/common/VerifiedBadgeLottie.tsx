@@ -20,7 +20,7 @@ interface VerifiedBadgeLottieProps {
   size?: number;
 }
 
-export const VerifiedBadgeLottie: React.FC<VerifiedBadgeLottieProps> = ({ size = 17 }) => {
+export const VerifiedBadgeLottie: React.FC<VerifiedBadgeLottieProps> = ({ size = 14 }) => {
   const lottieRef = useRef<LottieView>(null);
   const [finished, setFinished] = useState<boolean>(hasPlayedInAppSession);
 
@@ -51,12 +51,13 @@ export const VerifiedBadgeLottie: React.FC<VerifiedBadgeLottieProps> = ({ size =
   // Verified.lottie has ~25% transparent canvas padding on each side for its burst rays.
   // Keeping the layout box equal to the visual badge size (overflow: 'visible') aligns it
   // tightly next to the name while allowing the burst rays to animate freely.
-  const canvasSize = Math.round(size * 1.9);
+  const canvasSize = Math.round(size * 1.45);
+  const boxWidth = Math.round(size * 0.85);
 
   return (
     <View
       style={{
-        width: size,
+        width: boxWidth,
         height: size,
         alignItems: 'center',
         justifyContent: 'center',

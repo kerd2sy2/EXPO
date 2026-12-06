@@ -68,7 +68,6 @@ export interface SupervisorTabContentProps {
   setShowLangModal: (v: boolean) => void;
   toggleTheme: () => void;
   handleCheckForUpdates: (v: boolean) => void;
-  setShowDiagnosticsModal: (v: boolean) => void;
   setMainScrollEnabled: (v: boolean) => void;
   handleLogout: () => void;
   setEmployee: (emp: any) => void;

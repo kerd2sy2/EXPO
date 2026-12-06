@@ -13,7 +13,7 @@ import { DelegateWithStatus } from '../../services/supervisorApi';
 import { operationsApi, VehicleItem } from '../../../../services/shift/operations';
 import { toEnglishDigits } from '@shared/utils/plateUtils';
 import { showBottomAlert } from '../../../../components/modals/common/ActionAlert';
-import { shiftSwapService } from '../../../../features/shift/services/shiftSwapService';
+import { shiftSwapService } from '../../../../shared/services/shiftSwapService';
 
 interface QuickShiftSwapCardProps {
   delegate: DelegateWithStatus;

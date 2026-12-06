@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Language, ThemeColors } from '../../../../types/delegate';
-import { ScratchRewardItem } from '../../../../services/api/rewardsApi';
+import { ScratchRewardItem } from '../../services/rewardsApi';
 import { getRewardCopy } from './rewardCopy';
 
 interface HomeRewardBannerProps {

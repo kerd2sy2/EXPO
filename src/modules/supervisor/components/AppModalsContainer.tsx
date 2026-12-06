@@ -15,12 +15,11 @@ import { LanguageModal } from '../../../components/modals/common/language/Langua
 import { QrCodeModal } from '../../../components/modals/common/QrCode';
 import { ImagePreviewModal } from '../../../components/modals/common/ImagePreview';
 import { ActionAlertBottomSheet } from '../../../components/modals/common/ActionAlert';
-import { DiagnosticsModal } from '../../../components/modals/common/diagnostics/Diagnostics';
 import { OilChangeBottomSheet } from '../../../components/modals/fleet/OilChangeSheet';
 import { PlateScannerModal } from '../../../features/plate-scanner';
 import { ReportTypePickerModal } from '../modals/ReportTypePicker';
-import { OperationVideoModal } from '../../../components/operation-video/OperationVideoModal';
-import { DelegateQrScannerModal } from '../../../components/modals/common/qr-scanner/QrScanner';
+import { OperationVideoModal } from './operation-video/OperationVideoModal';
+import { DelegateQrScannerModal } from '../modals/qr-scanner/QrScanner';
 import { ModuleErrorBoundary } from '../../../components/error-boundaries/ModuleErrorBoundary';
 
 export interface AppModalsContainerProps {
@@ -45,10 +44,6 @@ export interface AppModalsContainerProps {
   // Oil Change Alert
   oilChangeModalState: { visible: boolean; bikeNumber: string };
   setOilChangeModalState: React.Dispatch<React.SetStateAction<{ visible: boolean; bikeNumber: string }>>;
-
-  // Diagnostics
-  showDiagnosticsModal: boolean;
-  setShowDiagnosticsModal: (visible: boolean) => void;
 
   // Plate Scanner
   showPlateScannerModal: boolean;
@@ -89,8 +84,6 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
   setAlertConfig,
   oilChangeModalState,
   setOilChangeModalState,
-  showDiagnosticsModal,
-  setShowDiagnosticsModal,
   showPlateScannerModal,
   onClosePlateScanner,
   onScannedPlate,
@@ -179,19 +172,6 @@ export const AppModalsContainer: React.FC<AppModalsContainerProps> = React.memo(
             message={t.oilChangeAlertMessage}
             buttonText={t.oilChangeAlertBtn}
             onClose={() => setOilChangeModalState((prev) => ({ ...prev, visible: false }))}
-          />
-        </ModuleErrorBoundary>
-      )}
-
-      {/* Real-time Diagnostics & Crash Tracing Modal */}
-      {showDiagnosticsModal && (
-        <ModuleErrorBoundary moduleName="نافذة التشخيص" fallback={null}>
-          <DiagnosticsModal
-            visible={showDiagnosticsModal}
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-            onClose={() => setShowDiagnosticsModal(false)}
           />
         </ModuleErrorBoundary>
       )}

@@ -1,4 +1,4 @@
-import { toArabicDigits } from '../../../utils/plateUtils';
+import { toArabicDigits } from '@shared/utils/plateUtils';
 import { PlateResultData } from '../types/plateScanner.types';
 import {
   cleanAndNormalizeOcrLetters,

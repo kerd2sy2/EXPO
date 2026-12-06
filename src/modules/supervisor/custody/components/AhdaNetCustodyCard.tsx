@@ -10,7 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { ThemeColors } from '../../../../types/delegate';
-import { CustodyDayData, CustodyLogItem } from '../services/custodyApi';
+import { CustodyDayData, CustodyLogItem } from '../../../../shared/services/custodyApi';
 import { toArabicDigits, formatArabicNumber } from '../../../../utils/formatters';
 import { ahdaNetCustodyCardStyles as styles } from './ahdaNetCustodyCardStyles';
 

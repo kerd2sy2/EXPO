@@ -47,6 +47,7 @@ export {
   setMyPhoneApi,
   setMyLocalizedNameApi,
   updateMyLocationApi,
+  sendLocationBatchApi,
   getTrustedDevicesList,
   revokeTrustedDevice,
   getStoredLanguage,

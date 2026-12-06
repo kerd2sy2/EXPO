@@ -131,12 +131,6 @@ export const EdaraProfileView: React.FC<EdaraProfileViewProps> = ({
           <Ionicons name="log-out-outline" size={20} color="#ef4444" />
           <Text style={styles.logoutText}>تسجيل الخروج</Text>
         </TouchableOpacity>
-
-        <View style={{ alignItems: 'center', paddingTop: 14, paddingBottom: 6 }}>
-          <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textSecondary, opacity: 0.7 }}>
-            الإصدار 3.0.0
-          </Text>
-        </View>
       </ScrollView>
 
       {/* Collapsible Floating Sub-Page Header */}

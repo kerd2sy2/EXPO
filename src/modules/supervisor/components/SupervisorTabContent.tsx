@@ -86,7 +86,6 @@ export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.m
     setShowLangModal,
     toggleTheme,
     handleCheckForUpdates,
-    setShowDiagnosticsModal,
     setMainScrollEnabled,
     handleLogout,
     setEmployee,
@@ -352,7 +351,6 @@ export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.m
                 onOpenLangModal={() => setShowLangModal(true)}
                 onToggleTheme={toggleTheme}
                 onCheckForUpdates={() => handleCheckForUpdates(true)}
-                onOpenDiagnostics={() => setShowDiagnosticsModal(true)}
                 setParentScrollEnabled={setMainScrollEnabled}
                 onLogout={handleLogout}
                 onPreviewPhoto={setPreviewPhoto}

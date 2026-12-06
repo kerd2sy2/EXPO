@@ -1,12 +1,18 @@
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, Image, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../types/delegate';
-import { PerAppTargetSummary } from '../../../../utils/assignedAppsHelper';
+import { MultiAppKey, PerAppTargetSummary } from '../../../../utils/assignedAppsHelper';
 import { ModuleErrorBoundary } from '../../../../components/error-boundaries/ModuleErrorBoundary';
 import { homeScreenStyles as styles } from './homeScreenStyles';
 import { HomeMultiAppTargetDeck } from './HomeMultiAppTargetDeck';
 import { AAMS_BUTTON_GRADIENT } from '../../../../constants/delegateTheme';
+
+const SINGLE_APP_LOGOS: Partial<Record<MultiAppKey, any>> = {
+  keeta: require('../../../../../assets/images/platforms/keeta.png'),
+  ninja: require('../../../../../assets/images/platforms/ninja.png'),
+  hunger: require('../../../../../assets/images/platforms/HungerStation.png'),
+};
 
 interface HomeTargetAndCelebrationProps {
   totalApprovedOrdersCount: number;
@@ -41,6 +47,13 @@ export const HomeTargetAndCelebration: React.FC<HomeTargetAndCelebrationProps> =
     (a) => a.approvedOrders > 0 || a.pendingOrders > 0
   );
   const isMultiApp = appsWithOrders.length >= 2;
+  const singleApp =
+    appsWithOrders.length === 1
+      ? appsWithOrders[0]
+      : perAppTargets.length === 1
+      ? perAppTargets[0]
+      : null;
+  const singleAppLogo = singleApp ? SINGLE_APP_LOGOS[singleApp.appKey] : null;
 
   return (
   <>
@@ -73,23 +86,43 @@ export const HomeTargetAndCelebration: React.FC<HomeTargetAndCelebrationProps> =
             ]}
           >
             <View style={styles.targetCardInner}>
-            {/* Header: Tinted Icon + Title + Target Ratio */}
+            {/* Header: App Logo + Prominent App Name + Monthly Target Subtitle */}
             <View style={[styles.targetCardHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
               <View style={[styles.targetTitleGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                <View style={[styles.targetIconBox, { backgroundColor: iconBg }]}>
-                  <Ionicons
-                    name={isTargetAchieved ? 'trophy-outline' : 'flag-outline'}
-                    size={18}
-                    color={isDarkMode ? '#f5f5f5' : '#212121'}
-                  />
-                </View>
-                <Text style={[styles.targetCardTitle, { color: colors.textPrimary }]}>
-                  {t.monthlyTarget || 'الهدف الشهري'}
-                </Text>
+                {singleAppLogo ? (
+                  <View style={[localStyles.logoFrame, { borderColor: colors.border }]}>
+                    <Image source={singleAppLogo} style={localStyles.logoImg} resizeMode="cover" />
+                  </View>
+                ) : (
+                  <View style={[styles.targetIconBox, { backgroundColor: iconBg }]}>
+                    <Ionicons
+                      name={isTargetAchieved ? 'trophy-outline' : 'flag-outline'}
+                      size={18}
+                      color={isDarkMode ? '#f5f5f5' : '#212121'}
+                    />
+                  </View>
+                )}
+                {singleApp ? (
+                  <View style={[localStyles.titleStack, { alignItems: isRTL ? 'flex-end' : 'flex-start' }]}>
+                    <Text
+                      style={[localStyles.appNameTitle, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
+                      numberOfLines={1}
+                    >
+                      {singleApp.label}
+                    </Text>
+                    <Text
+                      style={[localStyles.targetSubLabel, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}
+                      numberOfLines={1}
+                    >
+                      {t.monthlyTarget || 'الهدف الشهري'}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text style={[styles.targetCardTitle, { color: colors.textPrimary }]}>
+                    {t.monthlyTarget || 'الهدف الشهري'}
+                  </Text>
+                )}
               </View>
-              <Text style={[styles.targetGoalTag, { color: colors.textSecondary }]} numberOfLines={1}>
-                {monthlyTarget} {t.ordersUnit || 'طلب'}
-              </Text>
             </View>
 
             {/* Balanced Two-Column Metrics Surface (No Empty Space) */}
@@ -170,4 +203,34 @@ export const HomeTargetAndCelebration: React.FC<HomeTargetAndCelebrationProps> =
     </ModuleErrorBoundary>
   </>
   );
+});
+
+const localStyles = StyleSheet.create({
+  logoFrame: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  logoImg: {
+    width: '100%',
+    height: '100%',
+  },
+  titleStack: {
+    justifyContent: 'center',
+    gap: 2,
+  },
+  appNameTitle: {
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '800',
+    includeFontPadding: false,
+  },
+  targetSubLabel: {
+    fontSize: 12,
+    lineHeight: 15,
+    fontWeight: '600',
+    includeFontPadding: false,
+  },
 });

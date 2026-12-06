@@ -69,7 +69,7 @@ export function getAppDisplayMeta(appKey: string, lang: Language = 'ar'): {
             ? 'ہنگر اسٹیشن'
             : lang === 'bn'
               ? 'হাঙ্গারস্টেশন'
-              : 'هنجر',
+              : 'هنجرستيشن',
       color: '#B45309',
       icon: 'fast-food-outline',
     };

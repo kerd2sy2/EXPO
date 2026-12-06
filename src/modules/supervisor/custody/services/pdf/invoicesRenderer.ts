@@ -1,5 +1,5 @@
 import { PDFDocument, rgb, PDFPage, PDFFont } from 'pdf-lib';
-import { CustodyExpenseItem } from '../custodyApi';
+import { CustodyExpenseItem } from '../../../../../shared/services/custodyApi';
 import { fetchImageBytes } from './fontAssetCache';
 import { amountToArabicWords } from '../../../../../utils/arabicNumberToWords';
 import { drawPdfIconBadge, drawRoundedGradientBar, drawRoundedRect } from './vectorIcons';

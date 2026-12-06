@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Image, ActivityIndicator } fr
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { ThemeColors } from '../../../../types/delegate';
-import { CustodyDayData } from '../services/custodyApi';
+import { CustodyDayData } from '../../../../shared/services/custodyApi';
 import { toArabicDigits, formatArabicNumber } from '../../../../utils/formatters';
 import { AAMS_BUTTON_GRADIENT } from '../../../../constants/delegateTheme';
 

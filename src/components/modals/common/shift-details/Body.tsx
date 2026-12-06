@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Image } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { WorkSession, PreviewPhotoData, ThemeColors, Language } from '../../../../types/delegate';
-import { formatBikePlateForDisplay } from '../../../../utils/plateUtils';
+import { formatBikePlateForDisplay } from '@shared/utils/plateUtils';
 import { ModuleErrorBoundary } from '../../../error-boundaries/ModuleErrorBoundary';
 import { shiftDetailsStyles as styles } from './styles';
 

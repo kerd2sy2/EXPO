@@ -18,10 +18,11 @@ import {
 } from '../../../types/delegate';
 import { DelegateViolation } from '../../../services/api';
 import { HomeScreen } from '../screens/home/Home';
-import { ShiftScreen } from '../../../features/shift';
-import { HistoryScreen, getCurrentMonthInfo } from '../../../screens/history/History';
-import { HistoryPastMonthSalaryBar } from '../../../screens/history/HistoryPastMonthSalaryBar';
-import { ViolationsScreen } from '../../../screens/violations/Violations';
+import { ShiftScreen } from '../features/shift';
+import { SwapVehicleScreen } from '../features/shift/components/SwapVehicleWizardModal';
+import { HistoryScreen, getCurrentMonthInfo } from '../screens/history/History';
+import { HistoryPastMonthSalaryBar } from '../screens/history/HistoryPastMonthSalaryBar';
+import { ViolationsScreen } from '../screens/violations/Violations';
 import { ComplaintsScreen } from '../screens/complaints/ComplaintsScreen';
 import { AdvancesScreen } from '../screens/advances/AdvancesScreen';
 import { EmployeeAdvanceItem } from '../screens/advances/advanceTypes';
@@ -113,7 +114,6 @@ interface DelegateTabContentRouterProps {
   setShowLangModal: (visible: boolean) => void;
   toggleTheme: () => Promise<void>;
   handleCheckForUpdates: (manual?: boolean) => void;
-  setShowDiagnosticsModal: (visible: boolean) => void;
   setMainScrollEnabled: (enabled: boolean) => void;
   handleLogout: () => void;
   setPreviewPhoto: (photo: PreviewPhotoData | null) => void;
@@ -189,7 +189,6 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
   setShowLangModal,
   toggleTheme,
   handleCheckForUpdates,
-  setShowDiagnosticsModal,
   setMainScrollEnabled,
   handleLogout,
   setPreviewPhoto,
@@ -216,7 +215,26 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
       style={{ flex: 1 }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      {currentTab === 'select-bike' ? (
+      {currentTab === 'swap-vehicle' && activeSession ? (
+        <ModuleErrorBoundary moduleName="تغيير الدباب" colors={colors}>
+          <SwapVehicleScreen
+            activeSession={activeSession}
+            employeeId={employee?.id || String(activeSession?.employee_id || '')}
+            topOffset={floatingTopOffset}
+            colors={colors}
+            isDarkMode={isDarkMode}
+            isRTL={isRTL}
+            lang={lang}
+            t={t}
+            onSwapped={() => {
+              setEndKm('');
+              void checkSession(false);
+              setCurrentTab('shift');
+            }}
+            onClose={() => setCurrentTab('shift')}
+          />
+        </ModuleErrorBoundary>
+      ) : currentTab === 'select-bike' ? (
         <ModuleErrorBoundary moduleName="اختيار دباب آخر" colors={colors}>
           <SelectBikeScreen
             onOpenCameraScanner={() => setShowPlateScannerModal(true)}
@@ -396,6 +414,7 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
                 isScanningPlate={isScanningPlate}
                 onStartShift={handleStartShift}
                 onEndShift={handleEndShift}
+                onOpenSwapVehicle={() => setCurrentTab('swap-vehicle')}
                 onVehicleSwapped={() => {
                   void checkSession(false);
                 }}
@@ -439,7 +458,7 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
                 activeBikeRegistrationImage={activeBikeRegistrationImage} empPhotoUrl={empPhotoUrl} lang={lang}
                 onOpenQrModal={() => setShowQrModal(true)} onOpenLangModal={() => setShowLangModal(true)}
                 onToggleTheme={toggleTheme} onCheckForUpdates={() => handleCheckForUpdates(true)}
-                onOpenDiagnostics={() => setShowDiagnosticsModal(true)} setParentScrollEnabled={setMainScrollEnabled}
+                setParentScrollEnabled={setMainScrollEnabled}
                 onLogout={handleLogout} onPreviewPhoto={setPreviewPhoto} onUpdateEmployee={onUpdateEmployee}
                 activeModule={activeModule} onSelectModule={onSelectModule}
                 colors={colors} isDarkMode={isDarkMode} isRTL={isRTL} t={t}

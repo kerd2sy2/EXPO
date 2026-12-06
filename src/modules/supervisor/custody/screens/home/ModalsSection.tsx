@@ -13,7 +13,7 @@ import { AhdaQuickCategoryModal } from '../../modals/QuickCategory';
 import { AhdaBranchSelectorModal } from '../../modals/BranchSelector';
 import { AhdaSearchBottomSheet } from '../../modals/SearchSheet';
 import { AhdaNoInvoicesAutoModal } from '../../modals/NoInvoicesAuto';
-import { calculateNextExportNumber } from '../../../../../utils/exportNumber';
+import { calculateNextExportNumber } from '../../utils/exportNumber';
 import { CATEGORIES } from './helpers';
 
 interface AhdaHomeModalsSectionProps {

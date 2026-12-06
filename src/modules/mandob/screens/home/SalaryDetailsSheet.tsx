@@ -14,7 +14,7 @@ import { Language, ThemeColors } from '../../../../types/delegate';
 import { DelegateViolation } from '../../../../services/api';
 import { PerAppTargetSummary } from '../../../../utils/assignedAppsHelper';
 import { AAMS_BUTTON_GRADIENT } from '../../../../constants/delegateTheme';
-import { isPenaltyViolation, translateViolationReason } from '../../../../screens/violations/violationsHelpers';
+import { isPenaltyViolation, translateViolationReason } from '../violations/violationsHelpers';
 import { ADVANCES_COPY, EmployeeAdvanceItem, isAdvanceApprovedForMonth } from '../advances/advanceTypes';
 import { SALARY_DETAILS_COPY as COPY } from './salaryDetailsCopy';
 

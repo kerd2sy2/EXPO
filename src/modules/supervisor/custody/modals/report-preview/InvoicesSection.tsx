@@ -3,7 +3,7 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import LottieView from 'lottie-react-native';
-import { CustodyExpenseItem } from '../../services/custodyApi';
+import { CustodyExpenseItem } from '../../../../../shared/services/custodyApi';
 import { formatImageUrl } from '../../../../../services/api';
 import { formatArabicNumber } from '../../../../../utils/formatters';
 import { amountToArabicWords } from '../../../../../utils/arabicNumberToWords';

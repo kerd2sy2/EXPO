@@ -13,9 +13,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeColors } from '@shared/theme';
-import { targetApi } from '../../../../services/core/targetApi';
+import { targetApi } from '../../services/targetApi';
 import { formatImageUrl } from '../../../../services/api';
-import { IdentifierAssignmentLog, IdentifierSessionLog } from '../../../../types/target';
+import { IdentifierAssignmentLog, IdentifierSessionLog } from '../../types/target';
 import { PLATFORM_LOGOS } from '../../modals/edit-employee/helpers';
 import { EnrichedIdentifier, formatArabicDayHour } from './identifiersHelpers';
 

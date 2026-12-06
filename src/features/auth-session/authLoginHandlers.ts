@@ -17,10 +17,10 @@ import {
   clearSavedBiometrics,
 } from '../../services/api';
 import { clearApiGetCache } from '../../services/api/apiClientCore';
-import { clearCustodyCaches } from '../../modules/supervisor/custody/screens/home/useState';
+import { clearCustodyCaches } from '@shared/services/custodyCache';
 import { analytics } from '../../services/core/analytics';
 import { AlertModalConfig } from '../../components/modals/common/ActionAlert';
-import { shiftSessionService } from '../shift/services/shiftSessionService';
+import { shiftSessionService } from '@shared/services/shiftSessionService';
 import { mergeAfterAuthEmployee } from './authProfileHelpers';
 
 export interface CreateAuthHandlersParams {

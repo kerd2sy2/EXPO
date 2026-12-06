@@ -6,8 +6,8 @@ import { ThemeColors } from '@shared/theme';
 import { toEnglishDigits } from '@shared/utils/plateUtils';
 import { operationsApi, VehicleItem } from '../../../../services/shift/operations';
 import { DelegateWithStatus, supervisorApi } from '../../services/supervisorApi';
-import { targetApi } from '../../../../services/core/targetApi';
-import { IdentifierPerformance } from '../../../../types/target';
+import { targetApi } from '../../services/targetApi';
+import { IdentifierPerformance } from '../../types/target';
 import { showBottomAlert } from '../../../../components/modals/common/ActionAlert';
 import {
   DeliveryPlatformKey,
@@ -19,10 +19,10 @@ import {
   MultiAppKey,
   serializeAssignedApps,
 } from '../../../../utils/assignedAppsHelper';
-import { resolveScannedDelegate } from '../../../../components/modals/common/qr-scanner/helpers';
-import { qrScannerStyles as styles } from '../../../../components/modals/common/qr-scanner/styles';
-import { DelegateQrCameraStep } from '../../../../components/modals/common/qr-scanner/CameraStep';
-import { DelegateQrLinkFormStep } from '../../../../components/modals/common/qr-scanner/LinkFormStep';
+import { resolveScannedDelegate } from '../../modals/qr-scanner/helpers';
+import { qrScannerStyles as styles } from '../../modals/qr-scanner/styles';
+import { DelegateQrCameraStep } from '../../modals/qr-scanner/CameraStep';
+import { DelegateQrLinkFormStep } from '../../modals/qr-scanner/LinkFormStep';
 
 interface DelegateQrTransferScreenProps {
   branchDelegates: DelegateWithStatus[];

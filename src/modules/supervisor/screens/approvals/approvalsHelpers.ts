@@ -1,5 +1,5 @@
 import { DelegateWithStatus } from '../../services/supervisorApi';
-import { IdentifierPerformance } from '../../../../types/target';
+import { IdentifierPerformance } from '../../types/target';
 import { matchesArabicSearch } from '../../../../utils/arabicSearch';
 
 export interface IdentifierDropdownItem {

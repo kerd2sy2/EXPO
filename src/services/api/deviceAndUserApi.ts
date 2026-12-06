@@ -172,6 +172,28 @@ export const updateMyLocationApi = async (
   });
 };
 
+export interface LocationBatchPoint {
+  lat: number;
+  lng: number;
+  ts: number;
+  speed?: number | null;
+  acc?: number | null;
+  is_mock?: boolean;
+}
+
+export const sendLocationBatchApi = async (
+  sessionId: string,
+  points: LocationBatchPoint[]
+): Promise<{ gps_distance_km: number; accepted_points: number }> => {
+  return apiRequest('/employees/me/location/batch', {
+    method: 'POST',
+    body: JSON.stringify({
+      session_id: sessionId || '',
+      points,
+    }),
+  });
+};
+
 export interface TrustedDeviceItem {
   uuid: string;
   name: string;

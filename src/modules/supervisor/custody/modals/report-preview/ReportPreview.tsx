@@ -14,7 +14,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CustodyDayData, CustodyLogItem } from '../../services/custodyApi';
+import { CustodyDayData, CustodyLogItem } from '../../../../../shared/services/custodyApi';
 import { formatImageUrl } from '../../../../../services/api';
 import { toArabicDigits } from '../../../../../utils/formatters';
 import { ModuleErrorBoundary } from '../../../../../components/error-boundaries/ModuleErrorBoundary';

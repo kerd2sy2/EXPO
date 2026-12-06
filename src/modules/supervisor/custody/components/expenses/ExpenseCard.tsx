@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
 import { ThemeColors } from '../../../../../types/delegate';
-import { CustodyExpenseItem } from '../../services/custodyApi';
+import { CustodyExpenseItem } from '../../../../../shared/services/custodyApi';
 import { formatImageUrl } from '../../../../../services/api';
 import { toArabicDigits, formatArabicNumber, getFirstTwoNames } from '../../../../../utils/formatters';
 

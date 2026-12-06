@@ -2,7 +2,7 @@ import { toEnglishDigits } from '@shared/utils/plateUtils';
 import { matchesArabicSearch } from '../../../../utils/arabicSearch';
 import { VehicleItem } from '../../../../services/shift/operations';
 import { DelegateWithStatus } from '../../services/supervisorApi';
-import { IdentifierPerformance } from '../../../../types/target';
+import { IdentifierPerformance } from '../../types/target';
 
 export type DeliveryPlatformKey = 'keeta' | 'ninja' | 'hungerstation';
 export type AssignedAppsMap = Partial<Record<DeliveryPlatformKey, string>>;

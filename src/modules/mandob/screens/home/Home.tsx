@@ -4,7 +4,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { EmployeeProfile, WorkSession, TabType, ThemeColors, Language } from '../../../../types/delegate';
 import { DelegateViolation } from '../../../../services/api';
 import { ModuleErrorBoundary } from '../../../../components/error-boundaries/ModuleErrorBoundary';
-import { HomeShiftQuickCard } from '../../../../features/shift/components/HomeShiftQuickCard';
+import { HomeShiftQuickCard } from '../../features/shift/components/HomeShiftQuickCard';
 import { HomeScreenSkeleton } from '../../../../components/skeletons/Home';
 import { homeScreenStyles as styles } from './homeScreenStyles';
 import { HomeTargetAndCelebration } from './HomeTargetAndCelebration';
@@ -16,7 +16,7 @@ import { SalaryDetailsSheet } from './SalaryDetailsSheet';
 import { COMPLAINTS_COPY } from '../complaints/complaintTypes';
 import { ADVANCES_COPY, EmployeeAdvanceItem } from '../advances/advanceTypes';
 import { PerAppTargetSummary } from '../../../../utils/assignedAppsHelper';
-import { rewardsApi, ScratchRewardItem } from '../../../../services/api/rewardsApi';
+import { rewardsApi, ScratchRewardItem } from '../../services/rewardsApi';
 import { HomeRewardBanner } from '../../components/rewards/HomeRewardBanner';
 import { ScratchRewardSheet } from '../../components/rewards/ScratchRewardSheet';
 

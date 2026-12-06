@@ -1,5 +1,5 @@
 import { EmployeeProfile } from '../../../types/delegate';
-import { GuardAccessResult, isDeveloperUser } from '../../mandob/guard/MandobGuard';
+import { GuardAccessResult, isDeveloperUser } from '../../../guards/guardTypes';
 
 /**
  * Strict Edara Guard

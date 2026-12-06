@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../types/delegate';
-import { CustodyExpenseItem } from '../services/custodyApi';
+import { CustodyExpenseItem } from '../../../../shared/services/custodyApi';
 import { formatArabicNumber } from '../../../../utils/formatters';
 
 interface ExpenseActionModalProps {

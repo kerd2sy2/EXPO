@@ -1,7 +1,7 @@
 import { toEnglishDigits } from '@shared/utils/plateUtils';
 import { matchesArabicSearch } from '../../../../utils/arabicSearch';
 import { DelegateWithStatus } from '../../services/supervisorApi';
-import { IdentifierPerformance } from '../../../../types/target';
+import { IdentifierPerformance } from '../../types/target';
 import {
   DeliveryPlatformKey,
   normalizePlatformKey,

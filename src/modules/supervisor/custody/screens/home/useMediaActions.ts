@@ -3,7 +3,7 @@ import { Alert, Keyboard } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { custodyService, CustodyDayData, CustodyExpenseItem } from '../../services/custodyApi';
+import { custodyService, CustodyDayData, CustodyExpenseItem } from '../../../../../shared/services/custodyApi';
 import { compressPickedImage, getDaysCacheKey } from './helpers';
 
 async function pickCompressedReceiptImage(useCamera: boolean): Promise<string | null> {

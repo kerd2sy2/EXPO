@@ -2,11 +2,11 @@ import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react
 import { BackHandler } from 'react-native';
 import { EmployeeProfile, ThemeColors, Language, TabType } from '../../types/delegate';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
-import { AhdaHomeSkeleton } from '../../components/skeletons/CustodyHome';
+import { AhdaHomeSkeleton } from './custody/components/skeletons/CustodyHome';
 import { DashboardSkeleton } from '../../components/skeletons/Dashboard';
 import { EshrafPortal } from './SupervisorWorkspace';
 import { UserModuleType } from '../../guards/RoleRouter';
-import { hasCustodyPermission } from './custody/services/custodyApi';
+import { hasCustodyPermission } from '../../shared/services/custodyApi';
 
 const CustodyHomeScreen = React.lazy(() =>
   import('./custody/screens/Home').then((m) => ({

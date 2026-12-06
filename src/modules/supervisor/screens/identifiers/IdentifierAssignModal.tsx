@@ -17,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeColors } from '@shared/theme';
 import { DelegateWithStatus } from '../../services/supervisorApi';
-import { targetApi } from '../../../../services/core/targetApi';
+import { targetApi } from '../../services/targetApi';
 import { formatImageUrl } from '../../../../services/api';
 import { PLATFORM_LOGOS } from '../../modals/edit-employee/helpers';
 import { EnrichedIdentifier } from './identifiersHelpers';

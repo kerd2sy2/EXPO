@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../types/delegate';
-import { CustodyLogItem } from '../services/custodyApi';
+import { CustodyLogItem } from '../../../../shared/services/custodyApi';
 import { formatImageUrl } from '../../../../services/api';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');

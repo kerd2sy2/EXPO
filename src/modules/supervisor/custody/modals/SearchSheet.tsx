@@ -16,9 +16,9 @@ import { Ionicons } from '@expo/vector-icons';
 import LottieView from 'lottie-react-native';
 import { ThemeColors } from '../../../../types/delegate';
 import { useKeyboardHeight } from '../../../../hooks/app/useKeyboardHeight';
-import { CustodyDayData, CustodyExpenseItem } from '../services/custodyApi';
+import { CustodyDayData, CustodyExpenseItem } from '../../../../shared/services/custodyApi';
 import { toArabicDigits, formatArabicNumber } from '../../../../utils/formatters';
-import { matchesExportNumberQuery, normalizeForSearch } from '../../../../utils/exportNumber';
+import { matchesExportNumberQuery, normalizeForSearch } from '../utils/exportNumber';
 import { ahdaSearchStyles as styles } from './searchStyles';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');

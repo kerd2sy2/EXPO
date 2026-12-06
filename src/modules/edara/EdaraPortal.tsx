@@ -13,7 +13,7 @@ import * as Haptics from 'expo-haptics';
 import { EmployeeProfile, ThemeColors } from '../../types/delegate';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { apiRequest, formatImageUrl } from '../../services/api';
-import { custodyService, CustodyDayData, hasCustodyPermission } from '../supervisor/custody/services/custodyApi';
+import { custodyService, CustodyDayData, hasCustodyPermission } from '../../shared/services/custodyApi';
 import { notificationService } from '../../services/notifications/notifications';
 import { NotificationsBottomSheet } from '../../components/modals/common/Notifications';
 import { UserModuleType } from '../../guards/RoleRouter';
@@ -313,7 +313,6 @@ export const EdaraPortal: React.FC<EdaraPortalProps> = ({
               colors={colors}
               isRTL={isRTL}
               onPressProfile={() => setShowProfile(true)}
-              onLongPressProfile={() => setShowProfile(true)}
               onPressNotifications={() => setShowNotificationsSheet(true)}
               unreadNotificationsCount={unreadNotifCount}
             />

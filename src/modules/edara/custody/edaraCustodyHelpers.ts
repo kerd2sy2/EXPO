@@ -1,4 +1,4 @@
-import { CustodyDayData } from '../../supervisor/custody/services/custodyApi';
+import { CustodyDayData } from '../../../shared/services/custodyApi';
 
 const ARABIC_MONTHS = [
   'يناير',

@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import { CustodyDayData } from '../../services/custodyApi';
+import { CustodyDayData } from '../../../../../shared/services/custodyApi';
 
 export const STORAGE_SELECTED_DATE_KEY = '@custody_last_selected_date';
 

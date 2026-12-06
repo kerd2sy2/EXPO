@@ -12,7 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../types/delegate';
 import { useKeyboardHeight } from '../../../../hooks/app/useKeyboardHeight';
-import { CustodyExpenseItem } from '../services/custodyApi';
+import { CustodyExpenseItem } from '../../../../shared/services/custodyApi';
 import { formatArabicNumber } from '../../../../utils/formatters';
 
 interface ExpenseReorderModalProps {

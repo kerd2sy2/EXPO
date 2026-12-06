@@ -10,7 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../types/delegate';
 import { AAMS_BUTTON_GRADIENT } from '../../../../constants/delegateTheme';
-import { CustodyDayData } from '../services/custodyApi';
+import { CustodyDayData } from '../../../../shared/services/custodyApi';
 import { toArabicDigits } from '../../../../utils/formatters';
 
 interface AhdaDatePickerModalProps {

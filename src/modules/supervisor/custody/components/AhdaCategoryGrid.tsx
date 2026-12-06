@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { ThemeColors } from '../../../../types/delegate';
-import { CustodyDayData } from '../services/custodyApi';
+import { CustodyDayData } from '../../../../shared/services/custodyApi';
 import { formatArabicNumber } from '../../../../utils/formatters';
 
 export interface CategoryDef {

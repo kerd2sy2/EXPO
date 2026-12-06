@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ErrorBoundary } from '../components/error-boundaries/ErrorBoundary';
 import { AutoUpdateOverlay } from '../components/modals/common/AutoUpdateOverlay';
 import { analytics } from '../services/core/analytics';
+import '../modules/mandob/services/shiftLocationTask';
 
 // Prevent native Android OS RTL from double-flipping manual isRTL layout styles
 I18nManager.allowRTL(false);

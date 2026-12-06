@@ -1,6 +1,6 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import { workApi } from '../../../services/shift/work';
-import { toArabicDigits } from '../../../utils/plateUtils';
+import { toArabicDigits } from '@shared/utils/plateUtils';
 import { PlateResultData } from '../types/plateScanner.types';
 import {
   SAUDI_EN_TO_AR_MAP,

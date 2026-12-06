@@ -15,7 +15,6 @@ interface ProfileIdentityCardProps {
   colors: ThemeColors;
   isDarkMode: boolean;
   isRTL: boolean;
-  onAvatarTap: () => void;
   onChangePhoto: () => void;
   onOpenAddName: () => void;
 }
@@ -28,7 +27,6 @@ export const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = React.mem
   colors,
   isDarkMode,
   isRTL,
-  onAvatarTap,
   onChangePhoto,
   onOpenAddName,
 }) => {
@@ -42,9 +40,7 @@ export const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = React.mem
       <View style={[styles.profileCard, { backgroundColor: colors.card, borderColor: colors.border, paddingBottom: 16 }]}>
         <View style={[styles.profileHeroRow, { flexDirection: isRTL ? 'row-reverse' : 'row', marginBottom: 0 }]}>
           <View style={{ position: 'relative' }}>
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={onAvatarTap}
+            <View
               style={[
                 styles.profileAvatar,
                 {
@@ -60,7 +56,7 @@ export const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = React.mem
               ) : (
                 <Ionicons name="person" size={34} color={iconInk} />
               )}
-            </TouchableOpacity>
+            </View>
             <TouchableOpacity
               activeOpacity={0.8}
               disabled={uploadingPhoto}

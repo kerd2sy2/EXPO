@@ -94,6 +94,7 @@ export interface PreviewPhotoData {
 export type TabType =
   | 'home'
   | 'shift'
+  | 'swap-vehicle'
   | 'select-bike'
   | 'select-bike-search'
   | 'select-bike-manual'

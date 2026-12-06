@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { CustodyExpenseItem } from '../../services/custodyApi';
+import { CustodyExpenseItem } from '../../../../../shared/services/custodyApi';
 import { formatArabicNumber, toArabicDigits } from '../../../../../utils/formatters';
 import { amountToArabicWords } from '../../../../../utils/arabicNumberToWords';
 import { useBrandLogo } from '../../../../../hooks/app/useBrandLogo';

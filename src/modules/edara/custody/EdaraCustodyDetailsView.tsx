@@ -11,7 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { ThemeColors } from '../../../types/delegate';
-import { CustodyDayData } from '../../supervisor/custody/services/custodyApi';
+import { CustodyDayData } from '../../../shared/services/custodyApi';
 import { CoinovaAmbientScrollWash, CoinovaHeaderBackdrop } from '../../../components/common/CoinovaHeaderBackdrop';
 import { EmptyStateView } from '../../../components/common/EmptyStateView';
 import { HOME_HEADER_HEIGHT, useCollapsibleHomeHeader } from '../../../hooks/app/useCollapsibleHomeHeader';
