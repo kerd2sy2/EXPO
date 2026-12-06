@@ -12,14 +12,11 @@ import {
   Animated,
   DeviceEventEmitter,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { ThemeColors } from '../../../types/delegate';
-
-const BATTERY_DONE_KEY = '@aams_battery_guide_done_v1';
 
 interface ShiftReadinessSheetProps {
   visible: boolean;
@@ -51,27 +48,23 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
   const [locGranted, setLocGranted] = useState(false);
   const [gpsEnabled, setGpsEnabled] = useState(true);
   const [notifGranted, setNotifGranted] = useState(false);
-  const [batteryOpened, setBatteryOpened] = useState(false);
 
   const slideAnim = useRef(new Animated.Value(32)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   const checkPerms = async () => {
     try {
-      const [loc, gps, notif, bat] = await Promise.all([
+      const [loc, gps, notif] = await Promise.all([
         Location.getForegroundPermissionsAsync(),
         Location.hasServicesEnabledAsync().catch(() => true),
         Notifications.getPermissionsAsync(),
-        AsyncStorage.getItem(BATTERY_DONE_KEY).catch(() => null),
       ]);
       const locOk = loc.status === 'granted';
       const notifOk = notif.status === 'granted';
-      const batOk = bat === '1';
       setLocGranted(locOk);
       setGpsEnabled(gps);
       setNotifGranted(notifOk);
-      if (batOk) setBatteryOpened(true);
-      if (locOk && gps && notifOk && batOk) {
+      if (locOk && gps && notifOk) {
         onClose();
       }
     } catch {}
@@ -94,12 +87,6 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
     return () => sub.remove();
   }, [visible, fadeAnim, slideAnim]);
 
-  const handleOpenBatterySettings = async () => {
-    setBatteryOpened(true);
-    await AsyncStorage.setItem(BATTERY_DONE_KEY, '1').catch(() => {});
-    await Linking.openSettings().catch(() => {});
-  };
-
   const handleRequestLocation = async () => {
     try {
       if (locGranted && !gpsEnabled) {
@@ -115,6 +102,7 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
       setLocGranted(granted);
       if (granted) {
         DeviceEventEmitter.emit('AAMS_LOCATION_PERMISSION_GRANTED');
+        if (gpsEnabled && notifGranted) onClose();
       } else if (!res.canAskAgain) {
         await Linking.openSettings();
       }
@@ -128,6 +116,7 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
       setNotifGranted(granted);
       if (granted) {
         DeviceEventEmitter.emit('AAMS_NOTIF_PERMISSION_GRANTED');
+        if (locGranted && gpsEnabled) onClose();
       } else if (!res.canAskAgain) {
         if (Platform.OS === 'android' && typeof Linking.sendIntent === 'function') {
           await Linking.sendIntent('android.settings.APP_NOTIFICATION_SETTINGS', [
@@ -180,16 +169,6 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
       actionLabel: 'تفعيل',
       onPress: handleRequestNotif,
     },
-    {
-      key: 'battery',
-      icon: 'battery-charging-outline',
-      title: 'استخدام البطارية',
-      desc: 'من الإعدادات اختر: البطارية ← غير مقيد',
-      done: batteryOpened,
-      doneLabel: 'تم الفتح',
-      actionLabel: 'الإعدادات',
-      onPress: handleOpenBatterySettings,
-    },
   ];
 
   return (
@@ -200,7 +179,7 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
             s.sheet,
             {
               backgroundColor: sheetBg,
-              paddingBottom: Math.max(insets.bottom, 16) + 10,
+              paddingBottom: Math.max(insets.bottom, 16) + 12,
               opacity: fadeAnim,
               transform: [{ translateY: slideAnim }],
             },
@@ -223,7 +202,7 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
                 <TouchableOpacity
                   key={row.key}
                   activeOpacity={0.75}
-                  onPress={row.done && row.key !== 'battery' ? undefined : row.onPress}
+                  onPress={row.done ? undefined : row.onPress}
                   style={[
                     s.row,
                     {
@@ -273,12 +252,6 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
                 </TouchableOpacity>
               ))}
             </View>
-
-            {allCoreReady && (
-              <TouchableOpacity style={s.continueBtn} onPress={onClose} activeOpacity={0.7}>
-                <Text style={[s.continueTxt, { color: colors.textSecondary }]}>متابعة</Text>
-              </TouchableOpacity>
-            )}
           </Pressable>
         </Animated.View>
       </Pressable>
@@ -373,15 +346,6 @@ const s = StyleSheet.create({
   doneTxt: {
     color: '#16A34A',
     fontSize: 11.5,
-    fontWeight: '700',
-  },
-  continueBtn: {
-    marginTop: 14,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  continueTxt: {
-    fontSize: 14,
     fontWeight: '700',
   },
 });
