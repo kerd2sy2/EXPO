@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Animated, StyleSheet, DeviceEventEmitter } from 'react-native';
+import { Animated, StyleSheet, DeviceEventEmitter, AppState, Platform } from 'react-native';
 import { TargetConfettiOverlay } from './screens/home/TargetConfettiOverlay';
 import { AddLocalizedNameSheet } from '../../components/modals/profile/AddLocalizedName';
 import { ForcePinSetupSheet } from '../../components/modals/auth/ForcePinSetup';
@@ -28,6 +28,7 @@ import { useMandobModalsState } from './hooks/useMandobModalsState';
 import { useMandobPortalEffects } from './hooks/useMandobPortalEffects';
 import { ShiftReadinessSheet } from './components/ShiftReadinessSheet';
 import * as Location from 'expo-location';
+import * as Notifications from 'expo-notifications';
 
 export interface MandobPortalProps {
   employee: EmployeeProfile;
@@ -163,18 +164,29 @@ export const MandobPortal: React.FC<MandobPortalProps> = ({
 
   const formatTimeStr = useCallback((iso?: string) => formatDelegateTimeStr(iso, lang), [lang]);
   const [showReadinessSheet, setShowReadinessSheet] = useState(false);
-  const promptedReadinessRef = useRef<string | null>(null);
+
+  const verifyCriticalPermissions = useCallback(async () => {
+    if (Platform.OS === 'web') return;
+    try {
+      const [loc, gps, notif] = await Promise.all([
+        Location.getForegroundPermissionsAsync(),
+        Location.hasServicesEnabledAsync().catch(() => true),
+        Notifications.getPermissionsAsync(),
+      ]);
+      const missingCritical = loc.status !== 'granted' || !gps || notif.status !== 'granted';
+      if (missingCritical) {
+        setShowReadinessSheet(true);
+      }
+    } catch {}
+  }, []);
 
   useEffect(() => {
-    const sid = activeSession?.id ? String(activeSession.id) : null;
-    if (!sid || promptedReadinessRef.current === sid) return;
-    promptedReadinessRef.current = sid;
-    Location.getForegroundPermissionsAsync()
-      .then((perm) => {
-        if (perm.status !== 'granted') setShowReadinessSheet(true);
-      })
-      .catch(() => {});
-  }, [activeSession?.id]);
+    void verifyCriticalPermissions();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void verifyCriticalPermissions();
+    });
+    return () => sub.remove();
+  }, [verifyCriticalPermissions, activeSession?.id]);
   const formatDateStr = useCallback((iso?: string) => formatDelegateDateStr(iso, lang), [lang]);
   const rawEmpPhoto =
     employee?.personal_image || (employee as any)?.avatar || (employee as any)?.google_avatar ||

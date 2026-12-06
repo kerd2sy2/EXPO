@@ -11,12 +11,15 @@ import {
   AppState,
   Animated,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import { ThemeColors } from '../../../types/delegate';
 import { AAMS_BUTTON_GRADIENT } from '../../../constants/delegateTheme';
+
+const BATTERY_DONE_KEY = '@aams_battery_guide_done_v1';
 
 interface ShiftReadinessSheetProps {
   visible: boolean;
@@ -47,6 +50,7 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
 }) => {
   const insets = useSafeAreaInsets();
   const [locGranted, setLocGranted] = useState(false);
+  const [gpsEnabled, setGpsEnabled] = useState(true);
   const [notifGranted, setNotifGranted] = useState(false);
   const [batteryOpened, setBatteryOpened] = useState(false);
 
@@ -55,12 +59,22 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
 
   const checkPerms = async () => {
     try {
-      const [loc, notif] = await Promise.all([
+      const [loc, gps, notif, bat] = await Promise.all([
         Location.getForegroundPermissionsAsync(),
+        Location.hasServicesEnabledAsync().catch(() => true),
         Notifications.getPermissionsAsync(),
+        AsyncStorage.getItem(BATTERY_DONE_KEY).catch(() => null),
       ]);
-      setLocGranted(loc.status === 'granted');
-      setNotifGranted(notif.status === 'granted');
+      const locOk = loc.status === 'granted';
+      const notifOk = notif.status === 'granted';
+      const batOk = bat === '1';
+      setLocGranted(locOk);
+      setGpsEnabled(gps);
+      setNotifGranted(notifOk);
+      if (batOk) setBatteryOpened(true);
+      if (locOk && gps && notifOk && batOk) {
+        onClose();
+      }
     } catch {}
   };
 
@@ -83,11 +97,20 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
 
   const handleOpenBatterySettings = async () => {
     setBatteryOpened(true);
+    await AsyncStorage.setItem(BATTERY_DONE_KEY, '1').catch(() => {});
     await Linking.openSettings().catch(() => {});
   };
 
   const handleRequestLocation = async () => {
     try {
+      if (locGranted && !gpsEnabled) {
+        if (Platform.OS === 'android' && typeof Linking.sendIntent === 'function') {
+          await Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS').catch(() => Linking.openSettings());
+        } else {
+          await Linking.openSettings();
+        }
+        return;
+      }
       const res = await Location.requestForegroundPermissionsAsync();
       setLocGranted(res.status === 'granted');
       if (res.status !== 'granted' && !res.canAskAgain) await Linking.openSettings();
@@ -102,16 +125,22 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
     } catch {}
   };
 
+  const locationFullyOk = locGranted && gpsEnabled;
+  const allCoreReady = locationFullyOk && notifGranted;
+  const allReady = allCoreReady && batteryOpened;
+  const completedCount = Number(locationFullyOk) + Number(notifGranted) + Number(batteryOpened);
+
   const handlePrimaryAction = async () => {
-    if (!locGranted) return handleRequestLocation();
+    if (!locationFullyOk) return handleRequestLocation();
     if (!notifGranted) return handleRequestNotif();
     if (!batteryOpened) return handleOpenBatterySettings();
     onClose();
   };
 
-  const completedCount = Number(locGranted) + Number(notifGranted) + Number(batteryOpened);
-  const allCoreReady = locGranted && notifGranted;
-  const allReady = allCoreReady && batteryOpened;
+  const handleSafeDismiss = () => {
+    // Keep modal persistent while any critical permission (Location / GPS / Notifications) is disabled
+    if (allCoreReady) onClose();
+  };
 
   const rowDir = isRTL ? 'row-reverse' : 'row';
   const alignTxt = isRTL ? 'right' : 'left';
@@ -128,22 +157,24 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
     {
       key: 'loc',
       icon: 'location-outline',
-      title: 'الموقع الجغرافي',
-      desc: 'تسجيل خط السير والمسافة أثناء الوردية فقط',
-      done: locGranted,
+      title: locGranted && !gpsEnabled ? 'تشغيل الـ GPS (الموقع)' : 'الموقع الجغرافي',
+      desc: locGranted && !gpsEnabled
+        ? 'خدمات الموقع مغلقة على الهاتف — يرجى تشغيلها للمتابعة'
+        : 'مطلوب لتسجيل خط السير والمسافة أثناء الوردية',
+      done: locationFullyOk,
       doneLabel: 'مفعّل',
-      actionLabel: 'السماح',
+      actionLabel: locGranted && !gpsEnabled ? 'تشغيل' : 'السماح',
       pastelBg: isDarkMode ? 'rgba(56,189,248,0.16)' : '#E0F2FE',
       onPress: handleRequestLocation,
     },
     {
       key: 'notif',
       icon: 'notifications-outline',
-      title: 'إشعارات الوردية',
-      desc: 'إبقاء التتبع نشطاً عند قفل الشاشة',
+      title: 'إشعارات التطبيق والوردية',
+      desc: 'ضروري لاستلام التنبيهات وإبقاء التتبع نشطاً في الخلفية',
       done: notifGranted,
       doneLabel: 'مفعّل',
-      actionLabel: 'السماح',
+      actionLabel: 'تفعيل',
       pastelBg: isDarkMode ? 'rgba(167,139,250,0.16)' : '#EDE9FE',
       onPress: handleRequestNotif,
     },
@@ -162,15 +193,17 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
 
   const primaryLabel = !locGranted
     ? 'تفعيل الموقع الجغرافي'
-    : !notifGranted
-      ? 'تفعيل إشعارات الوردية'
-      : !batteryOpened
-        ? 'فتح إعدادات البطارية (غير مقيد)'
-        : 'جاهز للانطلاق';
+    : !gpsEnabled
+      ? 'تشغيل الـ GPS من الإعدادات'
+      : !notifGranted
+        ? 'تفعيل إشعارات التطبيق'
+        : !batteryOpened
+          ? 'فتح إعدادات البطارية (غير مقيد)'
+          : 'جاهز للانطلاق';
 
   return (
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-      <Pressable style={s.backdrop} onPress={onClose}>
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={handleSafeDismiss}>
+      <Pressable style={s.backdrop} onPress={handleSafeDismiss}>
         <Animated.View
           style={[
             s.sheet,
@@ -204,9 +237,11 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
                 />
               </View>
 
-              <Text style={[s.title, { color: colors.textPrimary }]}>جاهزية تتبع الوردية</Text>
+              <Text style={[s.title, { color: colors.textPrimary }]}>صلاحيات تشغيل التطبيق</Text>
               <Text style={[s.subtitle, { color: colors.textSecondary }]}>
-                فعّل هذه الخطوات السريعة لضمان تسجيل خط سيرك بدون توقف في الخلفية
+                {allCoreReady
+                  ? 'كل الصلاحيات الأساسية مفعّلة — يُنصح بضبط البطارية على غير مقيد'
+                  : 'يجب تفعيل الصلاحيات التالية لعمل التطبيق وتتبع الوردية بشكل سليم'}
               </Text>
 
               <View style={[s.progressRow, { flexDirection: rowDir }]}>
@@ -283,11 +318,9 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
               <Text style={s.primaryBtnTxt}>{primaryLabel}</Text>
             </TouchableOpacity>
 
-            {!allReady && (
+            {allCoreReady && !allReady && (
               <TouchableOpacity style={s.skipBtn} onPress={onClose} activeOpacity={0.7}>
-                <Text style={[s.skipTxt, { color: colors.textSecondary }]}>
-                  {allCoreReady ? 'متابعة للرئيسية' : 'ليس الآن'}
-                </Text>
+                <Text style={[s.skipTxt, { color: colors.textSecondary }]}>متابعة للرئيسية</Text>
               </TouchableOpacity>
             )}
           </Pressable>
@@ -298,7 +331,7 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
 };
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.52)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.56)', justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, borderTopWidth: 1, paddingHorizontal: 18, paddingTop: 10 },
   handle: { width: 40, height: 4, borderRadius: 999, alignSelf: 'center', marginBottom: 16 },
   heroWrap: { alignItems: 'center', marginBottom: 16 },
