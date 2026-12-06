@@ -1,17 +1,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type * as Location from 'expo-location';
-import { sendLocationBatchApi } from '../../../services/api';
+import { sendLocationBatchApi, updateMyLocationApi } from '../../../services/api';
 import type { LocationBatchPoint } from '../../../services/api/deviceAndUserApi';
 
 const ROUTE_QUEUE_KEY = '@aams_shift_route_queue_v1';
 const ACTIVE_SESSION_KEY = '@aams_shift_route_session_v1';
 const FLUSH_INTERVAL_MS = 45_000;
+const HEARTBEAT_INTERVAL_MS = 60_000;
 const FLUSH_BATCH_SIZE = 10;
 const MAX_QUEUED_POINTS = 500;
 const MIN_MOVE_METERS = 15;
 const MAX_ACCURACY_METERS = 40;
 
 let lastFlushAt = 0;
+let lastHeartbeatAt = 0;
 let isFlushing = false;
 
 function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -102,7 +104,21 @@ export async function enqueueRoutePoint(
     const prev = queue[queue.length - 1];
     if (!forceFlush && prev) {
       const moved = haversineMeters(prev.lat, prev.lng, latitude, longitude);
-      if (moved < MIN_MOVE_METERS) return;
+      if (moved < MIN_MOVE_METERS) {
+        // Stationary heartbeat every 60s so live status & VPN on/off reflect promptly without polluting route points
+        if (Date.now() - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
+          lastHeartbeatAt = Date.now();
+          await updateMyLocationApi(
+            latitude,
+            longitude,
+            typeof speed === 'number' && speed >= 0 ? speed : null,
+            null,
+            false,
+            Boolean((loc as any)?.mocked)
+          ).catch(() => {});
+        }
+        return;
+      }
     }
 
     const point: LocationBatchPoint = {
