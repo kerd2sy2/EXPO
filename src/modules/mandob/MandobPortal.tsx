@@ -29,6 +29,7 @@ import { useMandobPortalEffects } from './hooks/useMandobPortalEffects';
 import { ShiftReadinessSheet } from './components/ShiftReadinessSheet';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
+import * as ImagePicker from 'expo-image-picker';
 
 export interface MandobPortalProps {
   employee: EmployeeProfile;
@@ -168,12 +169,14 @@ export const MandobPortal: React.FC<MandobPortalProps> = ({
   const verifyCriticalPermissions = useCallback(async () => {
     if (Platform.OS === 'web') return;
     try {
-      const [loc, gps, notif] = await Promise.all([
+      const [loc, gps, notif, cam] = await Promise.all([
         Location.getForegroundPermissionsAsync(),
         Location.hasServicesEnabledAsync().catch(() => true),
         Notifications.getPermissionsAsync(),
+        ImagePicker.getCameraPermissionsAsync(),
       ]);
-      const missingCritical = loc.status !== 'granted' || !gps || notif.status !== 'granted';
+      const missingCritical =
+        loc.status !== 'granted' || !gps || notif.status !== 'granted' || !cam.granted;
       if (missingCritical) {
         setShowReadinessSheet(true);
       }

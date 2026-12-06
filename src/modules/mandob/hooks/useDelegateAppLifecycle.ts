@@ -65,16 +65,8 @@ export function useDelegateAppLifecycle({
     }
   }, [loading, markInteractive]);
 
-  // Initial Boot: Theme, Language, Camera Warmup & Session Restoration
+  // Initial Boot: Theme & Language Restoration (permissions are requested via ShiftReadinessSheet)
   useEffect(() => {
-    ImagePicker.getCameraPermissionsAsync()
-      .then(({ granted }) => {
-        if (!granted) {
-          ImagePicker.requestCameraPermissionsAsync().catch(() => {});
-        }
-      })
-      .catch(() => {});
-
     AsyncStorage.getItem('@aams_theme_mode')
       .then((savedTheme) => {
         if (savedTheme === 'dark' || savedTheme === 'light') {

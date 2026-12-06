@@ -62,16 +62,11 @@ export const usePlateScanner = ({
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [isCameraReady, setIsCameraReady] = useState(false);
 
-  // Check camera permissions immediately on mount so it is ready before opening
+  // Check camera permissions silently on mount without auto-prompting before ShiftReadinessSheet
   useEffect(() => {
     ImagePicker.getCameraPermissionsAsync()
       .then(({ granted }) => {
         setHasPermission(granted);
-        if (!granted) {
-          ImagePicker.requestCameraPermissionsAsync()
-            .then((r) => setHasPermission(r.granted))
-            .catch(() => {});
-        }
       })
       .catch(() => setHasPermission(true));
   }, []);

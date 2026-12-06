@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
+import * as ImagePicker from 'expo-image-picker';
 import { ThemeColors } from '../../../types/delegate';
 
 interface ShiftReadinessSheetProps {
@@ -48,23 +49,27 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
   const [locGranted, setLocGranted] = useState(false);
   const [gpsEnabled, setGpsEnabled] = useState(true);
   const [notifGranted, setNotifGranted] = useState(false);
+  const [camGranted, setCamGranted] = useState(false);
 
   const slideAnim = useRef(new Animated.Value(32)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   const checkPerms = async () => {
     try {
-      const [loc, gps, notif] = await Promise.all([
+      const [loc, gps, notif, cam] = await Promise.all([
         Location.getForegroundPermissionsAsync(),
         Location.hasServicesEnabledAsync().catch(() => true),
         Notifications.getPermissionsAsync(),
+        ImagePicker.getCameraPermissionsAsync(),
       ]);
       const locOk = loc.status === 'granted';
       const notifOk = notif.status === 'granted';
+      const camOk = Boolean(cam.granted);
       setLocGranted(locOk);
       setGpsEnabled(gps);
       setNotifGranted(notifOk);
-      if (locOk && gps && notifOk) {
+      setCamGranted(camOk);
+      if (locOk && gps && notifOk && camOk) {
         onClose();
       }
     } catch {}
@@ -102,7 +107,7 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
       setLocGranted(granted);
       if (granted) {
         DeviceEventEmitter.emit('AAMS_LOCATION_PERMISSION_GRANTED');
-        if (gpsEnabled && notifGranted) onClose();
+        if (gpsEnabled && notifGranted && camGranted) onClose();
       } else if (!res.canAskAgain) {
         await Linking.openSettings();
       }
@@ -116,7 +121,7 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
       setNotifGranted(granted);
       if (granted) {
         DeviceEventEmitter.emit('AAMS_NOTIF_PERMISSION_GRANTED');
-        if (locGranted && gpsEnabled) onClose();
+        if (locGranted && gpsEnabled && camGranted) onClose();
       } else if (!res.canAskAgain) {
         if (Platform.OS === 'android' && typeof Linking.sendIntent === 'function') {
           await Linking.sendIntent('android.settings.APP_NOTIFICATION_SETTINGS', [
@@ -129,11 +134,24 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
     } catch {}
   };
 
+  const handleRequestCamera = async () => {
+    try {
+      const res = await ImagePicker.requestCameraPermissionsAsync();
+      const granted = Boolean(res.granted);
+      setCamGranted(granted);
+      if (granted) {
+        if (locGranted && gpsEnabled && notifGranted) onClose();
+      } else if (!res.canAskAgain) {
+        await Linking.openSettings();
+      }
+    } catch {}
+  };
+
   const locationFullyOk = locGranted && gpsEnabled;
-  const allCoreReady = locationFullyOk && notifGranted;
+  const allReady = locationFullyOk && notifGranted && camGranted;
 
   const handleSafeDismiss = () => {
-    if (allCoreReady) onClose();
+    if (allReady) onClose();
   };
 
   const rowDir = isRTL ? 'row-reverse' : 'row';
@@ -169,6 +187,16 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
       actionLabel: 'تفعيل',
       onPress: handleRequestNotif,
     },
+    {
+      key: 'cam',
+      icon: 'camera-outline',
+      title: 'الكاميرا',
+      desc: 'لمسح لوحة الدباب وتصوير العداد وتوثيق الوردية',
+      done: camGranted,
+      doneLabel: 'مفعّل',
+      actionLabel: 'تفعيل',
+      onPress: handleRequestCamera,
+    },
   ];
 
   return (
@@ -193,7 +221,7 @@ export const ShiftReadinessSheet: React.FC<ShiftReadinessSheetProps> = ({
                 أذونات تشغيل التطبيق
               </Text>
               <Text style={[s.subtitle, { color: colors.textSecondary, textAlign: alignTxt }]}>
-                فعّل الأذونات التالية لضمان عمل التتبع والإشعارات بدون انقطاع
+                فعّل الأذونات التالية لضمان عمل التطبيق والوردية بشكل سليم
               </Text>
             </View>
 
