@@ -3,8 +3,6 @@ import {
   setAuthToken,
   saveCachedUser,
   getCachedUser,
-  isBiometricEnabled,
-  saveLastCredentialsForBiometrics,
   getStoredToken,
   loadStoredToken,
   setCurrentBranchId,
@@ -51,15 +49,11 @@ export const workSessionApi = {
       clearWorkCaches();
       await setAuthToken(data.access_token, data.refresh_token);
       const profile = normalizeAuthProfile(data);
-      const bioOn = await isBiometricEnabled();
       if (profile && profile.id) {
         if (profile.branch_id || profile.selected_branch_id) {
           setCurrentBranchId(profile.selected_branch_id || profile.branch_id || null);
         }
         await saveCachedUser(profile);
-        if (bioOn) {
-          await saveLastCredentialsForBiometrics(login.trim(), data.access_token, profile, data.refresh_token);
-        }
       }
     }
     return data;
@@ -96,8 +90,7 @@ export const workSessionApi = {
               roleUpper === 'OWNER' ||
               roleUpper === 'ACCOUNTANT' ||
               roleUpper === 'CUSTODY' ||
-              u.is_admin ||
-              cached?.is_admin
+              u.is_admin
           );
 
           if (isAdm) {
@@ -114,6 +107,9 @@ export const workSessionApi = {
             fullEmployee = {
               ...(cached || {}),
               ...meResp,
+              is_admin: false,
+              permissions: Array.isArray(meResp.permissions) ? meResp.permissions : [],
+              app_permissions: meResp.app_permissions ?? undefined,
               vehicle_registration_image: meResp.vehicle_registration_image || '',
               motorcycle_number: meResp.motorcycle_number || '',
             } as EmployeeProfile;
@@ -124,6 +120,9 @@ export const workSessionApi = {
               fullEmployee = {
                 ...(cached || {}),
                 ...src,
+                is_admin: false,
+                permissions: Array.isArray(src.permissions) ? src.permissions : [],
+                app_permissions: src.app_permissions ?? undefined,
                 vehicle_registration_image: src.vehicle_registration_image || '',
                 motorcycle_number: src.motorcycle_number || '',
               } as EmployeeProfile;
@@ -131,6 +130,9 @@ export const workSessionApi = {
               fullEmployee = {
                 ...(cached || {}),
                 ...meResp,
+                is_admin: false,
+                permissions: Array.isArray(meResp.permissions) ? meResp.permissions : [],
+                app_permissions: meResp.app_permissions ?? undefined,
                 vehicle_registration_image: meResp.vehicle_registration_image || '',
                 motorcycle_number: meResp.motorcycle_number || '',
               } as EmployeeProfile;

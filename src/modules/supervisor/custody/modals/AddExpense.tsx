@@ -9,7 +9,6 @@ import {
   Modal,
   ScrollView,
   Platform,
-  Dimensions,
   ActivityIndicator,
   Keyboard,
   Animated,
@@ -21,8 +20,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../types/delegate';
 import { AAMS_BUTTON_GRADIENT } from '../../../../constants/delegateTheme';
 import { styles } from './addExpenseStyles';
-
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export interface CategoryItem {
   key: string;
@@ -226,10 +223,8 @@ export const AhdaAddExpenseModal: React.FC<AhdaAddExpenseModalProps> = ({
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             bounces={false}
-            style={{
-              maxHeight: SCREEN_HEIGHT * 0.58,
-            }}
-            contentContainerStyle={{ paddingBottom: 10 }}
+            style={{ flexShrink: 1 }}
+            contentContainerStyle={{ paddingBottom: 20 }}
           >
               {/* Amount Input */}
               <View style={styles.inputGroup}>

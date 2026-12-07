@@ -9,7 +9,6 @@ import {
   Modal,
   ScrollView,
   Platform,
-  Dimensions,
   ActivityIndicator,
   Keyboard,
   Animated,
@@ -23,8 +22,6 @@ import { CustodyDayData } from '../../../../../shared/services/custodyApi';
 import { ModuleErrorBoundary } from '../../../../../components/error-boundaries/ModuleErrorBoundary';
 import { EditExpenseDateSection } from './DateSection';
 import { ahdaEditExpenseStyles as styles } from './styles';
-
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface AhdaEditExpenseModalProps {
   visible: boolean;
@@ -197,8 +194,8 @@ export const AhdaEditExpenseModal: React.FC<AhdaEditExpenseModalProps> = ({
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             bounces={false}
-            style={{ maxHeight: SCREEN_HEIGHT * 0.58 }}
-            contentContainerStyle={{ paddingBottom: 10 }}
+            style={{ flexShrink: 1 }}
+            contentContainerStyle={{ paddingBottom: 20 }}
           >
             <View style={styles.inputGroup}>
               <Text style={[styles.sheetLabel, { color: colors.textPrimary }]}>نوع المصروف (القسم)</Text>

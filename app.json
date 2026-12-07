@@ -32,7 +32,8 @@
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_LOCATION"
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.NFC"
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
@@ -131,6 +132,7 @@
       "expo-sharing",
       "expo-secure-store",
       "expo-image",
+      "react-native-nfc-manager",
       "./plugins/withOptionalPortraitFeature",
       "expo-observe"
     ],

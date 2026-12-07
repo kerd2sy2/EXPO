@@ -28,10 +28,19 @@ export type { BranchItem } from './api/tokenAndBranchState';
 export {
   isBiometricEnabled,
   setBiometricEnabled,
+  hasSavedBiometricCredentials,
+  getSavedBiometricUserId,
   saveLastCredentialsForBiometrics,
   getSavedCredentialsForBiometrics,
   clearSavedBiometrics,
 } from './api/biometricsStorage';
+
+export {
+  saveReturningUserPreview,
+  getReturningUserPreview,
+  clearReturningUserPreview,
+} from './api/returningUserStorage';
+export type { ReturningUserPreview } from './api/returningUserStorage';
 
 export { refreshAuthToken, apiRequest, fetchBranches } from './api/apiClientCore';
 

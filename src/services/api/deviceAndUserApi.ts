@@ -2,10 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as Device from 'expo-device';
 import { saveCachedUser, getCachedUser, setAuthToken } from './tokenAndBranchState';
-import {
-  isBiometricEnabled,
-  saveLastCredentialsForBiometrics,
-} from './biometricsStorage';
+import { isBiometricEnabled, saveLastCredentialsForBiometrics } from './biometricsStorage';
 import { apiRequest } from './apiClientCore';
 
 const DEVICE_UUID_KEY = 'aams_device_uuid';
@@ -129,27 +126,20 @@ export const changeMyPasswordApi = async (
 
 export const setMyPhoneApi = async (
   phone: string
-): Promise<{ success: boolean; message: string; phone: string; employee: any }> => {
-  return apiRequest('/employees/me/phone', {
+): Promise<{ success: boolean; message: string; phone: string; employee: any }> =>
+  apiRequest('/employees/me/phone', {
     method: 'POST',
-    body: JSON.stringify({
-      phone: phone.trim(),
-    }),
+    body: JSON.stringify({ phone: phone.trim() }),
   });
-};
 
 export const setMyLocalizedNameApi = async (
   language: string,
   name: string
-): Promise<{ message: string; localized_names: string }> => {
-  return apiRequest('/employees/me/localized-name', {
+): Promise<{ message: string; localized_names: string }> =>
+  apiRequest('/employees/me/localized-name', {
     method: 'POST',
-    body: JSON.stringify({
-      language: language.trim().toLowerCase(),
-      name: name.trim(),
-    }),
+    body: JSON.stringify({ language: language.trim().toLowerCase(), name: name.trim() }),
   });
-};
 
 export const updateMyLocationApi = async (
   latitude: number,
@@ -184,15 +174,11 @@ export interface LocationBatchPoint {
 export const sendLocationBatchApi = async (
   sessionId: string,
   points: LocationBatchPoint[]
-): Promise<{ gps_distance_km: number; accepted_points: number }> => {
-  return apiRequest('/employees/me/location/batch', {
+): Promise<{ gps_distance_km: number; accepted_points: number }> =>
+  apiRequest('/employees/me/location/batch', {
     method: 'POST',
-    body: JSON.stringify({
-      session_id: sessionId || '',
-      points,
-    }),
+    body: JSON.stringify({ session_id: sessionId || '', points }),
   });
-};
 
 export interface TrustedDeviceItem {
   uuid: string;
@@ -372,13 +358,7 @@ export const getMyViolationsApi = async (employeeId?: string): Promise<Violation
     };
   } catch (err) {
     console.warn('[getMyViolationsApi] Error fetching violations:', err);
-    return {
-      data: [],
-      total: 0,
-      total_amount: 0,
-      deducted_amount: 0,
-      total_count: 0,
-    };
+    return { data: [], total: 0, total_amount: 0, deducted_amount: 0, total_count: 0 };
   }
 };
 

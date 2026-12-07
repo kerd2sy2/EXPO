@@ -3,9 +3,12 @@ import {
   View,
   Text,
   Modal,
+  Pressable,
   TouchableOpacity,
   TextInput,
   FlatList,
+  KeyboardAvoidingView,
+  Platform,
   StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -239,12 +242,10 @@ export const OrdersEmployeeSearchModal: React.FC<OrdersEmployeeSearchModalProps>
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <TouchableOpacity style={styles.sheetBackdrop} activeOpacity={1} onPress={onClose}>
-        <TouchableOpacity
-          activeOpacity={1}
-          onPress={(e) => e.stopPropagation()}
-          style={[styles.sheetCard, { backgroundColor: colors.card }]}
-        >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={styles.sheetBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+          <View style={[styles.sheetCard, { backgroundColor: colors.card }]}>
           <View style={[styles.headerRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             <Text style={[styles.title, { color: colors.textPrimary }]}>بحث واختيار موظف</Text>
           </View>
@@ -337,8 +338,9 @@ export const OrdersEmployeeSearchModal: React.FC<OrdersEmployeeSearchModalProps>
               </Text>
             }
           />
-        </TouchableOpacity>
-      </TouchableOpacity>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

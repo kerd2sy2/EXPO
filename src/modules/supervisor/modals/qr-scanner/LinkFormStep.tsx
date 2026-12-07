@@ -26,6 +26,7 @@ import {
 } from '../edit-employee/helpers';
 import { AssignedAppEntry } from '../../../../utils/assignedAppsHelper';
 import { qrScannerStyles as styles } from './styles';
+import { useKeyboardHeight } from '../../../../hooks/app/useKeyboardHeight';
 
 interface DelegateQrLinkFormStepProps {
   delegate?: DelegateWithStatus | null;
@@ -70,6 +71,7 @@ export const DelegateQrLinkFormStep: React.FC<DelegateQrLinkFormStepProps> = ({
   const [imgError, setImgError] = useState(false);
   const [plateSearch, setPlateSearch] = useState('');
   const [idSearch, setIdSearch] = useState('');
+  const keyboardHeight = useKeyboardHeight(true, true);
 
   const photoUri = useMemo(
     () => (delegate ? formatImageUrl(delegate.personal_image || delegate.photo_url || null) : null),
@@ -116,7 +118,10 @@ export const DelegateQrLinkFormStep: React.FC<DelegateQrLinkFormStepProps> = ({
 
   return (
     <ScrollView
-      contentContainerStyle={styles.bodyScroll}
+      contentContainerStyle={[
+        styles.bodyScroll,
+        keyboardHeight > 0 ? { paddingBottom: keyboardHeight + 36 } : undefined,
+      ]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >

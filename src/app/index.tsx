@@ -25,8 +25,13 @@ import { HomeScreenSkeleton } from '../components/skeletons/Home';
 import { DashboardSkeleton } from '../components/skeletons/Dashboard';
 import { ActionAlertBottomSheet, AlertModalConfig } from '../components/modals/common/ActionAlert';
 import { AppUpdateBottomSheet } from '../components/modals/common/AppUpdate';
+import { BiometricOptInModal } from '../components/modals/auth/BiometricOptInModal';
 import { useAuthSession } from '../features/auth-session/useAuthSession';
 import { useAppUpdates } from '../hooks/app/useAppUpdates';
+import {
+  recordAuthenticatedAppUse,
+  shouldShowBiometricOptInModal,
+} from '../hooks/auth/biometricGuard';
 
 // Lazy-loaded role-isolated portals: each role ONLY loads its own module on demand
 const MandobPortal = React.lazy(() =>
@@ -55,6 +60,7 @@ export default function AppRoot() {
   const topInset = insets.top > 0 ? insets.top : Platform.OS === 'android' ? RNStatusBar.currentHeight || 0 : 0;
 
   const [themeMode, setThemeMode] = useState<'light' | 'dark'>('light');
+  const [showBiometricOptIn, setShowBiometricOptIn] = useState(false);
   const isDarkMode = themeMode === 'dark';
   const colors: ThemeColors = useMemo(() => getDelegateThemeColors(isDarkMode), [isDarkMode]);
 
@@ -143,6 +149,27 @@ export default function AppRoot() {
       trackAppOpenAndMaybePromptReview();
     }
   }, [employee?.id, loading, rootUpdates.updateModalVisible]);
+
+  useEffect(() => {
+    if (!employee?.id || loading || rootUpdates.updateModalVisible || employee.must_change_password) {
+      return;
+    }
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    (async () => {
+      await recordAuthenticatedAppUse();
+      const shouldShow = await shouldShowBiometricOptInModal();
+      if (!cancelled && shouldShow) {
+        timer = setTimeout(() => {
+          if (!cancelled) setShowBiometricOptIn(true);
+        }, 900);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [employee?.id, employee?.must_change_password, loading, rootUpdates.updateModalVisible]);
 
   useEffect(() => {
     if (employee?.id) {
@@ -328,6 +355,19 @@ export default function AppRoot() {
             onApplyUpdate={rootUpdates.handleApplyUpdate}
             onCheckAgain={() => rootUpdates.handleCheckForUpdates(true)}
             onClose={() => rootUpdates.setUpdateModalVisible(false)}
+          />
+        </ModuleErrorBoundary>
+      )}
+      {showBiometricOptIn && employee && (
+        <ModuleErrorBoundary moduleName="تفعيل البصمة" colors={colors} fallback={null}>
+          <BiometricOptInModal
+            visible={showBiometricOptIn}
+            employee={employee}
+            lang={lang}
+            colors={colors}
+            isDarkMode={isDarkMode}
+            isRTL={isRTL}
+            onClose={() => setShowBiometricOptIn(false)}
           />
         </ModuleErrorBoundary>
       )}

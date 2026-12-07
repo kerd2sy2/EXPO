@@ -21,6 +21,7 @@ import {
 } from './supervisorReportHelpers';
 import { SupervisorReportsListTab } from './SupervisorReportsListTab';
 import { SupervisorReportFormTab } from './SupervisorReportFormTab';
+import { useKeyboardHeight } from '../../../../hooks/app/useKeyboardHeight';
 
 interface SupervisorReportScreenProps {
   branchDelegates: DelegateWithStatus[];
@@ -58,6 +59,7 @@ export const SupervisorReportScreen: React.FC<SupervisorReportScreenProps> = ({
   const [isAiRewriting, setIsAiRewriting] = useState(false);
   const [aiSuccessBadge, setAiSuccessBadge] = useState(false);
   const [actionItem, setActionItem] = useState<PendingAdvanceRequest | null>(null);
+  const keyboardHeight = useKeyboardHeight(true, true);
 
   const fetchReports = async () => {
     try {
@@ -247,7 +249,10 @@ export const SupervisorReportScreen: React.FC<SupervisorReportScreenProps> = ({
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          keyboardHeight > 0 ? { paddingBottom: keyboardHeight + 36 } : undefined,
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={

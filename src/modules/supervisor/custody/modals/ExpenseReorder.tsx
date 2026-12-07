@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   TextInput,
-  KeyboardAvoidingView,
+  ScrollView,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -58,6 +58,7 @@ export const ExpenseReorderModal: React.FC<ExpenseReorderModalProps> = ({
           <View style={[styles.reorderInputSheetBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.sheetHandle} />
 
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" bounces={false}>
             {/* Header */}
             <View style={styles.reorderModalHeaderRow}>
               <View style={{ alignItems: 'flex-end', flex: 1 }}>
@@ -188,6 +189,7 @@ export const ExpenseReorderModal: React.FC<ExpenseReorderModalProps> = ({
               <Ionicons name="checkmark-circle-outline" size={20} color="#ffffff" style={{ marginLeft: 6 }} />
               <Text style={styles.reorderSubmitBtnText}>تطبيق الترتيب الجديد</Text>
             </TouchableOpacity>
+            </ScrollView>
           </View>
         </View>
       </View>
@@ -208,7 +210,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0,
     paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: 36,
+    paddingBottom: Platform.OS === 'ios' ? 36 : 24,
+    maxHeight: '88%',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.15,

@@ -25,6 +25,7 @@ import {
 } from './shiftControllerHelpers';
 import { AppOrderItem, parseAssignedApps } from '../../../../../utils/assignedAppsHelper';
 import { normalizeOdometerKmForBrand } from '@shared/utils/plateUtils';
+import { revertAllTempDriversOnShiftEnd } from '../../../../../features/nfc-bike-key';
 
 export interface BuildShiftEndActionsParams {
   employee: EmployeeProfile | null;
@@ -132,6 +133,7 @@ export function buildShiftEndActions({
 
     // 2. Persist session end & END op to local FIFO queue & trigger background sync
     await shiftSessionService.confirmShiftEnded();
+    void revertAllTempDriversOnShiftEnd().catch(() => {});
     await shiftSyncQueue.enqueueEnd({
       employee_id: empId,
       end_km: endVal,

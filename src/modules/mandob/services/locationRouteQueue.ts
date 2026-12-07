@@ -5,8 +5,8 @@ import type { LocationBatchPoint } from '../../../services/api/deviceAndUserApi'
 
 const ROUTE_QUEUE_KEY = '@aams_shift_route_queue_v1';
 const ACTIVE_SESSION_KEY = '@aams_shift_route_session_v1';
-const FLUSH_INTERVAL_MS = 45_000;
-const HEARTBEAT_INTERVAL_MS = 60_000;
+const FLUSH_INTERVAL_MS = 30_000;
+const HEARTBEAT_INTERVAL_MS = 30_000;
 const FLUSH_BATCH_SIZE = 10;
 const MAX_QUEUED_POINTS = 500;
 const MIN_MOVE_METERS = 15;
@@ -81,6 +81,33 @@ export async function flushRouteQueue(force = false): Promise<void> {
   }
 }
 
+export async function sendLiveLocationHeartbeat(loc: Location.LocationObject): Promise<boolean> {
+  const { latitude, longitude, speed } = loc.coords || {};
+  if (
+    typeof latitude !== 'number' ||
+    typeof longitude !== 'number' ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    (latitude === 0 && longitude === 0)
+  ) {
+    return false;
+  }
+  try {
+    await updateMyLocationApi(
+      latitude,
+      longitude,
+      typeof speed === 'number' && speed >= 0 ? speed : null,
+      null,
+      false,
+      Boolean((loc as any)?.mocked)
+    );
+    lastHeartbeatAt = Date.now();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function enqueueRoutePoint(
   loc: Location.LocationObject,
   forceFlush = false
@@ -105,17 +132,10 @@ export async function enqueueRoutePoint(
     if (!forceFlush && prev) {
       const moved = haversineMeters(prev.lat, prev.lng, latitude, longitude);
       if (moved < MIN_MOVE_METERS) {
-        // Stationary heartbeat every 60s so live status & VPN on/off reflect promptly without polluting route points
+        // Stationary heartbeat every 30s so live status & reconnect reflect promptly without polluting route points
         if (Date.now() - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
-          lastHeartbeatAt = Date.now();
-          await updateMyLocationApi(
-            latitude,
-            longitude,
-            typeof speed === 'number' && speed >= 0 ? speed : null,
-            null,
-            false,
-            Boolean((loc as any)?.mocked)
-          ).catch(() => {});
+          await sendLiveLocationHeartbeat(loc);
+          await flushRouteQueue(false);
         }
         return;
       }

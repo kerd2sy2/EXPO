@@ -46,8 +46,8 @@ export async function startShiftBackgroundLocation(): Promise<boolean> {
     await Location.startLocationUpdatesAsync(SHIFT_LOCATION_TASK, {
       accuracy: Location.Accuracy.Balanced,
       timeInterval: 20_000,
-      distanceInterval: 25,
-      deferredUpdatesInterval: 30_000,
+      distanceInterval: 0,
+      deferredUpdatesInterval: 20_000,
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,
       foregroundService: {

@@ -13,14 +13,18 @@ import {
   getStoredToken,
   saveCachedUser,
   isBiometricEnabled,
+  setBiometricEnabled,
+  getSavedBiometricUserId,
   saveLastCredentialsForBiometrics,
   clearSavedBiometrics,
+  saveReturningUserPreview,
 } from '../../services/api';
 import { clearApiGetCache } from '../../services/api/apiClientCore';
 import { clearCustodyCaches } from '@shared/services/custodyCache';
 import { analytics } from '../../services/core/analytics';
 import { AlertModalConfig } from '../../components/modals/common/ActionAlert';
 import { shiftSessionService } from '@shared/services/shiftSessionService';
+import { resetAuthenticatedAppUseSessionFlag } from '../../hooks/auth/biometricGuard';
 import { mergeAfterAuthEmployee } from './authProfileHelpers';
 
 export interface CreateAuthHandlersParams {
@@ -80,6 +84,7 @@ export function createAuthLoginHandlers({
 
     setEmployee(emp);
     await saveCachedUser(emp);
+    saveReturningUserPreview(emp).catch(() => {});
     setCurrentTab('home');
 
     workApi
@@ -87,11 +92,16 @@ export function createAuthLoginHandlers({
       .then(async (fresh) => {
         if (fresh && fresh.id) {
           setEmployee((prev) => mergeAfterAuthEmployee(prev, fresh as EmployeeProfile));
+          saveReturningUserPreview(fresh).catch(() => {});
           const bioOn = await isBiometricEnabled();
           const tokenToSave = accessToken || getStoredToken();
-          if (bioOn && tokenToSave && fresh.national_id) {
+          if (bioOn && tokenToSave) {
+            const freshAny = fresh as any;
+            const bioId = String(
+              fresh.national_id || freshAny.username || fresh.phone || freshAny.email || fresh.id || 'user'
+            );
             saveLastCredentialsForBiometrics(
-              fresh.national_id,
+              bioId,
               tokenToSave,
               fresh,
               refreshToken
@@ -132,15 +142,28 @@ export function createAuthLoginHandlers({
         if (res.access_token) {
           await setAuthToken(res.access_token, res.refresh_token || res.access_token);
           const bioOn = await isBiometricEnabled();
-          if (bioOn && emp.national_id) {
-            await saveLastCredentialsForBiometrics(
-              emp.national_id,
-              res.access_token,
-              emp,
-              res.refresh_token || res.access_token
-            );
+          if (bioOn) {
+            const prevUserId = (await getSavedBiometricUserId()) || '';
+            const isDifferentAccount = Boolean(prevUserId && prevUserId !== String(emp.id));
+            if (isDifferentAccount) {
+              // Security hygiene: prevent Account B from inheriting Account A's biometric unlock.
+              await setBiometricEnabled(false);
+              await clearSavedBiometrics();
+            } else {
+              const empAny = emp as any;
+              const bioId = String(
+                emp.national_id || empAny.username || emp.phone || empAny.email || emp.id || 'user'
+              );
+              await saveLastCredentialsForBiometrics(
+                bioId,
+                res.access_token,
+                emp,
+                res.refresh_token || res.access_token
+              );
+            }
           }
         }
+        await saveReturningUserPreview(emp, inputVal);
         await syncPostLoginState(emp, res.access_token, res.refresh_token);
       } else {
         const errorMsg =
@@ -182,6 +205,14 @@ export function createAuthLoginHandlers({
     }
 
     if (emp && emp.id) {
+      const bioOn = await isBiometricEnabled();
+      if (bioOn) {
+        const prevUserId = (await getSavedBiometricUserId()) || '';
+        if (prevUserId && prevUserId !== String(emp.id)) {
+          await setBiometricEnabled(false);
+          await clearSavedBiometrics();
+        }
+      }
       await syncPostLoginState(emp, loginResp?.access_token, loginResp?.refresh_token);
     } else {
       await checkSession();
@@ -200,15 +231,27 @@ export function createAuthLoginHandlers({
       }
       clearWorkCaches();
       clearApiGetCache();
-      await Promise.all([
+      resetAuthenticatedAppUseSessionFlag();
+      // Preserve saved biometric credentials across explicit logout when biometrics are enabled,
+      // so the "Login with Biometrics" button remains available on LoginScreen.
+      const keepBiometrics = await isBiometricEnabled();
+      const logoutTasks: Promise<unknown>[] = [
         setAuthToken(null),
         saveCachedUser(null),
-        clearSavedBiometrics(),
         clearCustodyCaches(),
         shiftSessionService.confirmShiftEnded(),
-        AsyncStorage.removeItem('@aams_active_module'),
-        AsyncStorage.removeItem('@aams_cached_history_sessions'),
-      ]);
+        AsyncStorage.multiRemove([
+          '@aams_active_module',
+          '@aams_cached_history_sessions',
+          '@aams_offline_action_queue',
+          '@aams_nfc_bike_key_store_v1',
+          '@aams_nfc_handover_log_v1',
+        ]),
+      ];
+      if (!keepBiometrics) {
+        logoutTasks.push(clearSavedBiometrics());
+      }
+      await Promise.all(logoutTasks);
       analytics.reset();
     } catch (e) {
       console.log('Logout error', e);

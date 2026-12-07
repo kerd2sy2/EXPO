@@ -35,6 +35,7 @@ interface EndShiftOrdersCardProps {
   appOrders: Record<string, string>;
   setAppOrders?: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   ordersInputRef: React.RefObject<any>;
+  onScrollToInput?: (yOffset: number) => void;
   colors: ThemeColors;
   isDarkMode: boolean;
   isRTL: boolean;
@@ -49,6 +50,7 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
   appOrders,
   setAppOrders,
   ordersInputRef,
+  onScrollToInput,
   colors,
   isDarkMode,
   isRTL,
@@ -106,7 +108,6 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
         style={[
           local.compactRow,
           {
-            flexDirection: rowDir,
             backgroundColor: rowBg,
             borderColor: val ? colors.primary + '70' : colors.border,
           },
@@ -152,7 +153,6 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
           style={[
             local.inlineInputWrap,
             {
-              flexDirection: rowDir,
               backgroundColor: colors.card,
               borderColor: val ? colors.primary : colors.inputBorder,
             },
@@ -172,12 +172,22 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
                 setAppOrders?.((prev) => ({ ...prev, [app.app_type]: clean }));
               }
             }}
+            onFocus={() => onScrollToInput?.(-1)}
             keyboardType="numeric"
             returnKeyType="done"
           />
-          <Text style={[local.inlineUnit, { color: colors.textSecondary }]}>
-            {t.ordersUnit || 'طلب'}
-          </Text>
+          <View
+            pointerEvents="none"
+            style={[
+              styles.unitBadge,
+              { backgroundColor: colors.primaryLight },
+              isRTL ? { left: 10 } : { right: 10 },
+            ]}
+          >
+            <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>
+              {t.ordersUnit || 'طلب'}
+            </Text>
+          </View>
         </View>
       </View>
     );
@@ -207,22 +217,29 @@ export const EndShiftOrdersCard: React.FC<EndShiftOrdersCardProps> = ({
             styles.modernInputBox,
             {
               backgroundColor: colors.inputBg,
-              borderColor: colors.inputBorder,
-              flexDirection: rowDir,
+              borderColor: ordersCount.trim() ? colors.primary : colors.inputBorder,
             },
           ]}
         >
           <TextInput
             ref={ordersInputRef}
-            style={[styles.modernTextInput, { color: colors.textPrimary, textAlign: alignTxt }]}
-            placeholder={t.ordersCountPlaceholder || 'عدد طلباتك'}
+            style={[styles.modernTextInput, { color: colors.textPrimary }]}
+            placeholder={t.ordersCountPlaceholder || '0'}
             placeholderTextColor="#94a3b8"
             value={ordersCount}
             onChangeText={(raw) => setOrdersCount(cleanNumeric(raw))}
+            onFocus={() => onScrollToInput?.(-1)}
             keyboardType="numeric"
             returnKeyType="done"
           />
-          <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
+          <View
+            pointerEvents="none"
+            style={[
+              styles.unitBadge,
+              { backgroundColor: colors.primaryLight },
+              isRTL ? { left: 10 } : { right: 10 },
+            ]}
+          >
             <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>
               {t.ordersUnit || 'طلب'}
             </Text>
@@ -237,13 +254,10 @@ const local = StyleSheet.create({
   compactRow: {
     borderRadius: 15,
     borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 10,
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    padding: 12,
     gap: 10,
   },
-  personSide: { flex: 1, minWidth: 0, alignItems: 'center', gap: 10 },
+  personSide: { width: '100%', minWidth: 0, alignItems: 'center', gap: 10 },
   avatarWrap: { position: 'relative', width: 38, height: 38 },
   avatarCircle: {
     width: 38,
@@ -269,21 +283,23 @@ const local = StyleSheet.create({
   platformLogo: { width: 14, height: 14, borderRadius: 4 },
   identName: { flex: 1, fontSize: 13.5, fontWeight: '800' },
   inlineInputWrap: {
-    width: 112,
-    height: 44,
-    borderRadius: 12,
+    width: '100%',
+    height: 54,
+    borderRadius: 14,
     borderWidth: 1.2,
-    paddingHorizontal: 10,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 4,
+    justifyContent: 'center',
+    position: 'relative',
   },
   inlineInput: {
-    flex: 1,
-    fontSize: 16,
+    width: '100%',
+    height: '100%',
+    fontSize: 20,
     fontWeight: '900',
     textAlign: 'center',
-    height: '100%',
+    textAlignVertical: 'center',
+    paddingVertical: 0,
+    paddingHorizontal: 56,
+    includeFontPadding: false,
   },
-  inlineUnit: { fontSize: 11, fontWeight: '700' },
 });

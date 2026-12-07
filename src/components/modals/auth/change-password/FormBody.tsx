@@ -86,6 +86,7 @@ export const ChangePasswordFormBody: React.FC<ChangePasswordFormBodyProps> = ({
         ref={scrollViewRef}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="none"
         style={styles.scrollArea}
         contentContainerStyle={styles.scrollContent}
       >

@@ -55,16 +55,17 @@ export const StartShiftOdometerBlock: React.FC<StartShiftOdometerBlockProps> = (
             {
               backgroundColor: colors.inputBg,
               borderColor: colors.inputBorder,
-              flexDirection: isRTL ? 'row-reverse' : 'row',
             },
           ]}
         >
-          <Ionicons name="speedometer" size={20} color={isDarkMode ? '#f5f5f5' : '#212121'} />
+          <View
+            pointerEvents="none"
+            style={[styles.inputLeadingIcon, isRTL ? { right: 14 } : { left: 14 }]}
+          >
+            <Ionicons name="speedometer" size={20} color={isDarkMode ? '#f5f5f5' : '#212121'} />
+          </View>
           <TextInput
-            style={[
-              styles.modernTextInput,
-              { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-            ]}
+            style={[styles.modernTextInput, { color: colors.textPrimary }]}
             placeholder={t.startKmPlaceholder || '15400'}
             placeholderTextColor="#94a3b8"
             value={startKm}
@@ -73,8 +74,16 @@ export const StartShiftOdometerBlock: React.FC<StartShiftOdometerBlockProps> = (
               setStartKm(val.replace(/[٠-٩]/g, (w) => `${arabicDigits.indexOf(w)}`));
             }}
             keyboardType="numeric"
+            returnKeyType="done"
           />
-          <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
+          <View
+            pointerEvents="none"
+            style={[
+              styles.unitBadge,
+              { backgroundColor: colors.primaryLight },
+              isRTL ? { left: 10 } : { right: 10 },
+            ]}
+          >
             <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>{t.km || 'كم'}</Text>
           </View>
         </View>

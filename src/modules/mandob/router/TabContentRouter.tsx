@@ -303,7 +303,7 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
           scrollEnabled={mainScrollEnabled}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
+          keyboardDismissMode="none"
           onScroll={handleHomeScroll}
           scrollEventThrottle={16}
           contentContainerStyle={[
@@ -316,7 +316,7 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
                 selectedHistoryMonthKey !== getCurrentMonthInfo(lang).key
                   ? 96
                   : keyboardOffset > 0
-                    ? keyboardOffset + 15
+                    ? keyboardOffset + 48
                     : 15,
             },
           ]}
@@ -403,10 +403,9 @@ export const DelegateTabContentRouter: React.FC<DelegateTabContentRouterProps> =
                 calculatedDistance={calculatedDistance}
                 onScrollToInput={(y) => {
                   if (y < 0) {
-                    setTimeout(() => (mainScrollRef.current as any)?.scrollToEnd?.({ animated: true }), 100);
-                  } else {
-                    mainScrollRef.current?.scrollTo({ y, animated: true });
-                  }
+                    setTimeout(() => (mainScrollRef.current as any)?.scrollToEnd?.({ animated: true }), 140);
+                    setTimeout(() => (mainScrollRef.current as any)?.scrollToEnd?.({ animated: true }), 360);
+                  } else { mainScrollRef.current?.scrollTo({ y, animated: true }); }
                 }}
                 submitting={submitting}
                 onTakeOdometerPhoto={takeOdometerPhoto}

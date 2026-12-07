@@ -1,0 +1,54 @@
+name: Frontend CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck & File Size Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Enforce < 500 lines per src/*.ts(x) file
+        shell: bash
+        run: |
+          set -euo pipefail
+          violations=0
+          while IFS= read -r -d '' file; do
+            lines=$(wc -l < "$file")
+            if [ "$lines" -ge 500 ]; then
+              echo "::error file=${file}::${file} has ${lines} lines (limit is < 500)"
+              violations=$((violations + 1))
+            fi
+          done < <(find src -type f \( -name '*.ts' -o -name '*.tsx' \) -print0)
+          if [ "$violations" -gt 0 ]; then
+            echo "Found ${violations} file(s) with >= 500 lines in src/."
+            exit 1
+          fi
+          echo "All .ts/.tsx files in src/ are under 500 lines."

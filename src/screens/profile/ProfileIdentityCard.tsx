@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { EmployeeProfile, Language, ThemeColors } from '../../types/delegate';
+import { VerifiedBadgeLottie } from '../../components/common/VerifiedBadgeLottie';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { formatBranchName } from '../../utils/branchUtils';
 import { getAddNamePromptForLang, getDisplayNameForLang } from '../../utils/localizedNameHelper';
@@ -103,16 +104,29 @@ export const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = React.mem
                 activeOpacity={lang !== 'ar' ? 0.7 : 1}
                 disabled={lang === 'ar'}
                 onPress={onOpenAddName}
-                style={{ maxWidth: '100%' }}
+                style={{
+                  flexDirection: isRTL ? 'row-reverse' : 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  maxWidth: '100%',
+                }}
               >
                 <Text
-                  style={[styles.profileName, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}
+                  style={[
+                    styles.profileName,
+                    { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left', flexShrink: 1 },
+                  ]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.7}
                 >
                   {localizedDisplay}
                 </Text>
+                {Boolean(employee?.is_verified) && (
+                  <View style={{ justifyContent: 'center', alignItems: 'center', marginTop: 1 }}>
+                    <VerifiedBadgeLottie size={18} staticBadge />
+                  </View>
+                )}
               </TouchableOpacity>
             )}
 
@@ -127,7 +141,6 @@ export const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = React.mem
                   },
                 ]}
               >
-                <Ionicons name="business-outline" size={12} color={iconInk} />
                 <Text style={[styles.profileRoleText, { color: iconInk }]}>
                   {formatBranchName(employee.branch_name, lang)}
                 </Text>

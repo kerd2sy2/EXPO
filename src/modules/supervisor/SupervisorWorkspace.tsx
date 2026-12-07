@@ -25,6 +25,7 @@ import { useAppUiAndModalsState } from './hooks/useAppUiAndModalsState';
 import { useCollapsibleHomeHeader, HOME_HEADER_HEIGHT } from '../../hooks/app/useCollapsibleHomeHeader';
 import { useAppUpdates } from '../../hooks/app/useAppUpdates';
 import { AppUpdateBottomSheet } from '../../components/modals/common/AppUpdate';
+import { NfcBikeKeyModal, useAutoNfcBikeListener } from '../../features/nfc-bike-key';
 import { formatImageUrl, resolveEffectiveBranchId, saveStoredLanguage } from '../../services/api';
 import { translations } from '../../constants/translations';
 import { hasCustodyPermission } from '../../shared/services/custodyApi';
@@ -57,6 +58,16 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
   const [activeLang, setActiveLang] = useState<Language>(lang);
   const [activeSession, setActiveSession] = useState<WorkSession | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showNfcModal, setShowNfcModal] = useState(false);
+  const [autoScannedUid, setAutoScannedUid] = useState<string | null>(null);
+
+  useAutoNfcBikeListener({
+    enabled: !showNfcModal,
+    onTagDiscovered: (uid) => {
+      setAutoScannedUid(uid);
+      setShowNfcModal(true);
+    },
+  });
 
   useEffect(() => {
     setActiveLang(lang);
@@ -409,6 +420,39 @@ export const EshrafPortal: React.FC<EshrafPortalProps> = ({
           onCheckAgain={() => updates.handleCheckForUpdates(true)}
           onClose={() => updates.setUpdateModalVisible(false)}
         />
+
+        {showNfcModal && (
+          <ModuleErrorBoundary moduleName="مفتاح الدباب NFC" fallback={null}>
+            <NfcBikeKeyModal
+              visible={showNfcModal}
+              initialTagUid={autoScannedUid}
+              onClose={() => {
+                setShowNfcModal(false);
+                setAutoScannedUid(null);
+              }}
+              employees={derived.branchScopedDelegates.map((d) => ({
+                id: String(d.id),
+                name: d.name,
+                employee_number: d.employee_number,
+                key_number: (d as any).key_number,
+                motorcycle_number: d.motorcycle_number,
+                application_type: d.application_type,
+                application_id: d.application_id,
+                assigned_apps: d.assigned_apps,
+              }))}
+              onSaved={(_bike, synced) => {
+                if (synced) {
+                  void supervisorSync.fetchSupervisorData(false, true, effectiveBranchId);
+                }
+              }}
+              currentEmployee={employee ? { id: String(employee.id), name: employee.name } : null}
+              colors={colors}
+              isDarkMode={isDarkMode}
+              isRTL={effectiveIsRTL}
+              lang={activeLang}
+            />
+          </ModuleErrorBoundary>
+        )}
       </View>
     </ModuleErrorBoundary>
   );

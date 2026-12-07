@@ -19,6 +19,12 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    try {
+      const obs = require('expo-observe');
+      obs?.Observe?.captureException?.(error);
+    } catch {
+      // Safe fallback when ExpoAppMetrics native module is unavailable
+    }
     logDebugError(
       'REACT_ERROR_BOUNDARY',
       error?.message || 'App root boundary error',

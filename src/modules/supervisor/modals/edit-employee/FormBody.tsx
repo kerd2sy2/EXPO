@@ -10,6 +10,7 @@ import { editEmployeeStyles as styles } from './styles';
 import { EmployeeVehicleSection } from './VehicleSection';
 import { EmployeeDocsSection } from './DocsSection';
 import { EmployeePlatformSection } from './PlatformSection';
+import { useKeyboardHeight } from '../../../../hooks/app/useKeyboardHeight';
 
 export interface EmployeeEditFormBodyProps {
   errorMsg: string;
@@ -75,6 +76,7 @@ export const EmployeeEditFormBody: React.FC<EmployeeEditFormBodyProps> = (props)
   const { colors, isDarkMode, isRTL } = props;
   const [copiedIqama, setCopiedIqama] = useState(false);
   const [copiedPass, setCopiedPass] = useState(false);
+  const keyboardHeight = useKeyboardHeight(true, true);
   const inputBg = isDarkMode ? '#1e293b' : '#f8fafc';
   const chipBg = isDarkMode ? '#1e293b' : '#f1f5f9';
   const rowDir = isRTL ? 'row-reverse' : 'row';
@@ -106,7 +108,11 @@ export const EmployeeEditFormBody: React.FC<EmployeeEditFormBodyProps> = (props)
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={[styles.scrollContent, { paddingTop: 88 }]}
+      contentContainerStyle={[
+        styles.scrollContent,
+        { paddingTop: 88 },
+        keyboardHeight > 0 ? { paddingBottom: keyboardHeight + 48 } : undefined,
+      ]}
       keyboardShouldPersistTaps="handled"
       onScroll={props.onScroll}
       scrollEventThrottle={16}

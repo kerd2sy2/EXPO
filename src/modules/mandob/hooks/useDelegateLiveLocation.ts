@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { DeviceEventEmitter, Platform } from 'react-native';
+import { AppState, DeviceEventEmitter, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import {
   enqueueRoutePoint,
   flushRouteQueue,
+  sendLiveLocationHeartbeat,
   setActiveRouteSessionId,
 } from '../services/locationRouteQueue';
 import {
@@ -41,6 +42,35 @@ export function useDelegateLiveLocation(
 
     let cancelled = false;
     let subscription: Location.LocationSubscription | null = null;
+    let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+    let appStateSub: { remove: () => void } | null = null;
+    let pingInFlight = false;
+
+    const sendFreshLivePing = async () => {
+      if (cancelled || pingInFlight) return;
+      pingInFlight = true;
+      try {
+        const servicesOn = await Location.hasServicesEnabledAsync().catch(() => false);
+        if (!servicesOn || cancelled) return;
+        const perm = await Location.getForegroundPermissionsAsync().catch(() => null);
+        if (!perm || perm.status !== 'granted' || cancelled) return;
+
+        // Fresh GPS fix only (never stale cached fix) so turned-off GPS stays disconnected
+        const fresh = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        }).catch(() => null);
+        if (!fresh || cancelled) return;
+
+        await sendLiveLocationHeartbeat(fresh);
+        await flushRouteQueue(true);
+        // Re-ensure FGS task is running in case GPS had been toggled off then back on
+        void startShiftBackgroundLocation();
+      } catch {
+        // Keep silent while offline — next tick will retry automatically
+      } finally {
+        pingInFlight = false;
+      }
+    };
 
     const run = async () => {
       try {
@@ -49,11 +79,13 @@ export function useDelegateLiveLocation(
           await setActiveRouteSessionId(null);
           await stopShiftBackgroundLocation();
 
+          const servicesOn = await Location.hasServicesEnabledAsync().catch(() => false);
+          if (!servicesOn || cancelled) return;
           const perm = await Location.getForegroundPermissionsAsync();
           if (cancelled || perm.status !== 'granted') return;
           const current = await Location.getCurrentPositionAsync({
             accuracy: Location.Accuracy.Balanced,
-          }).catch(() => Location.getLastKnownPositionAsync());
+          }).catch(() => null);
           if (current && !cancelled) await enqueueRoutePoint(current, true);
           return;
         }
@@ -64,13 +96,7 @@ export function useDelegateLiveLocation(
         if (cancelled || perm.status !== 'granted') return;
 
         // 1. Immediate fresh GPS fix right when shift starts
-        const current = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        }).catch(() => Location.getLastKnownPositionAsync());
-        if (current && !cancelled) {
-          await enqueueRoutePoint(current, true);
-        }
-
+        await sendFreshLivePing();
         if (cancelled) return;
 
         // 2. Start Google Play-compliant Foreground Service
@@ -82,12 +108,25 @@ export function useDelegateLiveLocation(
             {
               accuracy: Location.Accuracy.Balanced,
               timeInterval: 20_000,
-              distanceInterval: 25,
+              distanceInterval: 0,
             },
             (loc) => {
               void enqueueRoutePoint(loc, false);
             }
           );
+        }
+
+        // 4. Periodic 30s live heartbeat + instant recovery when app returns to foreground
+        if (!cancelled) {
+          heartbeatTimer = setInterval(() => {
+            void sendFreshLivePing();
+          }, 30_000);
+
+          appStateSub = AppState.addEventListener('change', (nextState) => {
+            if (nextState === 'active') {
+              void sendFreshLivePing();
+            }
+          });
         }
       } catch {
         // Never crash the portal if location services are disabled
@@ -98,6 +137,8 @@ export function useDelegateLiveLocation(
 
     return () => {
       cancelled = true;
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
+      appStateSub?.remove();
       subscription?.remove();
     };
   }, [employeeId, activeSessionId, isShiftActive, permVersion]);

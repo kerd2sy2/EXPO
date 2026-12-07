@@ -12,6 +12,11 @@ export const mergeEmployeeProfile = (
   ({
     ...(base || {}),
     ...fresh,
+    is_admin: Boolean(fresh.is_admin),
+    role: fresh.role || fresh.job_role || '',
+    job_role: fresh.job_role || fresh.role || '',
+    permissions: Array.isArray(fresh.permissions) ? fresh.permissions : [],
+    app_permissions: fresh.app_permissions ?? undefined,
     motorcycle_number: fresh.motorcycle_number || base?.motorcycle_number || '',
     key_number: fresh.key_number || base?.key_number || '',
     national_id: fresh.national_id || base?.national_id || '',
@@ -33,6 +38,11 @@ export const mergeAfterAuthEmployee = (
   ({
     ...(prev || {}),
     ...fresh,
+    is_admin: Boolean(fresh.is_admin),
+    role: fresh.role || fresh.job_role || '',
+    job_role: fresh.job_role || fresh.role || '',
+    permissions: Array.isArray(fresh.permissions) ? fresh.permissions : [],
+    app_permissions: fresh.app_permissions ?? undefined,
     personal_image: fresh.personal_image || prev?.personal_image || '',
     motorcycle_number: fresh.motorcycle_number || prev?.motorcycle_number || '',
     key_number: fresh.key_number || prev?.key_number || '',

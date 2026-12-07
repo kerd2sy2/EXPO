@@ -33,4 +33,4 @@ jobs:
       - name: 🚀 Publish EAS Update
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: eas update --channel production --environment production --auto --non-interactive
+        run: eas update --channel manadeeb --environment production --auto --non-interactive

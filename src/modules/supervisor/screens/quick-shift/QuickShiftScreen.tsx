@@ -12,6 +12,7 @@ import { QuickShiftSwapCard } from './QuickShiftSwapCard';
 import { quickShiftStyles as s } from './quickShiftStyles';
 import { useQuickShiftState } from './useQuickShiftState';
 import { useQuickShiftActions } from './useQuickShiftActions';
+import { useKeyboardHeight } from '../../../../hooks/app/useKeyboardHeight';
 
 interface QuickShiftScreenProps {
   delegates: DelegateWithStatus[];
@@ -38,6 +39,7 @@ export const QuickShiftScreen: React.FC<QuickShiftScreenProps> = ({
   const { handlePickDelegate, handleSelectVehicle, toggleApp, handleSelectIdentifier, handleSubmit } =
     useQuickShiftActions({ state, vehicles, onCompleted });
 
+  const keyboardHeight = useKeyboardHeight(true, true);
   const rowDir = isRTL ? 'row-reverse' : 'row';
   const isEndMode = Boolean(state.selected?.is_working);
 
@@ -59,7 +61,10 @@ export const QuickShiftScreen: React.FC<QuickShiftScreenProps> = ({
         />
       ) : (
         <ScrollView
-          contentContainerStyle={s.formScroll}
+          contentContainerStyle={[
+            s.formScroll,
+            keyboardHeight > 0 ? { paddingBottom: keyboardHeight + 36 } : undefined,
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           onScroll={onScroll}

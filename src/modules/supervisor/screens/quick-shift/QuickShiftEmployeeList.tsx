@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../../types/delegate';
 import { DelegateWithStatus } from '../../services/supervisorApi';
 import { quickShiftStyles as s } from './quickShiftStyles';
+import { useKeyboardHeight } from '../../../../hooks/app/useKeyboardHeight';
 
 interface QuickShiftEmployeeListProps {
   delegates: DelegateWithStatus[];
@@ -28,6 +29,7 @@ export const QuickShiftEmployeeList: React.FC<QuickShiftEmployeeListProps> = Rea
 }) => {
   const rowDir = isRTL ? 'row-reverse' : 'row';
   const surfaceBg = isDarkMode ? 'rgba(255,255,255,0.04)' : '#f8fafc';
+  const keyboardHeight = useKeyboardHeight(true, true);
 
   return (
     <>
@@ -45,7 +47,10 @@ export const QuickShiftEmployeeList: React.FC<QuickShiftEmployeeListProps> = Rea
       <FlatList
         data={delegates}
         keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={s.listContent}
+        contentContainerStyle={[
+          s.listContent,
+          keyboardHeight > 0 ? { paddingBottom: keyboardHeight + 24 } : undefined,
+        ]}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => {
           const w = workingMap.get(String(item.id));

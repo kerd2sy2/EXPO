@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
-  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -98,24 +98,9 @@ export const EditProfileDataSheet: React.FC<EditProfileDataSheetProps> = ({
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   useEffect(() => {
-    const showEv = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEv = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const s1 = Keyboard.addListener(showEv, (e) => setKeyboardHeight(e.endCoordinates?.height || 0));
-    const s2 = Keyboard.addListener(hideEv, () => setKeyboardHeight(0));
-    return () => {
-      s1.remove();
-      s2.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!visible) {
-      setKeyboardHeight(0);
-      return;
-    }
+    if (!visible) return;
     setError('');
     setDocImageUrl('');
     setExtractedDate('');
@@ -207,20 +192,21 @@ export const EditProfileDataSheet: React.FC<EditProfileDataSheetProps> = ({
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable style={styles.backdrop} onPress={saving || scanning ? undefined : onClose}>
-          <Pressable
+        <View style={styles.backdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={saving || scanning ? undefined : onClose} />
+          <View
             style={[
               styles.sheet,
               {
                 backgroundColor: colors.card,
                 borderColor: colors.border,
-                marginBottom: Platform.OS === 'android' ? keyboardHeight : 0,
-                paddingBottom: keyboardHeight > 0 ? 20 : Math.max(22, insets.bottom + 14),
+                paddingBottom: Math.max(22, insets.bottom + 14),
+                maxHeight: '88%',
               },
             ]}
-            onPress={() => {}}
           >
             <View style={[styles.handle, { backgroundColor: isDarkMode ? '#334155' : '#cbd5e1' }]} />
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" bounces={false}>
 
             <View style={[styles.headerRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
               <View style={[styles.iconBox, { backgroundColor: colors.primary + '1c' }]}>
@@ -306,8 +292,9 @@ export const EditProfileDataSheet: React.FC<EditProfileDataSheetProps> = ({
             >
               {saving ? <ActivityIndicator size="small" color="#ffffff" /> : <Text style={styles.saveBtnText}>{c.saveBtn}</Text>}
             </TouchableOpacity>
-          </Pressable>
-        </Pressable>
+            </ScrollView>
+          </View>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );

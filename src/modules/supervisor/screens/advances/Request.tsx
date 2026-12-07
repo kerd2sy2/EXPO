@@ -20,6 +20,7 @@ import { polishAdvanceReasonText } from './advanceHelpers';
 import { matchesArabicSearch } from '../../../../utils/arabicSearch';
 import { AdvancesListTab } from './AdvancesListTab';
 import { AdvanceFormTab } from './AdvanceFormTab';
+import { useKeyboardHeight } from '../../../../hooks/app/useKeyboardHeight';
 
 interface AdvanceRequestScreenProps {
   branchDelegates: DelegateWithStatus[];
@@ -64,6 +65,7 @@ export const AdvanceRequestScreen: React.FC<AdvanceRequestScreenProps> = ({
   const [isAiRewriting, setIsAiRewriting] = useState(false);
   const [aiSuccessBadge, setAiSuccessBadge] = useState(false);
   const [actionItem, setActionItem] = useState<PendingAdvanceRequest | null>(null);
+  const keyboardHeight = useKeyboardHeight(true, true);
 
   const fetchAdvances = async () => {
     try {
@@ -263,7 +265,10 @@ export const AdvanceRequestScreen: React.FC<AdvanceRequestScreenProps> = ({
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          keyboardHeight > 0 ? { paddingBottom: keyboardHeight + 36 } : undefined,
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={

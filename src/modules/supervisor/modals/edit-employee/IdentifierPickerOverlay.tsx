@@ -8,6 +8,7 @@ import {
   TextInput,
   Image,
   ActivityIndicator,
+  KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -90,7 +91,7 @@ export const EmployeeIdentifierPickerOverlay: React.FC<EmployeeIdentifierPickerO
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <ModuleErrorBoundary moduleName="EmployeeIdentifierPickerOverlay" colors={colors}>
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <TouchableOpacity style={styles.backdropDismiss} activeOpacity={1} onPress={onClose} />
 
           <View
@@ -314,7 +315,7 @@ export const EmployeeIdentifierPickerOverlay: React.FC<EmployeeIdentifierPickerO
               />
             )}
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </ModuleErrorBoundary>
     </Modal>
   );

@@ -1,0 +1,7 @@
+# Ignore non-native documentation, notes, and local artifacts when computing EAS Fingerprints
+*.md
+docs/**
+*.log
+.vscode/**
+.idea/**
+tmp/**

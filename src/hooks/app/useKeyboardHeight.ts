@@ -2,16 +2,21 @@ import { useEffect, useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
 
 /**
- * Tracks the active soft-keyboard height reliably on both Android and iOS,
- * including inside native <Modal> overlays where KeyboardAvoidingView is ignored on Android.
+ * Tracks the active soft-keyboard height.
+ *
+ * By default (`includeAndroid = false`), returns `0` on Android because native `<Modal>`
+ * windows already resize (`adjustResize`) when the soft keyboard opens; adding outer
+ * `paddingBottom` on Android `<Modal>` causes a 2x keyboard offset.
+ *
+ * Pass `includeAndroid = true` for `ScrollView` `contentContainerStyle={{ paddingBottom }}`
+ * on full-screen non-modal forms so users can always scroll inputs above the keyboard on
+ * Android 15+ edge-to-edge as well as iOS.
  */
-export function useKeyboardHeight(active = true): number {
+export function useKeyboardHeight(active = true, includeAndroid = false): number {
   const [height, setHeight] = useState(0);
 
   useEffect(() => {
-    // On Android, native <Modal> windows already resize (adjustResize) when the soft keyboard opens.
-    // Adding manual paddingBottom on Android causes a 2x keyboard offset that pushes inputs off-screen.
-    if (!active || Platform.OS === 'android') {
+    if (!active || (!includeAndroid && Platform.OS === 'android')) {
       setHeight(0);
       return;
     }

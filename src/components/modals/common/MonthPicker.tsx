@@ -3,10 +3,10 @@ import {
   Modal,
   View,
   Text,
+  Pressable,
   TouchableOpacity,
   ScrollView,
   StyleSheet,
-  TouchableWithoutFeedback,
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -63,10 +63,9 @@ export const MonthPickerBottomSheet: React.FC<MonthPickerBottomSheetProps> = ({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.backdrop}>
-          <TouchableWithoutFeedback>
-            <View style={[styles.bottomSheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View style={styles.backdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={[styles.bottomSheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
               {/* Drag Handle */}
               <View style={[styles.handle, { backgroundColor: isDarkMode ? '#3f3f46' : '#cbd5e1' }]} />
 
@@ -135,10 +134,8 @@ export const MonthPickerBottomSheet: React.FC<MonthPickerBottomSheetProps> = ({
               >
                 <Text style={[styles.cancelBtnText, { color: colors.textSecondary }]}>إلغاء</Text>
               </TouchableOpacity>
-            </View>
-          </TouchableWithoutFeedback>
         </View>
-      </TouchableWithoutFeedback>
+      </View>
     </Modal>
   );
 };

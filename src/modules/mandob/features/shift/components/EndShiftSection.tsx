@@ -165,13 +165,12 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
           styles.modernInputBox,
           {
             backgroundColor: colors.inputBg,
-            borderColor: colors.inputBorder,
-            flexDirection: rowDir,
+            borderColor: fuelCost.trim() ? colors.primary + '88' : colors.inputBorder,
           },
         ]}
       >
         <TextInput
-          style={[styles.modernTextInput, { color: colors.textPrimary, textAlign: alignTxt }]}
+          style={[styles.modernTextInput, { color: colors.textPrimary }]}
           placeholder={t.fuelCostPlaceholder || 'استهلاك البنزين'}
           placeholderTextColor="#94a3b8"
           value={fuelCost}
@@ -179,10 +178,18 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
             const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
             setFuelCost(raw.replace(/[٠-٩]/g, (w) => `${arabicDigits.indexOf(w)}`).replace(/[^0-9]/g, ''));
           }}
+          onFocus={() => onScrollToInput?.(-1)}
           keyboardType="numeric"
           returnKeyType="done"
         />
-        <View style={[styles.unitBadge, { backgroundColor: colors.primaryLight }]}>
+        <View
+          pointerEvents="none"
+          style={[
+            styles.unitBadge,
+            { backgroundColor: colors.primaryLight },
+            isRTL ? { left: 10 } : { right: 10 },
+          ]}
+        >
           <Text style={[styles.unitBadgeText, { color: colors.textPrimary }]}>{t.sar || 'ر.س'}</Text>
         </View>
       </View>
@@ -343,6 +350,7 @@ export const EndShiftSection: React.FC<EndShiftSectionProps> = ({
             appOrders={appOrders}
             setAppOrders={setAppOrders}
             ordersInputRef={ordersInputRef}
+            onScrollToInput={onScrollToInput}
             colors={colors}
             isDarkMode={isDarkMode}
             isRTL={isRTL}

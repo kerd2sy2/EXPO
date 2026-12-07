@@ -1,5 +1,13 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Animated, StyleSheet, DeviceEventEmitter, AppState, Platform } from 'react-native';
+import React, { useState, useRef, useCallback, useEffect, Suspense } from 'react';
+import { Animated, StyleSheet, DeviceEventEmitter, AppState, Platform, BackHandler } from 'react-native';
+import { hasGroceryPermission } from '../../features/grocery/groceryApi';
+import { DashboardSkeleton } from '../../components/skeletons/Dashboard';
+
+const GroceryDashboardScreen = React.lazy(() =>
+  import('../../features/grocery/GroceryDashboardScreen').then((m) => ({
+    default: m.GroceryDashboardScreen,
+  }))
+);
 import { TargetConfettiOverlay } from './screens/home/TargetConfettiOverlay';
 import { AddLocalizedNameSheet } from '../../components/modals/profile/AddLocalizedName';
 import { ForcePinSetupSheet } from '../../components/modals/auth/ForcePinSetup';
@@ -67,6 +75,25 @@ export const MandobPortal: React.FC<MandobPortalProps> = ({
   refreshing, onRefresh, checkSession, fetchHistory,
 }) => {
   const [currentTab, setCurrentTab] = useState<TabType>('home');
+  const [showGrocery, setShowGrocery] = useState(false);
+  const canOpenGrocery = hasGroceryPermission(employee);
+
+  useEffect(() => {
+    if (!canOpenGrocery) return;
+    const sub = DeviceEventEmitter.addListener('AAMS_OPEN_GROCERY', () => {
+      setShowGrocery(true);
+    });
+    return () => sub.remove();
+  }, [canOpenGrocery]);
+
+  useEffect(() => {
+    if (!showGrocery) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setShowGrocery(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [showGrocery]);
   const [isSessionSyncing, setIsSessionSyncing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [selectedHistoryMonthKey, setSelectedHistoryMonthKey] = useState<string>('');
@@ -327,11 +354,32 @@ export const MandobPortal: React.FC<MandobPortalProps> = ({
         isRTL={isRTL}
       />
       <TargetConfettiOverlay visible={modals.showHomeConfetti && currentTab === 'home' && perf.isTargetAchieved} triggerKey={modals.confettiKey} onFinish={() => modals.setShowHomeConfetti(false)} />
+
+      {showGrocery && canOpenGrocery && (
+        <Animated.View style={styles.groceryOverlay}>
+          <ModuleErrorBoundary
+            moduleName="حساب البقالة"
+            colors={colors}
+            onReset={() => setShowGrocery(false)}
+          >
+            <Suspense fallback={<DashboardSkeleton colors={colors} isDarkMode={isDarkMode} isRTL={isRTL} />}>
+              <GroceryDashboardScreen
+                employee={employee}
+                colors={colors}
+                isDarkMode={isDarkMode}
+                topInset={topInset}
+                onBack={() => setShowGrocery(false)}
+              />
+            </Suspense>
+          </ModuleErrorBoundary>
+        </Animated.View>
+      )}
     </>
   );
 };
 
 const styles = StyleSheet.create({
   homeHeaderAnimated: { position: 'absolute', left: 0, right: 0, zIndex: 30, elevation: 0 },
+  groceryOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 90, elevation: 20 },
 });
 export default MandobPortal;

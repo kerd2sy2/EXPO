@@ -232,7 +232,12 @@ export const SwapVehicleScreen: React.FC<SwapVehicleScreenProps> = ({
         ))}
       </View>
 
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={s.body}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="none"
+        showsVerticalScrollIndicator={false}
+      >
           {step === 1 && (
             <View style={s.section}>
               <View style={[s.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -388,7 +393,18 @@ const s = StyleSheet.create({
   bigPlate: { fontSize: 20, fontWeight: '900' },
   infoHint: { fontSize: 12.5, fontWeight: '600', marginTop: 4 },
   stepHeading: { fontSize: 15, fontWeight: '800', marginTop: 4 },
-  bigInput: { height: 56, borderRadius: 16, borderWidth: 1.5, paddingHorizontal: 16, fontSize: 22, fontWeight: '900', textAlign: 'center' },
+  bigInput: {
+    height: 56,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    paddingHorizontal: 16,
+    paddingVertical: 0,
+    fontSize: 22,
+    fontWeight: '900',
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    includeFontPadding: false,
+  },
   primaryBtn: { height: 54, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   scanBtn: { height: 54, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   primaryBtnText: { color: '#ffffff', fontSize: 15, fontWeight: '900' },

@@ -12,6 +12,7 @@ import { SupervisorOpsAndHrTabs } from './SupervisorOpsAndHrTabs';
 import { SupervisorTabContentProps } from './supervisorTabContentTypes';
 import { DelegateWithStatus } from '../services/supervisorApi';
 import { isInCurrentOperationalDay } from '../../../utils/dateUtils';
+import { useKeyboardHeight } from '../../../hooks/app/useKeyboardHeight';
 
 export type { SupervisorTabContentProps } from './supervisorTabContentTypes';
 
@@ -93,6 +94,9 @@ export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.m
     activeModule,
     onSelectModule,
   } = props;
+
+  const liveKeyboardHeight = useKeyboardHeight(true, true);
+  const effectiveKeyboardOffset = Math.max(keyboardOffset || 0, liveKeyboardHeight);
 
   return (
     <>
@@ -321,13 +325,12 @@ export const SupervisorTabContent: React.FC<SupervisorTabContentProps> = React.m
           scrollEnabled={mainScrollEnabled}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
           onScroll={handleHomeScroll}
           scrollEventThrottle={16}
           contentContainerStyle={{
             flexGrow: 1,
             paddingTop: homeHeaderHeight + 12,
-            paddingBottom: 15 + (keyboardOffset > 0 ? keyboardOffset + 15 : 0),
+            paddingBottom: 24 + (effectiveKeyboardOffset > 0 ? effectiveKeyboardOffset + 20 : 0),
           }}
           refreshControl={
             <RefreshControl

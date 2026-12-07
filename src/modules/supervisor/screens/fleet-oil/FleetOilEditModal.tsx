@@ -175,7 +175,7 @@ export const FleetOilEditModal: React.FC<FleetOilEditModalProps> = ({
             </View>
           </View>
 
-          <ScrollView contentContainerStyle={styles.modalBody} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={styles.modalBody} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {errorMsg ? (
               <View
                 style={{

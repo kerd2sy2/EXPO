@@ -3,10 +3,9 @@ import {
   Modal,
   View,
   Text,
+  Pressable,
   TouchableOpacity,
   StyleSheet,
-  TouchableWithoutFeedback,
-  ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../../types/delegate';
@@ -128,10 +127,9 @@ export const DatePickerBottomSheet: React.FC<DatePickerBottomSheetProps> = ({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.backdrop}>
-          <TouchableWithoutFeedback>
-            <View style={[styles.bottomSheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View style={styles.backdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={[styles.bottomSheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
               {/* Drag Handle */}
               <View style={[styles.handle, { backgroundColor: isDarkMode ? '#3f3f46' : '#cbd5e1' }]} />
 
@@ -278,10 +276,8 @@ export const DatePickerBottomSheet: React.FC<DatePickerBottomSheetProps> = ({
                   );
                 })}
               </View>
-            </View>
-          </TouchableWithoutFeedback>
         </View>
-      </TouchableWithoutFeedback>
+      </View>
     </Modal>
   );
 };

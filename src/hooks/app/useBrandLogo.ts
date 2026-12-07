@@ -3,7 +3,7 @@ import { ImageSourcePropType } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE_URL } from '../../services/api/tokenAndBranchState';
 
-const BRAND_CACHE_KEY = '@aams_public_brand_settings_v1';
+const BRAND_CACHE_KEY = '@aams_public_brand_settings_v2';
 const FALLBACK_LOGO = require('../../../assets/images/brand/logo.png');
 
 interface CachedBrandSettings {
@@ -13,16 +13,31 @@ interface CachedBrandSettings {
 
 let memoryBrand: CachedBrandSettings | null = null;
 let inflightFetch: Promise<CachedBrandSettings | null> | null = null;
+const failedLogoUrls = new Set<string>();
 const listeners = new Set<(val: CachedBrandSettings) => void>();
+
+function isSupportedImageUrl(url: string): boolean {
+  const lower = url.toLowerCase().split('?')[0];
+  if (lower.endsWith('.svg') || lower.startsWith('data:image/svg')) {
+    return false;
+  }
+  return true;
+}
 
 function resolveRemoteLogoUrl(raw?: string): string {
   const trimmed = String(raw || '').trim();
-  if (!trimmed) return '';
+  if (!trimmed || !isSupportedImageUrl(trimmed)) return '';
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
     return trimmed;
   }
+  // Only resolve relative paths actually served by the backend API (/uploads/... or /api/...).
+  // Dashboard-local static paths such as "/logo.png" return 404 on the API origin and should use FALLBACK_LOGO.
+  const normalized = trimmed.replace(/^\/+/, '');
+  if (!normalized.startsWith('uploads/') && !normalized.startsWith('api/')) {
+    return '';
+  }
   const origin = API_BASE_URL.replace(/\/api\/v1\/?$/i, '');
-  return trimmed.startsWith('/') ? `${origin}${trimmed}` : `${origin}/${trimmed}`;
+  return `${origin}/${normalized}`;
 }
 
 async function fetchPublicBrandSettings(): Promise<CachedBrandSettings | null> {
@@ -56,10 +71,12 @@ export function useBrandLogo(): {
   logoSource: ImageSourcePropType;
   logoUri: string;
   siteName: string;
+  onLogoError: () => void;
 } {
   const [brand, setBrand] = useState<CachedBrandSettings>(
     () => memoryBrand || { logoUrl: '', siteName: '' }
   );
+  const [failedUri, setFailedUri] = useState<string>('');
 
   useEffect(() => {
     let active = true;
@@ -75,8 +92,12 @@ export function useBrandLogo(): {
           try {
             const parsed = JSON.parse(raw) as CachedBrandSettings;
             if (parsed && typeof parsed.logoUrl === 'string') {
-              memoryBrand = parsed;
-              setBrand(parsed);
+              const sanitized: CachedBrandSettings = {
+                logoUrl: resolveRemoteLogoUrl(parsed.logoUrl),
+                siteName: String(parsed.siteName || '').trim(),
+              };
+              memoryBrand = sanitized;
+              setBrand(sanitized);
             }
           } catch {
             // ignore corrupted cache
@@ -93,13 +114,25 @@ export function useBrandLogo(): {
     };
   }, []);
 
-  const logoSource: ImageSourcePropType = brand.logoUrl
+  const canUseRemote =
+    Boolean(brand.logoUrl) &&
+    brand.logoUrl !== failedUri &&
+    !failedLogoUrls.has(brand.logoUrl);
+
+  const onLogoError = () => {
+    if (!brand.logoUrl) return;
+    failedLogoUrls.add(brand.logoUrl);
+    setFailedUri(brand.logoUrl);
+  };
+
+  const logoSource: ImageSourcePropType = canUseRemote
     ? { uri: brand.logoUrl }
     : FALLBACK_LOGO;
 
   return {
     logoSource,
-    logoUri: brand.logoUrl,
+    logoUri: canUseRemote ? brand.logoUrl : '',
     siteName: brand.siteName || 'AAMS',
+    onLogoError,
   };
 }

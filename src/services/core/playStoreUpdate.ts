@@ -4,6 +4,22 @@ import { API_BASE_URL } from '../api/tokenAndBranchState';
 import { Language } from '../../types/delegate';
 
 const PLAY_STORE_PACKAGE_ID = 'com.aams.manadeeb';
+const ALLOWED_STORE_HOSTS = new Set([
+  'play.google.com',
+  'apps.apple.com',
+  'expo.dev',
+]);
+
+function isAllowedStoreUrl(rawUrl?: string): boolean {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:') return false;
+    return ALLOWED_STORE_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
 
 export interface PlayStoreCheckResult {
   checked: boolean;
@@ -82,7 +98,7 @@ export async function checkServerMinVersion(lang: Language = 'ar'): Promise<Serv
         return {
           forceUpdateRequired: true,
           latestVersion: data?.latest_android_version,
-          storeUrl: data?.play_store_url,
+          storeUrl: isAllowedStoreUrl(data?.play_store_url) ? data.play_store_url.trim() : undefined,
           title: resolvedTitle,
           message: resolvedMessage,
           buttonText: resolvedButton,
@@ -96,7 +112,7 @@ export async function checkServerMinVersion(lang: Language = 'ar'): Promise<Serv
         return {
           forceUpdateRequired: true,
           latestVersion: minVer,
-          storeUrl: data?.play_store_url,
+          storeUrl: isAllowedStoreUrl(data?.play_store_url) ? data.play_store_url.trim() : undefined,
           title: resolvedTitle,
           message: resolvedMessage,
           buttonText: resolvedButton,
@@ -130,7 +146,8 @@ function loadInAppUpdatesModule(): {
 
 export async function openPlayStorePage(customUrl?: string): Promise<void> {
   const marketUrl = `market://details?id=${PLAY_STORE_PACKAGE_ID}`;
-  const webUrl = customUrl || `https://play.google.com/store/apps/details?id=${PLAY_STORE_PACKAGE_ID}`;
+  const defaultWebUrl = `https://play.google.com/store/apps/details?id=${PLAY_STORE_PACKAGE_ID}`;
+  const webUrl = isAllowedStoreUrl(customUrl) ? customUrl!.trim() : defaultWebUrl;
   try {
     const canOpen = Platform.OS === 'android' ? await Linking.canOpenURL(marketUrl) : false;
     await Linking.openURL(canOpen ? marketUrl : webUrl);

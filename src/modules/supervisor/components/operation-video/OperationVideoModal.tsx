@@ -319,6 +319,7 @@ export const OperationVideoModal: React.FC<OperationVideoModalProps> = ({
           <ModuleErrorBoundary moduleName="OperationVideoList" colors={colors}>
             <ScrollView
               contentContainerStyle={styles.listContent}
+              keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
               refreshControl={<RefreshControl refreshing={loading} onRefresh={fetchVideos} colors={[colors.primary]} tintColor={colors.primary} />}
             >

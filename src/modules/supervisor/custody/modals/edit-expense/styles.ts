@@ -16,6 +16,7 @@ export const ahdaEditExpenseStyles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: Platform.OS === 'ios' ? 36 : 24,
+    maxHeight: '90%',
   },
   sheetIndicator: {
     width: 40,

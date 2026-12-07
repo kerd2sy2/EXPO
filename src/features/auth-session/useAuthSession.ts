@@ -269,8 +269,13 @@ export function useAuthSession({
         clearSavedBiometrics(),
         clearCustodyCaches(),
         shiftSessionService.confirmShiftEnded(),
-        AsyncStorage.removeItem('@aams_active_module'),
-        AsyncStorage.removeItem('@aams_cached_history_sessions'),
+        AsyncStorage.multiRemove([
+          '@aams_active_module',
+          '@aams_cached_history_sessions',
+          '@aams_offline_action_queue',
+          '@aams_nfc_bike_key_store_v1',
+          '@aams_nfc_handover_log_v1',
+        ]),
       ]).catch(() => {});
       setAlertConfig({
         type: 'warning',

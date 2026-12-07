@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Keyboard,
-  KeyboardEvent,
+  KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -13,14 +12,10 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmployeeProfile, Language, ThemeColors } from '../../../types/delegate';
 import { changeMyPasswordApi, saveCachedUser } from '../../../services/api';
 import { normalizePasswordDigits } from './change-password/helpers';
-
-const FORCE_PIN_COOLDOWN_MS = 24 * 60 * 60 * 1000;
-const getForcePinStorageKey = (empId: string) => `@aams_force_pin_last_shown_${empId}`;
 
 interface ForcePinSetupSheetProps {
   employee: EmployeeProfile;
@@ -107,70 +102,32 @@ export const ForcePinSetupSheet: React.FC<ForcePinSetupSheetProps> = ({
   const insets = useSafeAreaInsets();
   const c = COPY[lang] || COPY.ar;
   const [visible, setVisible] = useState(false);
-  const [dismissedThisSession, setDismissedThisSession] = useState(false);
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   useEffect(() => {
-    const showEv = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEv = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const subShow = Keyboard.addListener(showEv, (e: KeyboardEvent) => {
-      setKeyboardHeight(e.endCoordinates?.height || 0);
-    });
-    const subHide = Keyboard.addListener(hideEv, () => setKeyboardHeight(0));
-    return () => {
-      subShow.remove();
-      subHide.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!employee?.id || employee.must_change_password !== true || dismissedThisSession) {
+    if (!employee?.id || employee.must_change_password !== true) {
       setVisible(false);
       return;
     }
     let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const storageKey = getForcePinStorageKey(employee.id);
-
-    AsyncStorage.getItem(storageKey)
-      .then((lastStr) => {
-        if (cancelled) return;
-        const lastTs = lastStr ? Number(lastStr) : 0;
-        if (lastTs && Date.now() - lastTs < FORCE_PIN_COOLDOWN_MS) {
-          setVisible(false);
-          return;
-        }
-        timer = setTimeout(() => {
-          if (cancelled) return;
-          AsyncStorage.setItem(storageKey, String(Date.now())).catch(() => {});
-          setPin('');
-          setConfirmPin('');
-          setError('');
-          setShowPin(false);
-          setVisible(true);
-        }, 650);
-      })
-      .catch(() => {});
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      setPin('');
+      setConfirmPin('');
+      setError('');
+      setShowPin(false);
+      setVisible(true);
+    }, 400);
 
     return () => {
       cancelled = true;
-      if (timer) clearTimeout(timer);
+      clearTimeout(timer);
     };
-  }, [employee?.id, employee?.must_change_password, dismissedThisSession]);
-
-  const onLater = () => {
-    if (saving) return;
-    if (employee?.id) {
-      AsyncStorage.setItem(getForcePinStorageKey(employee.id), String(Date.now())).catch(() => {});
-    }
-    setDismissedThisSession(true);
-    setVisible(false);
-  };
+  }, [employee?.id, employee?.must_change_password]);
 
   const clean4Digits = (val: string) =>
     normalizePasswordDigits(val).replace(/[^0-9]/g, '').slice(0, 4);
@@ -191,7 +148,6 @@ export const ForcePinSetupSheet: React.FC<ForcePinSetupSheetProps> = ({
       const updated = { ...employee, must_change_password: false };
       await saveCachedUser(updated);
       await onUpdateEmployee(updated);
-      setDismissedThisSession(true);
       setVisible(false);
     } catch (e: any) {
       setError(e?.message || c.errFail);
@@ -206,23 +162,30 @@ export const ForcePinSetupSheet: React.FC<ForcePinSetupSheetProps> = ({
   const txtAlign = isRTL ? 'right' : 'left';
 
   return (
-    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onLater}>
-      <Pressable
-        style={[styles.backdrop, { paddingBottom: keyboardHeight > 0 ? keyboardHeight : 0 }]}
-        onPress={saving ? undefined : onLater}
+    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={() => {}}>
+      <KeyboardAvoidingView
+        style={styles.backdrop}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Pressable
+        <View style={StyleSheet.absoluteFill} />
+        <View
           style={[
             styles.sheet,
             {
               backgroundColor: colors.card,
               borderColor: colors.border,
-              paddingBottom: keyboardHeight > 0 ? 25 : Math.max(22, insets.bottom + 14),
+              paddingBottom: Math.max(22, insets.bottom + 14),
             },
           ]}
-          onPress={() => {}}
         >
-            <View style={[styles.handle, { backgroundColor: isDarkMode ? '#334155' : '#cbd5e1' }]} />
+          <View style={[styles.handle, { backgroundColor: isDarkMode ? '#334155' : '#cbd5e1' }]} />
+
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="none"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollContent}
+          >
 
             <View style={[styles.headerRow, { flexDirection: rowDir }]}>
               <View style={[styles.iconBox, { backgroundColor: colors.primary + '1c' }]}>
@@ -310,18 +273,10 @@ export const ForcePinSetupSheet: React.FC<ForcePinSetupSheetProps> = ({
                   <Text style={styles.saveBtnText}>{c.saveBtn}</Text>
                 )}
               </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={onLater}
-                disabled={saving}
-                activeOpacity={0.78}
-                style={[styles.laterBtn, { backgroundColor: colors.inputBg, borderColor: colors.border }]}
-              >
-                <Text style={[styles.laterBtnText, { color: colors.textSecondary }]}>{c.laterBtn}</Text>
-              </TouchableOpacity>
             </View>
-          </Pressable>
-        </Pressable>
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
@@ -338,6 +293,10 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     paddingHorizontal: 20,
     paddingTop: 10,
+    maxHeight: '85%',
+  },
+  scrollContent: {
+    flexGrow: 1,
   },
   handle: {
     width: 40,
@@ -410,7 +369,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   saveBtn: {
-    flex: 1.7,
+    flex: 1,
     height: 48,
     borderRadius: 14,
     justifyContent: 'center',
@@ -419,18 +378,6 @@ const styles = StyleSheet.create({
   saveBtnText: {
     color: '#ffffff',
     fontSize: 15,
-    fontWeight: '800',
-  },
-  laterBtn: {
-    flex: 1,
-    height: 48,
-    borderRadius: 14,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  laterBtnText: {
-    fontSize: 14,
     fontWeight: '800',
   },
 });

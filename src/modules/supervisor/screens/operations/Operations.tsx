@@ -27,6 +27,7 @@ import { OperationsOilTab } from './OperationsOilTab';
 import { OperationsFleetTab } from './OperationsFleetTab';
 import { OperationsAccidentsTab } from './OperationsAccidentsTab';
 import { DispenseOilModal } from './DispenseOilModal';
+import { useKeyboardHeight } from '../../../../hooks/app/useKeyboardHeight';
 
 export interface OperationsScreenProps {
   inventoryItems: InventoryItem[];
@@ -55,6 +56,7 @@ export const OperationsScreen: React.FC<OperationsScreenProps> = React.memo(({
     mode === 'add-vehicle' ? 'fleet' : mode === 'accidents' ? 'accidents' : 'oil'
   );
   const [submitting, setSubmitting] = useState(false);
+  const keyboardHeight = useKeyboardHeight(true, true);
 
   // Dispense Oil State
   const [dispenseModalVisible, setDispenseModalVisible] = useState(false);
@@ -333,7 +335,10 @@ export const OperationsScreen: React.FC<OperationsScreenProps> = React.memo(({
       )}
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          keyboardHeight > 0 ? { paddingBottom: keyboardHeight + 36 } : undefined,
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         refreshControl={

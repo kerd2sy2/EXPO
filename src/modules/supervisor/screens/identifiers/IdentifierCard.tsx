@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Image, ActivityIndicator, StyleSheet } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '@shared/theme';
 import { formatImageUrl } from '../../../../services/api';
@@ -69,7 +70,14 @@ export const IdentifierCard: React.FC<IdentifierCardProps> = React.memo(({
             ]}
           >
             {ownerImg ? (
-              <Image source={{ uri: ownerImg }} style={styles.avatarImg} resizeMode="cover" />
+              <ExpoImage
+                source={{ uri: ownerImg }}
+                style={styles.avatarImg}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                recyclingKey={ownerImg}
+                transition={150}
+              />
             ) : (
               <Ionicons name="person" size={20} color={platColor} />
             )}

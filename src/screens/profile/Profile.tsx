@@ -1,6 +1,7 @@
 import React from 'react';
-import { View } from 'react-native';
+import { View, DeviceEventEmitter } from 'react-native';
 import { EmployeeProfile, WorkSession, Language, ThemeColors, PreviewPhotoData } from '../../types/delegate';
+import { ProfileGroceryCard } from '../../features/grocery/ProfileGroceryCard';
 import { ProfileEditDataCard } from './ProfileEditDataCard';
 import { formatImageUrl } from '../../services/api';
 import { formatBikePlateForDisplay } from '@shared/utils/plateUtils';
@@ -124,6 +125,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = React.memo(({
           isRTL={isRTL}
         />
       )}
+
+      <ProfileGroceryCard
+        employee={currentEmp}
+        colors={colors}
+        isDarkMode={isDarkMode}
+        onPress={() => DeviceEventEmitter.emit('AAMS_OPEN_GROCERY')}
+      />
 
       <ProfileSettingsCard
         lang={lang}

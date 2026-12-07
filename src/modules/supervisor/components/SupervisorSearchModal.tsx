@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,14 +7,12 @@ import {
   TextInput,
   TouchableOpacity,
   Keyboard,
-  KeyboardEvent,
-  Platform,
-  Dimensions,
   StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemeColors } from '../../../types/delegate';
+import { useKeyboardHeight } from '../../../hooks/app/useKeyboardHeight';
 
 interface SupervisorSearchModalProps {
   visible: boolean;
@@ -41,30 +39,15 @@ export const SupervisorSearchModal: React.FC<SupervisorSearchModalProps> = ({
 }) => {
   const insets = useSafeAreaInsets();
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const keyboardHeight = useKeyboardHeight(visible);
   const rowDir = isRTL ? 'row-reverse' : 'row';
   const textAlign = isRTL ? 'right' : 'left';
 
   useEffect(() => {
-    if (!visible) {
-      setKeyboardHeight(0);
-      return;
-    }
+    if (!visible) return;
     const focusTimer = setTimeout(() => inputRef.current?.focus(), 160);
-    const showEv = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEv = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const subShow = Keyboard.addListener(showEv, (e: KeyboardEvent) => {
-      const rawH = e?.endCoordinates?.height || 0;
-      const screenH = Dimensions.get('screen').height;
-      const screenY = e?.endCoordinates?.screenY || 0;
-      const fromScreenY = screenY > 0 && screenY < screenH ? screenH - screenY : 0;
-      setKeyboardHeight(Math.max(rawH, fromScreenY));
-    });
-    const subHide = Keyboard.addListener(hideEv, () => setKeyboardHeight(0));
     return () => {
       clearTimeout(focusTimer);
-      subShow.remove();
-      subHide.remove();
     };
   }, [visible]);
 

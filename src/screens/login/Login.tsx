@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   StatusBar,
   Keyboard,
+  KeyboardAvoidingView,
   KeyboardEvent,
   ScrollView,
   View,
@@ -13,18 +14,22 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import * as LocalAuthentication from 'expo-local-authentication';
+import * as Haptics from 'expo-haptics';
 import { ThemeColors, Language } from '../../types/delegate';
 import { LanguageModal } from '../../components/modals/common/language/Language';
 import { ActionAlertBottomSheet, AlertModalConfig } from '../../components/modals/common/ActionAlert';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
 import { HumanVerificationScreen } from '../human-verification/HumanVerification';
 import {
-  isBiometricEnabled,
+  hasSavedBiometricCredentials,
   getSavedCredentialsForBiometrics,
+  getReturningUserPreview,
+  ReturningUserPreview,
   setAuthToken,
   refreshAuthToken,
   saveCachedUser,
 } from '../../services/api';
+import { authenticateBiometricOnce } from '../../hooks/auth/biometricGuard';
 import { loginScreenStyles as styles } from './loginScreenStyles';
 import { LoginFormCard } from './LoginFormCard';
 import { useBrandLogo } from '../../hooks/app/useBrandLogo';
@@ -65,12 +70,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
   submitting,
 }) => {
   const insets = useSafeAreaInsets();
-  const { logoSource } = useBrandLogo();
+  const { logoSource, onLogoError } = useBrandLogo();
   const scrollRef = useRef<any>(null);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [loginInput, setLoginInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [passwordErrorTrigger, setPasswordErrorTrigger] = useState(0);
+  const [passwordHasError, setPasswordHasError] = useState(false);
+  const [returningUser, setReturningUser] = useState<ReturningUserPreview | null>(null);
+  const [isSwitchingAccount, setIsSwitchingAccount] = useState(false);
+  const [usePasswordFallback, setUsePasswordFallback] = useState(false);
   const [showLangModal, setShowLangModal] = useState(false);
   const [alertConfig, setAlertConfig] = useState<AlertModalConfig | null>(null);
   const [isBiometricSupported, setIsBiometricSupported] = useState(false);
@@ -109,7 +119,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
     const subShow = Keyboard.addListener(showEv, (e: KeyboardEvent) => {
       const kh = e?.endCoordinates?.height || 0;
       setKeyboardHeight(kh);
-      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 60);
     });
     const subHide = Keyboard.addListener(hideEv, () => {
       setKeyboardHeight(0);
@@ -121,19 +130,30 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
   }, []);
 
   useEffect(() => {
-    const checkBiometrics = async () => {
+    let active = true;
+    const checkBiometricsAndReturningUser = async () => {
       try {
-        const hasHardware = await LocalAuthentication.hasHardwareAsync();
-        const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-        const enabled = await isBiometricEnabled();
-        const saved = await getSavedCredentialsForBiometrics();
-        setIsBiometricSupported(Boolean(hasHardware && isEnrolled && enabled && saved && saved.user));
+        const [hasHardware, isEnrolled, hasSaved, preview] = await Promise.all([
+          LocalAuthentication.hasHardwareAsync(),
+          LocalAuthentication.isEnrolledAsync(),
+          hasSavedBiometricCredentials(),
+          getReturningUserPreview(),
+        ]);
+        if (!active) return;
+        setIsBiometricSupported(Boolean(hasHardware && isEnrolled && hasSaved));
+        if (preview) {
+          setReturningUser(preview);
+          setLoginInput(preview.identifier);
+        }
       } catch (e) {
         console.log('Biometric support check notice:', e);
-        setIsBiometricSupported(false);
+        if (active) setIsBiometricSupported(false);
       }
     };
-    checkBiometrics();
+    checkBiometricsAndReturningUser();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Login errors are presented cleanly inside HumanVerificationScreen's error sheet;
@@ -141,9 +161,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
   void loginError;
 
   const handleBiometricAuth = useCallback(async () => {
+    if (biometricLoading || submitting) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     try {
       setBiometricLoading(true);
-      const result = await LocalAuthentication.authenticateAsync({
+      const result = await authenticateBiometricOnce({
         promptMessage: isRTL ? 'تسجيل الدخول باستخدام البصمة' : 'Login with Biometrics',
         cancelLabel: isRTL ? 'إلغاء' : 'Cancel',
         disableDeviceFallback: false,
@@ -197,12 +219,36 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
     } finally {
       setBiometricLoading(false);
     }
-  }, [isRTL, onOtpSuccess]);
+  }, [biometricLoading, submitting, isRTL, onOtpSuccess]);
+
+  const handleSwitchAccount = useCallback(() => {
+    Haptics.selectionAsync().catch(() => {});
+    setIsSwitchingAccount(true);
+    setUsePasswordFallback(false);
+    setLoginInput('');
+    setPasswordInput('');
+    setPasswordHasError(false);
+  }, []);
+
+  const handleReturnToAccount = useCallback(() => {
+    Haptics.selectionAsync().catch(() => {});
+    setIsSwitchingAccount(false);
+    setUsePasswordFallback(false);
+    setLoginInput(returningUser?.identifier || '');
+    setPasswordInput('');
+    setPasswordHasError(false);
+  }, [returningUser]);
+
+  const handlePasswordChange = useCallback((val: string) => {
+    setPasswordInput(val);
+    setPasswordHasError(false);
+  }, []);
 
   const handleLoginPress = useCallback(async () => {
     if (submitting || biometricLoading) return;
 
-    const rawNormalizedPhone = normalizeDigits(loginInput.trim());
+    const effectiveLogin = returningUser && !isSwitchingAccount ? returningUser.identifier : loginInput;
+    const rawNormalizedPhone = normalizeDigits(effectiveLogin.trim());
     const rawNormalizedPass = normalizeDigits(passwordInput.trim());
 
     if (!rawNormalizedPhone) {
@@ -215,6 +261,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
       return;
     }
     if (!rawNormalizedPass) {
+      setPasswordHasError(true);
+      setPasswordErrorTrigger((prev) => prev + 1);
       setAlertConfig({
         type: 'error',
         title: isRTL ? 'تنبيه تسجيل الدخول' : t.loginAlertTitle || 'Login Notice',
@@ -233,7 +281,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
 
     setPendingCredentials({ phone: cleanPhone, pass: rawNormalizedPass });
     setScreenStep('verify');
-  }, [submitting, biometricLoading, loginInput, passwordInput, isRTL, t.loginAlertTitle, t.phoneRequired, t.passwordRequired]);
+  }, [submitting, biometricLoading, returningUser, isSwitchingAccount, loginInput, passwordInput, isRTL, t.loginAlertTitle, t.phoneRequired, t.passwordRequired]);
 
   if (screenStep === 'verify' && pendingCredentials) {
     return (
@@ -251,6 +299,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
                 await onLogin(pendingCredentials.phone, pendingCredentials.pass);
                 await clearLoginLockout(pendingCredentials.phone);
               } catch (err: any) {
+                setPasswordHasError(true);
+                setPasswordErrorTrigger((prev) => prev + 1);
                 const res = await recordFailedLoginAttempt(pendingCredentials.phone);
                 if (res.locked) {
                   setLockoutRemainingSec(res.remainingSeconds);
@@ -278,47 +328,43 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
   }
 
   const isKeyboardOpen = keyboardHeight > 0;
-  // On Android, adjustResize already shrinks the window when the keyboard opens;
-  // adding keyboardHeight as paddingBottom causes a 2x offset that pushes inputs off the top of the screen.
-  const scrollBottomPadding =
-    Platform.OS === 'ios'
-      ? isKeyboardOpen
-        ? keyboardHeight + 16
-        : 54
-      : isKeyboardOpen
-        ? 24
-        : 54;
+  const scrollBottomPadding = isKeyboardOpen ? 24 : 54;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]}>
       <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <ScrollView
-        ref={scrollRef}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[
-          styles.loginScrollContent,
-          {
-            justifyContent: Platform.OS === 'ios' && isKeyboardOpen ? 'flex-end' : 'center',
-            paddingBottom: scrollBottomPadding,
-          },
-        ]}
-        showsVerticalScrollIndicator={false}
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={styles.loginWrapper}>
-          <TouchableOpacity
-            style={[
-              styles.brandHorizontalLockup,
-              { flexDirection: 'row', direction: 'ltr', marginBottom: isKeyboardOpen ? 14 : 26 },
-            ]}
-            onPress={() => setShowLangModal(true)}
-            activeOpacity={0.75}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          >
-            <Image
-              source={logoSource}
-              style={isKeyboardOpen ? styles.brandLogoMarkCompact : styles.brandLogoMark}
-              resizeMode="contain"
-            />
+        <ScrollView
+          ref={scrollRef}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="none"
+          contentContainerStyle={[
+            styles.loginScrollContent,
+            {
+              paddingBottom: scrollBottomPadding,
+            },
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.loginWrapper}>
+            <TouchableOpacity
+              style={[
+                styles.brandHorizontalLockup,
+                { flexDirection: 'row', direction: 'ltr', marginBottom: isKeyboardOpen ? 14 : 26 },
+              ]}
+              onPress={() => setShowLangModal(true)}
+              activeOpacity={0.75}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            >
+              <Image
+                source={logoSource}
+                onError={onLogoError}
+                style={isKeyboardOpen ? styles.brandLogoMarkCompact : styles.brandLogoMark}
+                resizeMode="contain"
+              />
             <View style={[styles.brandTextCol, { alignItems: 'flex-start' }]}>
               <Text style={[styles.brandMainTitle, { color: isDarkMode ? '#ffffff' : '#090a0f' }]}>
                 AAMS
@@ -329,28 +375,40 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
             </View>
           </TouchableOpacity>
 
-          <LoginFormCard
-            colors={colors}
-            isDarkMode={isDarkMode}
-            isRTL={isRTL}
-            lang={lang}
-            t={t}
-            loginInput={loginInput}
-            passwordInput={passwordInput}
-            showPassword={showPassword}
-            submitting={submitting}
-            biometricLoading={biometricLoading}
-            isBiometricSupported={isBiometricSupported}
-            lockoutRemainingSec={lockoutRemainingSec}
-            normalizeDigits={normalizeDigits}
-            onChangeLogin={setLoginInput}
-            onChangePassword={setPasswordInput}
-            onToggleShowPassword={() => setShowPassword((prev) => !prev)}
-            onLoginPress={handleLoginPress}
-            onBiometricAuth={handleBiometricAuth}
-          />
-        </View>
-      </ScrollView>
+            <LoginFormCard
+              colors={colors}
+              isDarkMode={isDarkMode}
+              isRTL={isRTL}
+              lang={lang}
+              t={t}
+              returningUser={returningUser}
+              isSwitchingAccount={isSwitchingAccount}
+              usePasswordFallback={usePasswordFallback}
+              loginInput={loginInput}
+              passwordInput={passwordInput}
+              showPassword={showPassword}
+              passwordErrorTrigger={passwordErrorTrigger}
+              passwordHasError={passwordHasError}
+              submitting={submitting}
+              biometricLoading={biometricLoading}
+              isBiometricSupported={isSwitchingAccount ? false : isBiometricSupported}
+              lockoutRemainingSec={lockoutRemainingSec}
+              normalizeDigits={normalizeDigits}
+              onChangeLogin={setLoginInput}
+              onChangePassword={handlePasswordChange}
+              onToggleShowPassword={() => setShowPassword((prev) => !prev)}
+              onLoginPress={handleLoginPress}
+              onBiometricAuth={handleBiometricAuth}
+              onSwitchAccount={handleSwitchAccount}
+              onReturnToAccount={handleReturnToAccount}
+              onUsePasswordFallback={() => {
+                Haptics.selectionAsync().catch(() => {});
+                setUsePasswordFallback(true);
+              }}
+            />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {!isKeyboardOpen ? (
         <View

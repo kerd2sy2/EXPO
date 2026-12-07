@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 export interface SecureStorageOptions {
   requireAuthentication?: boolean;
+  requireConfirmation?: boolean;
   authenticationPrompt?: string;
 }
 
@@ -27,6 +28,9 @@ export const secureStorage = {
     const storeOpts = options?.requireAuthentication
       ? {
           requireAuthentication: true,
+          ...(typeof options.requireConfirmation === 'boolean'
+            ? { requireConfirmation: options.requireConfirmation }
+            : {}),
           authenticationPrompt: options.authenticationPrompt || 'Authenticate to access credentials',
         }
       : undefined;
@@ -54,6 +58,9 @@ export const secureStorage = {
     const storeOpts = options?.requireAuthentication
       ? {
           requireAuthentication: true,
+          ...(typeof options.requireConfirmation === 'boolean'
+            ? { requireConfirmation: options.requireConfirmation }
+            : {}),
           authenticationPrompt: options.authenticationPrompt || 'Authenticate to access credentials',
         }
       : undefined;

@@ -8,9 +8,11 @@ import {
   checkServerMinVersion,
   openPlayStorePage,
 } from '../../services/core/playStoreUpdate';
+import { logDebugError } from '../../services/core/errorLogger';
 
 let globalAutoCheckInFlight = false;
 let globalLastAutoCheckAt = 0;
+let emergencyLaunchLogged = false;
 const AUTO_CHECK_COOLDOWN_MS = 60_000;
 
 export function useAppUpdates(isRTL: boolean = true, lang?: Language, enableAutoCheck: boolean = true) {
@@ -21,6 +23,20 @@ export function useAppUpdates(isRTL: boolean = true, lang?: Language, enableAuto
   const [storeTitle, setStoreTitle] = useState<string>('');
   const [storeButtonText, setStoreButtonText] = useState<string>('');
   const storeUrlRef = useRef<string | undefined>(undefined);
+
+  // Detect SDK 58 expo-updates automatic emergency rollback and report silently
+  useEffect(() => {
+    if (__DEV__ || !Updates.isEnabled || emergencyLaunchLogged) return;
+    if (Updates.isEmergencyLaunch) {
+      emergencyLaunchLogged = true;
+      logDebugError(
+        'OTA_UPDATES',
+        Updates.emergencyLaunchReason || 'App recovered via expo-updates automatic rollback',
+        undefined,
+        { updateId: Updates.updateId || 'embedded', runtimeVersion: Updates.runtimeVersion || '' }
+      ).catch(() => {});
+    }
+  }, []);
 
   const handleCheckForUpdates = useCallback(async (interactive = false) => {
     if (!interactive) {

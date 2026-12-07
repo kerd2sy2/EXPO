@@ -74,12 +74,11 @@ export const EndShiftOdometerStep: React.FC<EndShiftOdometerStepProps> = ({
             {
               backgroundColor: softFill,
               borderColor: endKm.trim() ? colors.primary + '88' : colors.border,
-              flexDirection: rowDir,
             },
           ]}
         >
           <TextInput
-            style={[local.input, { color: colors.textPrimary, textAlign: alignTxt }]}
+            style={[local.input, { color: colors.textPrimary }]}
             placeholder={t.endKmPlaceholder || (isRTL ? 'أدخل قراءة العداد' : 'Enter end KM')}
             placeholderTextColor="#94a3b8"
             value={endKm}
@@ -95,7 +94,14 @@ export const EndShiftOdometerStep: React.FC<EndShiftOdometerStepProps> = ({
               onCheckHighDistance?.(endKm);
             }}
           />
-          <View style={[local.unitPill, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View
+            pointerEvents="none"
+            style={[
+              local.unitPill,
+              { backgroundColor: colors.card, borderColor: colors.border },
+              isRTL ? { left: 10 } : { right: 10 },
+            ]}
+          >
             <Text style={[local.unitText, { color: colors.textSecondary }]}>{t.km || 'كم'}</Text>
           </View>
         </View>
@@ -213,15 +219,26 @@ const local = StyleSheet.create({
   title: { fontSize: 15, fontWeight: '800' },
   sub: { fontSize: 11.5, fontWeight: '600', marginTop: 1 },
   inputBox: {
-    height: 52,
+    height: 54,
     borderRadius: 14,
     borderWidth: 1,
     paddingHorizontal: 14,
     alignItems: 'center',
-    gap: 10,
+    justifyContent: 'center',
+    position: 'relative',
   },
-  input: { flex: 1, fontSize: 17, fontWeight: '800', height: '100%' },
-  unitPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, borderWidth: 1 },
+  input: {
+    width: '100%',
+    height: '100%',
+    fontSize: 19,
+    fontWeight: '800',
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    paddingVertical: 0,
+    paddingHorizontal: 52,
+    includeFontPadding: false,
+  },
+  unitPill: { position: 'absolute', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, borderWidth: 1 },
   unitText: { fontSize: 11.5, fontWeight: '700' },
   distRow: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, alignItems: 'center', gap: 6 },
   distText: { fontSize: 12, fontWeight: '700' },

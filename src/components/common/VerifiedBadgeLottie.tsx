@@ -11,32 +11,85 @@ const FINAL_VISIBLE_FRAME = 50;
 const TOTAL_FRAMES = 63;
 const FINAL_VISIBLE_PROGRESS = FINAL_VISIBLE_FRAME / TOTAL_FRAMES;
 const LAUNCH_DELAY_MS = 2000;
+const ANIMATION_DURATION_MS = 1100;
 
-// Persists for the full app process lifetime (survives screen/tab navigation,
-// resets automatically only when the user fully closes and relaunches the app).
+// Module-level session timeline: persists across screen/tab unmounts & remounts
+// so navigating away from Mandob Home mid-delay or mid-animation never cancels or resets it.
 let hasPlayedInAppSession = false;
+let sessionStartedAt: number | null = null;
+let sessionCompletionTimer: ReturnType<typeof setTimeout> | null = null;
+const sessionListeners = new Set<() => void>();
+
+const markSessionComplete = () => {
+  if (sessionCompletionTimer) {
+    clearTimeout(sessionCompletionTimer);
+    sessionCompletionTimer = null;
+  }
+  if (!hasPlayedInAppSession) {
+    hasPlayedInAppSession = true;
+    sessionListeners.forEach((cb) => cb());
+  }
+};
+
+const ensureSessionTimelineStarted = () => {
+  if (hasPlayedInAppSession) return;
+  if (sessionStartedAt === null) {
+    sessionStartedAt = Date.now();
+    sessionCompletionTimer = setTimeout(() => {
+      markSessionComplete();
+    }, LAUNCH_DELAY_MS + ANIMATION_DURATION_MS);
+  }
+};
 
 interface VerifiedBadgeLottieProps {
   size?: number;
+  /** Render immediately at the completed solid verified frame (e.g. Profile screen). */
+  staticBadge?: boolean;
 }
 
-export const VerifiedBadgeLottie: React.FC<VerifiedBadgeLottieProps> = ({ size = 14 }) => {
+export const VerifiedBadgeLottie: React.FC<VerifiedBadgeLottieProps> = ({
+  size = 14,
+  staticBadge = false,
+}) => {
   const lottieRef = useRef<LottieView>(null);
-  const [finished, setFinished] = useState<boolean>(hasPlayedInAppSession);
+  const [finished, setFinished] = useState<boolean>(staticBadge || hasPlayedInAppSession);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    if (hasPlayedInAppSession) {
+    if (staticBadge || hasPlayedInAppSession) {
       setFinished(true);
       return;
     }
 
-    const timer = setTimeout(() => {
-      lottieRef.current?.play(0, FINAL_VISIBLE_FRAME);
-    }, LAUNCH_DELAY_MS);
+    ensureSessionTimelineStarted();
 
-    return () => clearTimeout(timer);
-  }, []);
+    const onDone = () => setFinished(true);
+    sessionListeners.add(onDone);
+
+    const elapsed = Date.now() - (sessionStartedAt ?? Date.now());
+    const remainingDelay = Math.max(0, LAUNCH_DELAY_MS - elapsed);
+    let playTimer: ReturnType<typeof setTimeout> | null = null;
+
+    if (elapsed >= LAUNCH_DELAY_MS + ANIMATION_DURATION_MS) {
+      markSessionComplete();
+    } else if (remainingDelay > 0) {
+      playTimer = setTimeout(() => {
+        lottieRef.current?.play(0, FINAL_VISIBLE_FRAME);
+      }, remainingDelay);
+    } else {
+      const animElapsed = elapsed - LAUNCH_DELAY_MS;
+      const startFrame = Math.min(
+        FINAL_VISIBLE_FRAME - 1,
+        Math.max(0, Math.round((animElapsed / ANIMATION_DURATION_MS) * FINAL_VISIBLE_FRAME))
+      );
+      lottieRef.current?.play(startFrame, FINAL_VISIBLE_FRAME);
+    }
+
+    return () => {
+      sessionListeners.delete(onDone);
+      if (playTimer) clearTimeout(playTimer);
+    };
+  }, [staticBadge]);
 
   if (Platform.OS === 'web') {
     return (
@@ -73,7 +126,7 @@ export const VerifiedBadgeLottie: React.FC<VerifiedBadgeLottieProps> = ({ size =
         progress={finished ? FINAL_VISIBLE_PROGRESS : undefined}
         onAnimationFinish={(isCancelled) => {
           if (!isCancelled) {
-            hasPlayedInAppSession = true;
+            markSessionComplete();
             setFinished(true);
           }
         }}

@@ -5,6 +5,7 @@ import {
   Modal,
   TouchableOpacity,
   TextInput,
+  ScrollView,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -118,7 +119,7 @@ export const EmployeePasswordModal: React.FC<EmployeePasswordModalProps> = ({
             paddingHorizontal: 18,
             paddingTop: 12,
             paddingBottom: Platform.OS === 'ios' ? 30 : 20,
-            gap: 14,
+            maxHeight: '88%',
           }}
         >
           {/* Handle Bar */}
@@ -129,9 +130,16 @@ export const EmployeePasswordModal: React.FC<EmployeePasswordModalProps> = ({
               borderRadius: 2,
               backgroundColor: colors.border,
               alignSelf: 'center',
-              marginBottom: 4,
+              marginBottom: 12,
             }}
           />
+
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
+            contentContainerStyle={{ gap: 14 }}
+          >
 
           {/* Title */}
           <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 10 }}>
@@ -294,6 +302,7 @@ export const EmployeePasswordModal: React.FC<EmployeePasswordModalProps> = ({
               )}
             </TouchableOpacity>
           </View>
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>

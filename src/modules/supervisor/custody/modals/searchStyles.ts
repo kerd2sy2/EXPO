@@ -1,6 +1,4 @@
-import { Dimensions, Platform, StyleSheet } from 'react-native';
-
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+import { Platform, StyleSheet } from 'react-native';
 
 export const ahdaSearchStyles = StyleSheet.create({
   keyboardContainer: {
@@ -16,7 +14,7 @@ export const ahdaSearchStyles = StyleSheet.create({
     borderTopRightRadius: 28,
     borderWidth: 1,
     borderBottomWidth: 0,
-    height: Math.round(SCREEN_HEIGHT * 0.93),
+    height: '92%',
     paddingTop: 12,
     paddingHorizontal: 18,
     paddingBottom: Platform.OS === 'ios' ? 32 : 16,

@@ -15,8 +15,11 @@ import {
   setBiometricEnabled,
   saveLastCredentialsForBiometrics,
   getStoredToken,
+  getStoredRefreshToken,
   loadStoredToken,
+  loadStoredRefreshToken,
 } from '../../services/api';
+import { authenticateBiometricOnce } from '../../hooks/auth/biometricGuard';
 import { workApi } from '../../services/shift/work';
 
 interface UseProfileActionsParams {
@@ -168,7 +171,7 @@ export function useProfileActions({
   const handleToggleBiometrics = async (val: boolean) => {
     if (val) {
       try {
-        const result = await LocalAuthentication.authenticateAsync({
+        const result = await authenticateBiometricOnce({
           promptMessage:
             t.biometricConfirmTitle ||
             (isRTL ? 'تأكيد البصمة لتفعيل الدخول السريع' : 'Confirm Biometrics to Enable'),
@@ -177,10 +180,13 @@ export function useProfileActions({
         });
         if (result.success) {
           const token = getStoredToken() || (await loadStoredToken());
-          if (token && employee?.national_id) {
+          const refreshToken = getStoredRefreshToken() || (await loadStoredRefreshToken()) || token || undefined;
+          if (token && employee) {
             const empAny = employee as any;
-            const bioId = employee.national_id || empAny.username || employee.phone || empAny.email || employee.id;
-            await saveLastCredentialsForBiometrics(bioId, token, employee);
+            const bioId = String(
+              employee.national_id || empAny.username || employee.phone || empAny.email || employee.id || 'user'
+            );
+            await saveLastCredentialsForBiometrics(bioId, token, employee, refreshToken);
           }
           await setBiometricEnabled(true);
           setBiometricsOn(true);

@@ -13,6 +13,7 @@ import { ThemeColors } from '@shared/theme';
 import { VehicleItem } from '../../../../services/shift/operations';
 import { ModuleErrorBoundary } from '../../../../components/error-boundaries/ModuleErrorBoundary';
 import { editEmployeeStyles as styles } from './styles';
+import { useKeyboardHeight } from '../../../../hooks/app/useKeyboardHeight';
 
 interface EmployeePlatePickerOverlayProps {
   visible: boolean;
@@ -46,6 +47,7 @@ export const EmployeePlatePickerOverlay: React.FC<EmployeePlatePickerOverlayProp
   isDarkMode,
   isRTL,
 }) => {
+  const keyboardHeight = useKeyboardHeight(visible, true);
   if (!visible) return null;
 
   const rowDir = isRTL ? 'row-reverse' : 'row';
@@ -56,7 +58,16 @@ export const EmployeePlatePickerOverlay: React.FC<EmployeePlatePickerOverlayProp
       <View style={styles.overlayContainer}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalBackdrop}>
           <TouchableOpacity style={styles.backdropDismiss} activeOpacity={1} onPress={onClose} />
-          <View style={[styles.pickerModalCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View
+            style={[
+              styles.pickerModalCard,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                marginBottom: Platform.OS === 'android' ? keyboardHeight : 0,
+              },
+            ]}
+          >
             <View style={[styles.pickerModalHeader, { borderBottomColor: colors.border, flexDirection: rowDir }]}>
               <View style={[styles.modalHeaderIconCircle, { backgroundColor: colors.primary + '18' }]}>
                 <Ionicons name="bicycle" size={20} color={colors.primary} />

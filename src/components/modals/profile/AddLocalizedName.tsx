@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -80,30 +80,12 @@ export const AddLocalizedNameSheet: React.FC<AddLocalizedNameSheetProps> = ({
   const [nameInput, setNameInput] = useState(initialName);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const c = SHEET_COPY[lang] || SHEET_COPY.en;
-
-  useEffect(() => {
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const subShow = Keyboard.addListener(showEvent, (e) => {
-      setKeyboardHeight(e.endCoordinates?.height || 0);
-    });
-    const subHide = Keyboard.addListener(hideEvent, () => {
-      setKeyboardHeight(0);
-    });
-    return () => {
-      subShow.remove();
-      subHide.remove();
-    };
-  }, []);
 
   useEffect(() => {
     if (visible) {
       setNameInput(initialName);
       setError('');
-    } else {
-      setKeyboardHeight(0);
     }
   }, [visible, initialName]);
 
@@ -131,20 +113,21 @@ export const AddLocalizedNameSheet: React.FC<AddLocalizedNameSheetProps> = ({
   return (
     <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable style={styles.backdrop} onPress={saving ? undefined : onClose}>
-          <Pressable
+        <View style={styles.backdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={saving ? undefined : onClose} />
+          <View
             style={[
               styles.sheet,
               {
                 backgroundColor: colors.card,
                 borderColor: colors.border,
-                marginBottom: Platform.OS === 'android' ? keyboardHeight : 0,
-                paddingBottom: keyboardHeight > 0 ? 20 : Math.max(22, insets.bottom + 14),
+                paddingBottom: Math.max(22, insets.bottom + 14),
+                maxHeight: '88%',
               },
             ]}
-            onPress={() => {}}
           >
             <View style={[styles.handle, { backgroundColor: isDarkMode ? '#334155' : '#cbd5e1' }]} />
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" bounces={false}>
 
             <View style={[styles.headerRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
               <View style={[styles.iconBox, { backgroundColor: colors.primary + '1c' }]}>
@@ -196,8 +179,9 @@ export const AddLocalizedNameSheet: React.FC<AddLocalizedNameSheetProps> = ({
                 <Text style={styles.saveBtnText}>{c.saveBtn}</Text>
               )}
             </TouchableOpacity>
-          </Pressable>
-        </Pressable>
+            </ScrollView>
+          </View>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );
