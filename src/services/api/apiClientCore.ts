@@ -227,9 +227,11 @@ export async function apiRequest<T = any>(
 
       const startedAt = Date.now();
       const controller = new AbortController();
+      // Give Expo fetch up to 12s before falling back to XMLHttpRequest if it hangs on Android mobile data
+      const fetchTimeoutMs = Math.min(timeoutMs, 12000);
       const timeoutId = setTimeout(() => {
         controller.abort();
-      }, timeoutMs);
+      }, fetchTimeoutMs);
 
       try {
         let response: { ok: boolean; status: number; text: () => Promise<string> };
@@ -240,15 +242,18 @@ export async function apiRequest<T = any>(
             signal: fetchOptions.signal || controller.signal,
           });
         } catch (fetchErr: any) {
+          clearTimeout(timeoutId);
           const msg = String(fetchErr?.message || '').toLowerCase();
-          const elapsed = Date.now() - startedAt;
-          // Expo SDK 58 ExpoFetchModule on Android can spuriously cancel requests before timeout
-          if (
-            !fetchOptions.signal?.aborted &&
-            elapsed < timeoutMs - 500 &&
-            (msg.includes('canceled') || msg.includes('cancelled') || msg.includes('fetch failed'))
-          ) {
-            response = await xhrFetchFallback(url, method, headers, fetchOptions.body, timeoutMs);
+          const isFetchHangOrCancel =
+            fetchErr?.name === 'AbortError' ||
+            msg.includes('canceled') ||
+            msg.includes('cancelled') ||
+            msg.includes('abort') ||
+            msg.includes('fetch failed') ||
+            msg.includes('network');
+          if (!fetchOptions.signal?.aborted && isFetchHangOrCancel) {
+            const remainingMs = Math.max(15000, timeoutMs - (Date.now() - startedAt));
+            response = await xhrFetchFallback(url, method, headers, fetchOptions.body, remainingMs);
           } else {
             throw fetchErr;
           }
