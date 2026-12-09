@@ -127,8 +127,10 @@ function isPermanentBusinessError(err: any): { permanent: boolean; alreadyDone: 
   // Already active / already ended -> safe to drop from queue as completed
   if (
     msg.includes('وردية نشطة بالفعل') ||
+    msg.includes('شفت عمل نشط بالفعل') ||
     msg.includes('already has an active') ||
     msg.includes('لا توجد وردية نشطة') ||
+    msg.includes('لا يوجد شفت نشط') ||
     msg.includes('no active session')
   ) {
     return { permanent: true, alreadyDone: true };

@@ -298,7 +298,10 @@ export async function apiRequest<T = any>(
               endpoint,
             }).catch(() => {});
           }
-          throw new Error(errorMsg);
+          const apiErr: any = new Error(errorMsg);
+          apiErr.status = response.status;
+          apiErr.data = data;
+          throw apiErr;
         }
 
         if (method === 'GET') {
