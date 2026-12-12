@@ -34,7 +34,7 @@ export function getTodayRiyadhDateKey(): string {
 }
 
 const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000;
-const OPERATIONAL_CUTOFF_HOUR = 6;
+const OPERATIONAL_CUTOFF_HOUR = 0;
 
 /**
  * Returns the active operational day window [startMs, endMs) matching backend getOperationalWindow

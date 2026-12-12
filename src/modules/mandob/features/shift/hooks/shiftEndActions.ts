@@ -17,11 +17,6 @@ import {
   getDistanceAlertTitle,
   getConfirmBtnText,
   getEditBtnText,
-  checkLateNightShortShift,
-  getForgotShiftTitle,
-  getForgotShiftMsg,
-  getForgotShiftPrimaryBtn,
-  getForgotShiftSecondaryBtn,
 } from './shiftControllerHelpers';
 import { AppOrderItem, parseAssignedApps } from '../../../../../utils/assignedAppsHelper';
 import { normalizeOdometerKmForBrand } from '@shared/utils/plateUtils';
@@ -160,63 +155,6 @@ export function buildShiftEndActions({
       .catch(() => {});
   };
 
-  const confirmLateNightOrProceed = (
-    endVal: number,
-    distanceVal: number,
-    countVal: number,
-    fuelVal: number,
-    photoUri: string | null,
-    isExemptOdometer: boolean,
-    appOrdersPayload?: AppOrderItem[]
-  ) => {
-    const lateCheck = checkLateNightShortShift(activeSession?.start_time);
-    if (lateCheck.shouldPrompt) {
-      setAlertConfig({
-        type: 'confirm',
-        title: getForgotShiftTitle(lang),
-        message: getForgotShiftMsg(lang, lateCheck.yesterdayDate),
-        primaryButtonText: getForgotShiftPrimaryBtn(lang, lateCheck.yesterdayDate),
-        secondaryButtonText: getForgotShiftSecondaryBtn(lang),
-        onPrimaryPress: () => {
-          setAlertConfig(null);
-          proceedEndShift(
-            endVal,
-            distanceVal,
-            countVal,
-            fuelVal,
-            photoUri,
-            isExemptOdometer,
-            appOrdersPayload,
-            lateCheck.yesterdayDate
-          );
-        },
-        onSecondaryPress: () => {
-          setAlertConfig(null);
-          proceedEndShift(
-            endVal,
-            distanceVal,
-            countVal,
-            fuelVal,
-            photoUri,
-            isExemptOdometer,
-            appOrdersPayload
-          );
-        },
-      });
-      return;
-    }
-
-    proceedEndShift(
-      endVal,
-      distanceVal,
-      countVal,
-      fuelVal,
-      photoUri,
-      isExemptOdometer,
-      appOrdersPayload
-    );
-  };
-
   const confirmOrProceedOrders = (
     endVal: number,
     distanceVal: number,
@@ -237,7 +175,7 @@ export function buildShiftEndActions({
         primaryButtonText: lang === 'ar' ? 'نعم، تأكيد إنهاء الدوام' : 'Yes, End Shift',
         secondaryButtonText: lang === 'ar' ? 'تعديل عدد الطلبات' : 'Edit Orders',
         onPrimaryPress: () => {
-          confirmLateNightOrProceed(
+          proceedEndShift(
             endVal,
             distanceVal,
             countVal,
@@ -250,7 +188,7 @@ export function buildShiftEndActions({
       });
       return;
     }
-    confirmLateNightOrProceed(
+    proceedEndShift(
       endVal,
       distanceVal,
       countVal,
