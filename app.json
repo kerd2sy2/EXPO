@@ -52,7 +52,7 @@
         "monochromeImage": "./assets/images/brand/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 27
+      "versionCode": 28
     },
     "web": {
       "output": "static",
