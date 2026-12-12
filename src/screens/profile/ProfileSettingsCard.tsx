@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Switch, StyleSheet, I18nManager } from 'react-native';
+import { View, Text, TouchableOpacity, Switch, StyleSheet, I18nManager, Linking } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 import { Ionicons } from '@expo/vector-icons';
 import { Language, ThemeColors } from '../../types/delegate';
 import { ModuleErrorBoundary } from '../../components/error-boundaries/ModuleErrorBoundary';
@@ -162,7 +163,7 @@ export const ProfileSettingsCard: React.FC<ProfileSettingsCardProps> = React.mem
 
           {/* Change Password */}
           <TouchableOpacity
-            style={[localStyles.row, { borderBottomWidth: 0, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+            style={[localStyles.row, { borderBottomColor: surfaceBorder, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             onPress={onOpenPasswordModal}
             activeOpacity={0.75}
           >
@@ -171,6 +172,28 @@ export const ProfileSettingsCard: React.FC<ProfileSettingsCardProps> = React.mem
                 <Ionicons name="key-outline" size={18} color={iconInk} />
               </View>
               <Text style={[localStyles.rowTitle, { color: colors.textPrimary }]}>{t.changePassword}</Text>
+            </View>
+            <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.textSecondary} />
+          </TouchableOpacity>
+
+          {/* Privacy Policy */}
+          <TouchableOpacity
+            style={[localStyles.row, { borderBottomWidth: 0, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+            onPress={() => {
+              const url = 'https://ops.kerd2sy.com/privacy';
+              WebBrowser.openBrowserAsync(url).catch(() => {
+                Linking.openURL(url).catch(() => {});
+              });
+            }}
+            activeOpacity={0.75}
+          >
+            <View style={[localStyles.rowMain, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+              <View style={[localStyles.iconBox, { backgroundColor: blueTint }]}>
+                <Ionicons name="shield-checkmark-outline" size={18} color={iconInk} />
+              </View>
+              <Text style={[localStyles.rowTitle, { color: colors.textPrimary }]}>
+                {lang === 'en' ? 'Privacy Policy' : lang === 'ur' ? 'رازداری کی پالیسی' : lang === 'bn' ? 'গোপনীয়তা নীতি' : 'سياسة الخصوصية'}
+              </Text>
             </View>
             <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.textSecondary} />
           </TouchableOpacity>

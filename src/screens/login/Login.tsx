@@ -416,7 +416,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = React.memo(({
           pointerEvents="none"
         >
           <Text style={[styles.versionFooterText, { color: colors.textSecondary }]}>
-            {lang === 'ar' ? 'الإصدار 3.0.0' : 'v3.0.0'}
+            {lang === 'ar' ? 'الإصدار 3.0.1' : 'v3.0.1'}
           </Text>
         </View>
       ) : null}

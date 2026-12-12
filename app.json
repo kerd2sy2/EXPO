@@ -3,7 +3,7 @@
     "name": "AAMS",
     "slug": "aams-manadeeb",
     "owner": "4e4773f0c1",
-    "version": "3.0.0",
+    "version": "3.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/brand/icon.png",
     "scheme": "aams-manadeeb",
@@ -42,7 +42,8 @@
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
         "android.permission.ACCESS_NOTIFICATION_POLICY",
-        "android.permission.WAKE_LOCK"
+        "android.permission.WAKE_LOCK",
+        "android.permission.WRITE_CONTACTS"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#fa5103",
@@ -83,7 +84,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "السماح لتطبيق AAMS بالوصول لجهات الاتصال لاختيار رقم جوال الموظف."
+          "contactsPermission": "السماح للمشرف باختيار رقم جوال المندوب من جهات الاتصال لحفظه في الملف الشخصي للمندوب فقط."
         }
       ],
       [
@@ -101,7 +102,7 @@
       [
         "expo-updates",
         {
-          "username": "1eff2027ef"
+          "username": "4e4773f0c1"
         }
       ],
       [

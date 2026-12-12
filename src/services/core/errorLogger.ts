@@ -181,7 +181,7 @@ export async function clearErrorLogs(): Promise<void> {
  */
 export async function getSystemDiagnostics(): Promise<Record<string, any>> {
   return {
-    appVersion: '3.0.0',
+    appVersion: '3.0.1',
     platform: Platform.OS,
     platformVersion: Platform.Version,
     brand: Device.brand || 'Unknown',
